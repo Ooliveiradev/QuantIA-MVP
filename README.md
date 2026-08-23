@@ -3,6 +3,18 @@
 ## Documentação
 - [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
 
+## Configuração de ambiente
+
+1. Copie `.env.example` para `.env.local`:
+   ```
+   cp .env.example .env.local
+   ```
+2. Preencha as variáveis:
+   - `GEMINI_API_KEY` — chave da API do Google Gemini, obtida em [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Usada apenas no servidor.
+   - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` — encontradas em Settings → API do projeto no [painel do Supabase](https://supabase.com/dashboard).
+   - `SUPABASE_SERVICE_ROLE_KEY` — mesma tela do Supabase; uso restrito a código de servidor.
+3. Nunca commite `.env.local` (já está no `.gitignore`) nem prefixe segredos com `NEXT_PUBLIC_`, pois esse prefixo expõe a variável ao browser.
+
 Sem problemas! Como a interface não liberou o download do arquivo, vou colocar o documento inteiro aqui mesmo em formato estruturado. Assim você pode copiar e colar onde preferir (como em um arquivo `.md` no seu GitHub, ou no Notion/Word) para não perder nenhuma informação.
 
 Aqui está o conteúdo completo do **PRD**:
