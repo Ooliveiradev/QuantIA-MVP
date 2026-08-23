@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -64,7 +65,10 @@ export default function Home() {
             Documentation
           </a>
         </div>
-        <Button>shadcn/ui OK</Button>
+        <Button>
+          <Icon name="check_circle" />
+          shadcn/ui OK
+        </Button>
       </main>
     </div>
   );

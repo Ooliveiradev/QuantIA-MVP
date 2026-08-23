@@ -48,3 +48,11 @@ Use sempre o alias `@/*` (configurado em `tsconfig.json`) para imports internos,
 ## Server vs. Client Components
 
 Por padrão, componentes em `src/app` e `src/components` são Server Components (RSC). Marque `"use client"` apenas nos componentes que realmente precisam de interatividade/estado no browser (ex: dropzone de upload, tabela expansível de memória de cálculo).
+
+## Ícones
+
+O projeto usa **apenas** o [Material Symbols](https://fonts.google.com/icons) (Google) como biblioteca de ícones, para manter o design padronizado. `lucide-react` (padrão do shadcn/ui) não é usado.
+
+- Sempre renderize ícones através do componente `<Icon name="..." />` (`src/components/ui/icon.tsx`), nunca importando a fonte/CSS diretamente.
+- `name` é o nome do ícone no [catálogo do Material Symbols](https://fonts.google.com/icons) (ex: `home`, `check_circle`, `upload_file`).
+- Se um componente gerado via `npx shadcn add` vier com ícones de `lucide-react`, troque manualmente os imports para `<Icon />` antes de commitar — o CLI do shadcn não tem suporte nativo ao Material Symbols.
