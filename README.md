@@ -1,3 +1,8 @@
+# QuantIA
+
+## Documentação
+- [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
+
 Sem problemas! Como a interface não liberou o download do arquivo, vou colocar o documento inteiro aqui mesmo em formato estruturado. Assim você pode copiar e colar onde preferir (como em um arquivo `.md` no seu GitHub, ou no Notion/Word) para não perder nenhuma informação.
 
 Aqui está o conteúdo completo do **PRD**:
