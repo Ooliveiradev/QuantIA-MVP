@@ -1,0 +1,131 @@
+Sem problemas! Como a interface não liberou o download do arquivo, vou colocar o documento inteiro aqui mesmo em formato estruturado. Assim você pode copiar e colar onde preferir (como em um arquivo `.md` no seu GitHub, ou no Notion/Word) para não perder nenhuma informação.
+
+Aqui está o conteúdo completo do **PRD**:
+
+---
+
+# Product Requirements Document (PRD) – QuantIA
+
+**Status:** MVP (Fase 1)
+**Data:** Agosto de 2026
+
+## 1. Visão Geral do Produto
+
+O **QuantIA** é uma plataforma SaaS projetada para automatizar o processo de levantamento quantitativo de materiais na construção civil. Através da leitura de projetos arquitetônicos em formato PDF, a ferramenta extrai dados geométricos utilizando Inteligência Artificial (Visão Computacional e Processamento de Linguagem Natural) e aplica um motor de cálculo determinístico para gerar a lista de materiais necessários.
+
+> **A Premissa Principal da Arquitetura**
+> Para garantir precisão absoluta e rastreabilidade profissional, a IA é restrita ao papel de *leitora e extratora de dados*. Os cálculos matemáticos e a aplicação de índices de consumo são realizados exclusivamente por um motor lógico (código puro), prevenindo alucinações e garantindo que o usuário possa auditar as contas.
+
+### 1.1. Problema
+
+O processo de levantamento quantitativo (takeoff) feito manualmente por arquitetos, engenheiros e orçamentistas é lento, repetitivo e altamente suscetível a erros humanos. Profissionais perdem horas escalonando desenhos em PDF e planilhando áreas para extrair listas de materiais. Softwares BIM resolvem o problema, mas a adoção ainda não é universal, e o formato de entrega padrão no mercado continua sendo a planta baixa bidimensional em PDF.
+
+### 1.2. Solução Proposta
+
+Um aplicativo web interativo onde o usuário faz o upload de uma planta baixa em PDF e recebe, em poucos minutos, uma tabela quantitativa dos materiais necessários para a execução, começando pelo escopo de acabamentos (pisos e revestimentos). O diferencial é a interface de "Memória de Cálculo", que detalha a origem de cada número.
+
+---
+
+## 2. Escopo do Produto (Roadmap)
+
+O desenvolvimento será fatiado para validar a tecnologia e gerar valor progressivamente. O foco deste PRD é detalhar a **Fase 1 (MVP)**.
+
+* **Fase 1: MVP - Pisos e Acabamentos (Foco Atual)**
+Validação da arquitetura base (IA + Motor de Cálculo). Extração de ambientes e cálculo estrito de pisos (porcelanato), argamassa colante e rejunte.
+* **Fase 2: Alvenaria e Paredes (Próximo Passo)**
+Expansão do escopo de extração para incluir comprimentos de paredes, descontos de esquadrias (portas e janelas) e cálculo de blocos, cimento, areia e reboco.
+* **Fase 3: Base Personalizada e Banco de Dados**
+Integração de banco de dados para salvar históricos de projetos, relatórios exportáveis e personalização das bases de composição de materiais pelo próprio usuário.
+
+---
+
+## 3. Funcionalidades da Fase 1 (MVP)
+
+Nesta seção, detalhamos as funcionalidades que devem estar prontas na primeira versão do software.
+
+### 3.1. Upload e Ingestão de PDF
+
+* **Área de Dropzone:** Interface *Drag & Drop* para upload de um (1) arquivo PDF.
+* **Validação de Arquivo:** O sistema deve aceitar apenas a extensão `.pdf` e limitar o tamanho do arquivo a 10MB.
+* **Feedback Visual:** Exibir estado de carregamento e processamento ("Enviando projeto...", "Analisando ambientes...", "Calculando materiais...").
+
+### 3.2. Agente Extrator (Integração IA - Gemini)
+
+A aplicação fará uma requisição à API do Google Gemini, enviando o arquivo e um prompt rígido no backend.
+
+* **Objetivo:** Identificar nomes de ambientes e suas respectivas áreas (m²) textualmente indicadas no desenho.
+* **Controle de Saída (Structured Output):** O agente está proibido de responder em texto livre. O *Output Schema* deve forçar um JSON no formato:
+
+```json
+{
+  "ambientes": [
+    {
+      "nome": "string",
+      "area_m2": "number",
+      "tipo_acabamento_informado": "string | null"
+    }
+  ]
+}
+
+```
+
+### 3.3. Motor Matemático de Cálculo (Determinístico)
+
+Módulo de código rodando no servidor responsável por transformar a geometria em materiais comerciais. Para a Fase 1, o banco de composições será em *hardcode* (variáveis constantes).
+
+* **Regra de Perda:** Aplicação de 8% de perda padrão sobre a soma da área bruta. (Fórmula: Área Total × 1,08).
+* **Cálculo de Argamassa Colante (ACIII):** Consumo fixado em 5 kg / m².
+* **Cálculo de Rejunte:** Consumo fixado em 0,5 kg / m².
+
+### 3.4. Interface de Resultados (Dashboard)
+
+* **Visão Geral:** Exibição do total de área extraída com sucesso.
+* **Tabela Quantitativa:** Tabela contendo Colunas: Material, Quantidade Total, Unidade de Medida (m², kg).
+* **Memória de Cálculo (Crucial):** Botão expansível em cada linha da tabela (ou modal) que mostra exatamente a equação.
+* *Exemplo: "Soma das áreas (Sala 24m² + Quarto 12m²) = 36m². + 8% de perda = 38,88m² de Piso."*
+
+
+
+### 3.5. Agente Auditor (Consistência)
+
+* **Identificação de Falhas:** Regra que varre o JSON extraído verificando se algum ambiente importante veio sem área (ex: "Banheiro - área null"). Se sim, exibe um *Warning* na interface solicitando que o usuário verifique a planta.
+
+---
+
+## 4. Arquitetura e Stack Tecnológica
+
+### 4.1. Tecnologias Recomendadas
+
+| Camada | Tecnologia | Motivo da Escolha |
+| --- | --- | --- |
+| **Front-end (UI/UX)** | Next.js (React) + Tailwind CSS + shadcn/ui | Performance, facilidade de criar componentes limpos e suporte nativo a rotas de API. |
+| **Back-end (API)** | Next.js API Routes (Node.js/TypeScript) | Unifica front e back, simplificando o deploy inicial e o parse dos cálculos matemáticos. |
+| **Inteligência Artificial** | Google Gen AI SDK (Gemini 1.5) | Melhor suporte nativo no mercado para interpretação multimodal de PDFs e forçamento de JSON. |
+| **Banco de Dados** | Supabase (PostgreSQL) | BaaS excelente para autenticação futura, armazenamento de PDFs e tabelas de projetos. (Ideal começar a preparar agora para a Fase 2). |
+
+### 4.2. Fluxo de Dados (System Flow)
+
+1. Usuário faz upload de `projeto.pdf` via navegador.
+2. Front-end envia arquivo para a rota `/api/extract` no backend Next.js.
+3. Backend formata a requisição e envia via SDK para o Gemini solicitando saída JSON.
+4. Backend recebe JSON, valida a estrutura e passa os dados para a função de cálculo.
+5. O Motor Matemático realiza as multiplicações e cria o objeto com resultados finais e a memória de cálculo.
+6. Backend devolve o payload completo para o Front-end.
+7. Front-end renderiza tabelas e alertas para o usuário.
+
+---
+
+## 5. Critérios de Aceite (Definition of Done)
+
+A Fase 1 será considerada concluída e pronta para uso real quando:
+
+* Um usuário conseguir carregar uma planta baixa e receber o cálculo estruturado do piso.
+* O cálculo matemático for exato (se a IA errar a leitura da área, a matemática subjacente deve estar perfeitamente certa com os dados que recebeu).
+* A "Memória de Cálculo" for visível, clara e coerente.
+* A aplicação lidar com falhas de forma inteligente (ex: PDF em branco ou ilegível não quebra o app, mas exibe uma mensagem de erro amigável).
+
+---
+
+Você pode copiar todo esse texto, criar um arquivo chamado `README.md` no seu novo repositório no GitHub e colar lá. Já vai ficar super profissional e organizado.
+
+Quer que eu relembre as issues para você abrir no projeto, ou já quer ir direto pro código na sua IDE?
