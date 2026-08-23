@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 export default function Home() {
@@ -63,6 +64,7 @@ export default function Home() {
             Documentation
           </a>
         </div>
+        <Button>shadcn/ui OK</Button>
       </main>
     </div>
   );
