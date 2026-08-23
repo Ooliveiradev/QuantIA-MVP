@@ -1,9 +1,3 @@
-Sem problemas! Como a interface não liberou o download do arquivo, vou colocar o documento inteiro aqui mesmo em formato estruturado. Assim você pode copiar e colar onde preferir (como em um arquivo `.md` no seu GitHub, ou no Notion/Word) para não perder nenhuma informação.
-
-Aqui está o conteúdo completo do **PRD**:
-
----
-
 # Product Requirements Document (PRD) – QuantIA
 
 **Status:** MVP (Fase 1)
@@ -123,9 +117,3 @@ A Fase 1 será considerada concluída e pronta para uso real quando:
 * O cálculo matemático for exato (se a IA errar a leitura da área, a matemática subjacente deve estar perfeitamente certa com os dados que recebeu).
 * A "Memória de Cálculo" for visível, clara e coerente.
 * A aplicação lidar com falhas de forma inteligente (ex: PDF em branco ou ilegível não quebra o app, mas exibe uma mensagem de erro amigável).
-
----
-
-Você pode copiar todo esse texto, criar um arquivo chamado `README.md` no seu novo repositório no GitHub e colar lá. Já vai ficar super profissional e organizado.
-
-Quer que eu relembre as issues para você abrir no projeto, ou já quer ir direto pro código na sua IDE?
