@@ -1,5 +1,7 @@
 # QuantIA
 
+[![CI](https://github.com/Ooliveiradev/QuantIA-MVP/actions/workflows/ci.yml/badge.svg)](https://github.com/Ooliveiradev/QuantIA-MVP/actions/workflows/ci.yml)
+
 ## Documentação
 
 - [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
