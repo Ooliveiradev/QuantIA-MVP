@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import {
   extractAmbientes,
   ExtractionError,
@@ -61,11 +62,14 @@ export async function POST(request: Request) {
     const data = await extractAmbientes(pdfBuffer, {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
+    const resultado = calcularQuantitativos(data.ambientes);
+
     return NextResponse.json<ExtractApiResponse>({
       status: "ok",
       fileName: file.name,
       fileSize: file.size,
       data,
+      resultado,
     });
   } catch (error) {
     if (error instanceof ExtractionError) {

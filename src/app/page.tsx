@@ -10,7 +10,7 @@ export default function Home() {
           quantitativo de materiais.
         </p>
       </div>
-      <div className="w-full max-w-lg">
+      <div className="w-full max-w-4xl">
         <UploadCard />
       </div>
     </main>
