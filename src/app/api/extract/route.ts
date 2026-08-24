@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
+
 import {
   extractAmbientes,
   ExtractionError,
   type ExtractionErrorCode,
 } from "@/lib/ia/extract";
+import { validatePdfFile } from "@/lib/upload/validation";
+import type { ExtractApiResponse } from "@/types/upload";
 
 // Buffer/Node APIs são necessários para lidar com o PDF — não roda no Edge Runtime.
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MAX_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15MB
 const GEMINI_TIMEOUT_MS = 55_000;
 
 const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
@@ -22,40 +24,34 @@ const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
 
 export async function POST(request: Request) {
   let formData: FormData;
+
   try {
     formData = await request.formData();
   } catch {
-    return NextResponse.json(
-      { success: false, error: "Requisição deve ser multipart/form-data." },
+    return NextResponse.json<ExtractApiResponse>(
+      {
+        status: "error",
+        message: "Não foi possível processar o arquivo enviado.",
+      },
       { status: 400 },
     );
   }
 
   const file = formData.get("file");
+
   if (!(file instanceof File)) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Campo 'file' é obrigatório e deve ser um arquivo.",
-      },
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: "Nenhum arquivo foi enviado." },
       { status: 400 },
     );
   }
 
-  if (file.type !== "application/pdf") {
-    return NextResponse.json(
-      { success: false, error: "Apenas arquivos PDF são aceitos." },
-      { status: 400 },
-    );
-  }
+  const validation = validatePdfFile(file);
 
-  if (file.size > MAX_FILE_SIZE_BYTES) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: `Arquivo excede o tamanho máximo permitido de ${MAX_FILE_SIZE_BYTES / (1024 * 1024)}MB.`,
-      },
-      { status: 413 },
+  if (!validation.valid) {
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: validation.message },
+      { status: 400 },
     );
   }
 
@@ -65,16 +61,21 @@ export async function POST(request: Request) {
     const data = await extractAmbientes(pdfBuffer, {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
-    return NextResponse.json({ success: true, data });
+    return NextResponse.json<ExtractApiResponse>({
+      status: "ok",
+      fileName: file.name,
+      fileSize: file.size,
+      data,
+    });
   } catch (error) {
     if (error instanceof ExtractionError) {
-      return NextResponse.json(
-        { success: false, error: error.message },
+      return NextResponse.json<ExtractApiResponse>(
+        { status: "error", message: error.message },
         { status: HTTP_STATUS_BY_ERROR_CODE[error.code] },
       );
     }
-    return NextResponse.json(
-      { success: false, error: "Erro inesperado ao processar o PDF." },
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: "Erro inesperado ao processar o PDF." },
       { status: 500 },
     );
   }
