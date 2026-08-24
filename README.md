@@ -1,3 +1,25 @@
+# QuantIA
+
+[![CI](https://github.com/Ooliveiradev/QuantIA-MVP/actions/workflows/ci.yml/badge.svg)](https://github.com/Ooliveiradev/QuantIA-MVP/actions/workflows/ci.yml)
+
+## Documentação
+
+- [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
+
+## Configuração de ambiente
+
+1. Copie `.env.example` para `.env.local`:
+   ```
+   cp .env.example .env.local
+   ```
+2. Preencha as variáveis:
+   - `GEMINI_API_KEY` — chave da API do Google Gemini, obtida em [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Usada apenas no servidor.
+   - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` — encontradas em Settings → API do projeto no [painel do Supabase](https://supabase.com/dashboard).
+   - `SUPABASE_SERVICE_ROLE_KEY` — mesma tela do Supabase; uso restrito a código de servidor.
+3. Nunca commite `.env.local` (já está no `.gitignore`) nem prefixe segredos com `NEXT_PUBLIC_`, pois esse prefixo expõe a variável ao browser.
+
+---
+
 # Product Requirements Document (PRD) – QuantIA
 
 **Status:** MVP (Fase 1)
@@ -8,7 +30,7 @@
 O **QuantIA** é uma plataforma SaaS projetada para automatizar o processo de levantamento quantitativo de materiais na construção civil. Através da leitura de projetos arquitetônicos em formato PDF, a ferramenta extrai dados geométricos utilizando Inteligência Artificial (Visão Computacional e Processamento de Linguagem Natural) e aplica um motor de cálculo determinístico para gerar a lista de materiais necessários.
 
 > **A Premissa Principal da Arquitetura**
-> Para garantir precisão absoluta e rastreabilidade profissional, a IA é restrita ao papel de *leitora e extratora de dados*. Os cálculos matemáticos e a aplicação de índices de consumo são realizados exclusivamente por um motor lógico (código puro), prevenindo alucinações e garantindo que o usuário possa auditar as contas.
+> Para garantir precisão absoluta e rastreabilidade profissional, a IA é restrita ao papel de _leitora e extratora de dados_. Os cálculos matemáticos e a aplicação de índices de consumo são realizados exclusivamente por um motor lógico (código puro), prevenindo alucinações e garantindo que o usuário possa auditar as contas.
 
 ### 1.1. Problema
 
@@ -24,12 +46,12 @@ Um aplicativo web interativo onde o usuário faz o upload de uma planta baixa em
 
 O desenvolvimento será fatiado para validar a tecnologia e gerar valor progressivamente. O foco deste PRD é detalhar a **Fase 1 (MVP)**.
 
-* **Fase 1: MVP - Pisos e Acabamentos (Foco Atual)**
-Validação da arquitetura base (IA + Motor de Cálculo). Extração de ambientes e cálculo estrito de pisos (porcelanato), argamassa colante e rejunte.
-* **Fase 2: Alvenaria e Paredes (Próximo Passo)**
-Expansão do escopo de extração para incluir comprimentos de paredes, descontos de esquadrias (portas e janelas) e cálculo de blocos, cimento, areia e reboco.
-* **Fase 3: Base Personalizada e Banco de Dados**
-Integração de banco de dados para salvar históricos de projetos, relatórios exportáveis e personalização das bases de composição de materiais pelo próprio usuário.
+- **Fase 1: MVP - Pisos e Acabamentos (Foco Atual)**
+  Validação da arquitetura base (IA + Motor de Cálculo). Extração de ambientes e cálculo estrito de pisos (porcelanato), argamassa colante e rejunte.
+- **Fase 2: Alvenaria e Paredes (Próximo Passo)**
+  Expansão do escopo de extração para incluir comprimentos de paredes, descontos de esquadrias (portas e janelas) e cálculo de blocos, cimento, areia e reboco.
+- **Fase 3: Base Personalizada e Banco de Dados**
+  Integração de banco de dados para salvar históricos de projetos, relatórios exportáveis e personalização das bases de composição de materiais pelo próprio usuário.
 
 ---
 
@@ -39,16 +61,16 @@ Nesta seção, detalhamos as funcionalidades que devem estar prontas na primeira
 
 ### 3.1. Upload e Ingestão de PDF
 
-* **Área de Dropzone:** Interface *Drag & Drop* para upload de um (1) arquivo PDF.
-* **Validação de Arquivo:** O sistema deve aceitar apenas a extensão `.pdf` e limitar o tamanho do arquivo a 10MB.
-* **Feedback Visual:** Exibir estado de carregamento e processamento ("Enviando projeto...", "Analisando ambientes...", "Calculando materiais...").
+- **Área de Dropzone:** Interface _Drag & Drop_ para upload de um (1) arquivo PDF.
+- **Validação de Arquivo:** O sistema deve aceitar apenas a extensão `.pdf` e limitar o tamanho do arquivo a 10MB.
+- **Feedback Visual:** Exibir estado de carregamento e processamento ("Enviando projeto...", "Analisando ambientes...", "Calculando materiais...").
 
 ### 3.2. Agente Extrator (Integração IA - Gemini)
 
 A aplicação fará uma requisição à API do Google Gemini, enviando o arquivo e um prompt rígido no backend.
 
-* **Objetivo:** Identificar nomes de ambientes e suas respectivas áreas (m²) textualmente indicadas no desenho.
-* **Controle de Saída (Structured Output):** O agente está proibido de responder em texto livre. O *Output Schema* deve forçar um JSON no formato:
+- **Objetivo:** Identificar nomes de ambientes e suas respectivas áreas (m²) textualmente indicadas no desenho.
+- **Controle de Saída (Structured Output):** O agente está proibido de responder em texto livre. O _Output Schema_ deve forçar um JSON no formato:
 
 ```json
 {
@@ -60,29 +82,26 @@ A aplicação fará uma requisição à API do Google Gemini, enviando o arquivo
     }
   ]
 }
-
 ```
 
 ### 3.3. Motor Matemático de Cálculo (Determinístico)
 
-Módulo de código rodando no servidor responsável por transformar a geometria em materiais comerciais. Para a Fase 1, o banco de composições será em *hardcode* (variáveis constantes).
+Módulo de código rodando no servidor responsável por transformar a geometria em materiais comerciais. Para a Fase 1, o banco de composições será em _hardcode_ (variáveis constantes).
 
-* **Regra de Perda:** Aplicação de 8% de perda padrão sobre a soma da área bruta. (Fórmula: Área Total × 1,08).
-* **Cálculo de Argamassa Colante (ACIII):** Consumo fixado em 5 kg / m².
-* **Cálculo de Rejunte:** Consumo fixado em 0,5 kg / m².
+- **Regra de Perda:** Aplicação de 8% de perda padrão sobre a soma da área bruta. (Fórmula: Área Total × 1,08).
+- **Cálculo de Argamassa Colante (ACIII):** Consumo fixado em 5 kg / m².
+- **Cálculo de Rejunte:** Consumo fixado em 0,5 kg / m².
 
 ### 3.4. Interface de Resultados (Dashboard)
 
-* **Visão Geral:** Exibição do total de área extraída com sucesso.
-* **Tabela Quantitativa:** Tabela contendo Colunas: Material, Quantidade Total, Unidade de Medida (m², kg).
-* **Memória de Cálculo (Crucial):** Botão expansível em cada linha da tabela (ou modal) que mostra exatamente a equação.
-* *Exemplo: "Soma das áreas (Sala 24m² + Quarto 12m²) = 36m². + 8% de perda = 38,88m² de Piso."*
-
-
+- **Visão Geral:** Exibição do total de área extraída com sucesso.
+- **Tabela Quantitativa:** Tabela contendo Colunas: Material, Quantidade Total, Unidade de Medida (m², kg).
+- **Memória de Cálculo (Crucial):** Botão expansível em cada linha da tabela (ou modal) que mostra exatamente a equação.
+- _Exemplo: "Soma das áreas (Sala 24m² + Quarto 12m²) = 36m². + 8% de perda = 38,88m² de Piso."_
 
 ### 3.5. Agente Auditor (Consistência)
 
-* **Identificação de Falhas:** Regra que varre o JSON extraído verificando se algum ambiente importante veio sem área (ex: "Banheiro - área null"). Se sim, exibe um *Warning* na interface solicitando que o usuário verifique a planta.
+- **Identificação de Falhas:** Regra que varre o JSON extraído verificando se algum ambiente importante veio sem área (ex: "Banheiro - área null"). Se sim, exibe um _Warning_ na interface solicitando que o usuário verifique a planta.
 
 ---
 
@@ -90,12 +109,12 @@ Módulo de código rodando no servidor responsável por transformar a geometria 
 
 ### 4.1. Tecnologias Recomendadas
 
-| Camada | Tecnologia | Motivo da Escolha |
-| --- | --- | --- |
-| **Front-end (UI/UX)** | Next.js (React) + Tailwind CSS + shadcn/ui | Performance, facilidade de criar componentes limpos e suporte nativo a rotas de API. |
-| **Back-end (API)** | Next.js API Routes (Node.js/TypeScript) | Unifica front e back, simplificando o deploy inicial e o parse dos cálculos matemáticos. |
-| **Inteligência Artificial** | Google Gen AI SDK (Gemini 1.5) | Melhor suporte nativo no mercado para interpretação multimodal de PDFs e forçamento de JSON. |
-| **Banco de Dados** | Supabase (PostgreSQL) | BaaS excelente para autenticação futura, armazenamento de PDFs e tabelas de projetos. (Ideal começar a preparar agora para a Fase 2). |
+| Camada                      | Tecnologia                                 | Motivo da Escolha                                                                                                                     |
+| --------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Front-end (UI/UX)**       | Next.js (React) + Tailwind CSS + shadcn/ui | Performance, facilidade de criar componentes limpos e suporte nativo a rotas de API.                                                  |
+| **Back-end (API)**          | Next.js API Routes (Node.js/TypeScript)    | Unifica front e back, simplificando o deploy inicial e o parse dos cálculos matemáticos.                                              |
+| **Inteligência Artificial** | Google Gen AI SDK (Gemini 1.5)             | Melhor suporte nativo no mercado para interpretação multimodal de PDFs e forçamento de JSON.                                          |
+| **Banco de Dados**          | Supabase (PostgreSQL)                      | BaaS excelente para autenticação futura, armazenamento de PDFs e tabelas de projetos. (Ideal começar a preparar agora para a Fase 2). |
 
 ### 4.2. Fluxo de Dados (System Flow)
 
@@ -113,7 +132,7 @@ Módulo de código rodando no servidor responsável por transformar a geometria 
 
 A Fase 1 será considerada concluída e pronta para uso real quando:
 
-* Um usuário conseguir carregar uma planta baixa e receber o cálculo estruturado do piso.
-* O cálculo matemático for exato (se a IA errar a leitura da área, a matemática subjacente deve estar perfeitamente certa com os dados que recebeu).
-* A "Memória de Cálculo" for visível, clara e coerente.
-* A aplicação lidar com falhas de forma inteligente (ex: PDF em branco ou ilegível não quebra o app, mas exibe uma mensagem de erro amigável).
+- Um usuário conseguir carregar uma planta baixa e receber o cálculo estruturado do piso.
+- O cálculo matemático for exato (se a IA errar a leitura da área, a matemática subjacente deve estar perfeitamente certa com os dados que recebeu).
+- A "Memória de Cálculo" for visível, clara e coerente.
+- A aplicação lidar com falhas de forma inteligente (ex: PDF em branco ou ilegível não quebra o app, mas exibe uma mensagem de erro amigável).
