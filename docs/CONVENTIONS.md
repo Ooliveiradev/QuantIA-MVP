@@ -32,14 +32,14 @@ A premissa arquitetural do PRD é que a IA apenas lê/extrai dados; quem calcula
 
 ## Convenções de nomenclatura
 
-| Item | Convenção | Exemplo |
-| --- | --- | --- |
-| Arquivos de componente | kebab-case, export em PascalCase | `upload-dropzone.tsx` → `export function UploadDropzone` |
-| Rotas de API (App Router) | kebab-case | `app/api/extract/route.ts` |
-| Funções e variáveis | camelCase | `calcularPerda()` |
-| Tipos e interfaces | PascalCase | `type Ambiente`, `interface ResultadoCalculo` |
-| Constantes verdadeiramente fixas | UPPER_SNAKE_CASE | `PERCENTUAL_PERDA = 0.08` |
-| Arquivos de teste | ao lado do arquivo testado, sufixo `.test.ts`/`.test.tsx` | `calculator.test.ts` |
+| Item                             | Convenção                                                 | Exemplo                                                  |
+| -------------------------------- | --------------------------------------------------------- | -------------------------------------------------------- |
+| Arquivos de componente           | kebab-case, export em PascalCase                          | `upload-dropzone.tsx` → `export function UploadDropzone` |
+| Rotas de API (App Router)        | kebab-case                                                | `app/api/extract/route.ts`                               |
+| Funções e variáveis              | camelCase                                                 | `calcularPerda()`                                        |
+| Tipos e interfaces               | PascalCase                                                | `type Ambiente`, `interface ResultadoCalculo`            |
+| Constantes verdadeiramente fixas | UPPER_SNAKE_CASE                                          | `PERCENTUAL_PERDA = 0.08`                                |
+| Arquivos de teste                | ao lado do arquivo testado, sufixo `.test.ts`/`.test.tsx` | `calculator.test.ts`                                     |
 
 ## Import alias
 
