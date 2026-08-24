@@ -1,3 +1,4 @@
+import type { ResultadoCalculo } from "@/types/calculo";
 import type { ExtractionResult } from "@/types/extraction";
 
 export type UploadStage =
@@ -15,6 +16,7 @@ export type ExtractApiSuccessResponse = {
   fileName: string;
   fileSize: number;
   data: ExtractionResult;
+  resultado: ResultadoCalculo;
 };
 
 export type ExtractApiErrorResponse = {

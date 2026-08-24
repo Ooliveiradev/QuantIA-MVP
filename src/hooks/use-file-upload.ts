@@ -3,12 +3,18 @@
 import { useCallback, useRef, useState } from "react";
 
 import { validatePdfFile } from "@/lib/upload/validation";
+import type { ResultadoCalculo } from "@/types/calculo";
 import type { ExtractApiResponse } from "@/types/upload";
 
 type UploadState =
   | { stage: "idle" }
   | { stage: "uploading" | "analyzing" | "calculating" }
-  | { stage: "success"; fileName: string; fileSize: number }
+  | {
+      stage: "success";
+      fileName: string;
+      fileSize: number;
+      resultado: ResultadoCalculo;
+    }
   | { stage: "error"; message: string };
 
 const ANALYZING_DELAY_MS = 1200;
@@ -91,6 +97,7 @@ function useFileUpload() {
           stage: "success",
           fileName: payload.fileName,
           fileSize: payload.fileSize,
+          resultado: payload.resultado,
         });
       } catch {
         clearTimers();
