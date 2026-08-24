@@ -1,7 +1,26 @@
 import { NextResponse } from "next/server";
 
+import {
+  extractAmbientes,
+  ExtractionError,
+  type ExtractionErrorCode,
+} from "@/lib/ia/extract";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ExtractApiResponse } from "@/types/upload";
+
+// Buffer/Node APIs são necessários para lidar com o PDF — não roda no Edge Runtime.
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const GEMINI_TIMEOUT_MS = 55_000;
+
+const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
+  EMPTY_RESPONSE: 502,
+  INVALID_JSON: 502,
+  SCHEMA_MISMATCH: 422,
+  TIMEOUT: 504,
+  UPSTREAM_ERROR: 502,
+};
 
 export async function POST(request: Request) {
   let formData: FormData;
@@ -36,9 +55,28 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json<ExtractApiResponse>({
-    status: "ok",
-    fileName: file.name,
-    fileSize: file.size,
-  });
+  const pdfBuffer = Buffer.from(await file.arrayBuffer());
+
+  try {
+    const data = await extractAmbientes(pdfBuffer, {
+      timeoutMs: GEMINI_TIMEOUT_MS,
+    });
+    return NextResponse.json<ExtractApiResponse>({
+      status: "ok",
+      fileName: file.name,
+      fileSize: file.size,
+      data,
+    });
+  } catch (error) {
+    if (error instanceof ExtractionError) {
+      return NextResponse.json<ExtractApiResponse>(
+        { status: "error", message: error.message },
+        { status: HTTP_STATUS_BY_ERROR_CODE[error.code] },
+      );
+    }
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: "Erro inesperado ao processar o PDF." },
+      { status: 500 },
+    );
+  }
 }

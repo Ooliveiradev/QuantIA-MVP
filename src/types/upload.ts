@@ -1,3 +1,5 @@
+import type { ExtractionResult } from "@/types/extraction";
+
 export type UploadStage =
   "idle" | "uploading" | "analyzing" | "calculating" | "success" | "error";
 
@@ -12,6 +14,7 @@ export type ExtractApiSuccessResponse = {
   status: "ok";
   fileName: string;
   fileSize: number;
+  data: ExtractionResult;
 };
 
 export type ExtractApiErrorResponse = {
