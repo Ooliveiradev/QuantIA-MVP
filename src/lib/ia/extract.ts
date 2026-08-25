@@ -1,5 +1,5 @@
 import "server-only";
-import { createPartFromBase64, createUserContent } from "@google/genai";
+import { ApiError, createPartFromBase64, createUserContent } from "@google/genai";
 import { geminiClient, GEMINI_MODEL } from "./client";
 import { EXTRACT_AMBIENTES_PROMPT } from "./prompt";
 import { GEMINI_RESPONSE_SCHEMA, extractionResultSchema } from "./schema";
@@ -8,9 +8,13 @@ import type { ExtractionResult } from "@/types/extraction";
 export type ExtractionErrorCode =
   | "EMPTY_RESPONSE"
   | "INVALID_JSON"
+  | "NO_AMBIENTES_FOUND"
+  | "RATE_LIMITED"
   | "SCHEMA_MISMATCH"
   | "TIMEOUT"
   | "UPSTREAM_ERROR";
+
+const RATE_LIMIT_HTTP_STATUS = 429;
 
 export class ExtractionError extends Error {
   constructor(
@@ -63,8 +67,15 @@ export async function extractAmbientes(
         error,
       );
     }
+    if (error instanceof ApiError && error.status === RATE_LIMIT_HTTP_STATUS) {
+      throw new ExtractionError(
+        "O serviço de IA está com alta demanda no momento. Aguarde alguns instantes e tente novamente.",
+        "RATE_LIMITED",
+        error,
+      );
+    }
     throw new ExtractionError(
-      "Falha ao consultar o Gemini.",
+      "O serviço de IA está indisponível no momento. Tente novamente em instantes.",
       "UPSTREAM_ERROR",
       error,
     );
@@ -97,6 +108,13 @@ export async function extractAmbientes(
       "A resposta do Gemini não corresponde ao schema esperado.",
       "SCHEMA_MISMATCH",
       result.error,
+    );
+  }
+
+  if (result.data.ambientes.length === 0) {
+    throw new ExtractionError(
+      "Não conseguimos identificar nenhum ambiente nesta planta. Verifique se o PDF não está em branco ou ilegível e tente novamente.",
+      "NO_AMBIENTES_FOUND",
     );
   }
 
