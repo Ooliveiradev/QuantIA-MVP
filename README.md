@@ -5,8 +5,48 @@
 ## Documentação
 
 - [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
+- [Arquitetura e fluxo de dados](docs/ARCHITECTURE.md)
 
-## Configuração de ambiente
+## Pré-requisitos
+
+- **Node.js 22** (versão usada na pipeline de CI — `.github/workflows/ci.yml`) e **npm 10+**.
+- Uma chave de API do **Google Gemini** ([aistudio.google.com/apikey](https://aistudio.google.com/apikey)) para usar o fluxo de extração (`/api/extract`).
+- Um projeto **Supabase** ([supabase.com/dashboard](https://supabase.com/dashboard)) — provisionado para funcionalidades das próximas fases (histórico de projetos); não é consumido pelo fluxo de extração/cálculo do MVP atual.
+
+## Instalação
+
+1. Clone o repositório e entre na pasta do projeto.
+2. Instale as dependências:
+   ```
+   npm install
+   ```
+3. Copie o arquivo de variáveis de ambiente:
+   ```
+   cp .env.example .env.local
+   ```
+4. Preencha as variáveis em `.env.local` (veja [Variáveis de ambiente](#variáveis-de-ambiente) abaixo).
+5. Rode o servidor de desenvolvimento:
+   ```
+   npm run dev
+   ```
+6. Acesse [http://localhost:3000](http://localhost:3000).
+
+> Sem uma `GEMINI_API_KEY` válida a aplicação sobe normalmente, mas o upload de PDF falha ao chamar `/api/extract`. Os demais scripts (`lint`, `test`, `build`) não exigem chaves reais.
+
+## Scripts disponíveis
+
+| Script                 | Descrição                                         |
+| ---------------------- | ------------------------------------------------- |
+| `npm run dev`          | Sobe o servidor de desenvolvimento (Next.js).     |
+| `npm run build`        | Gera o build de produção.                         |
+| `npm run start`        | Serve o build de produção (requer `build` antes). |
+| `npm run lint`         | Roda o ESLint.                                    |
+| `npm run format`       | Formata o código com Prettier.                    |
+| `npm run format:check` | Verifica formatação sem alterar arquivos.         |
+| `npm run test`         | Roda a suíte de testes (Vitest) uma vez.          |
+| `npm run test:watch`   | Roda os testes em modo watch.                     |
+
+## Variáveis de ambiente
 
 1. Copie `.env.example` para `.env.local`:
    ```
