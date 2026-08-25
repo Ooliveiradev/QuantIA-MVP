@@ -4,7 +4,7 @@ import type { Ambiente, ExtractionResult } from "@/types/extraction";
 
 export const ambienteSchema = z.object({
   nome: z.string().min(1),
-  area_m2: z.number().positive(),
+  area_m2: z.number().positive().nullable(),
   tipo_acabamento_informado: z.string().nullable(),
 }) satisfies z.ZodType<Ambiente>;
 
@@ -25,7 +25,7 @@ export const GEMINI_RESPONSE_SCHEMA: Schema = {
         type: Type.OBJECT,
         properties: {
           nome: { type: Type.STRING },
-          area_m2: { type: Type.NUMBER },
+          area_m2: { type: Type.NUMBER, nullable: true },
           tipo_acabamento_informado: { type: Type.STRING, nullable: true },
         },
         required: ["nome", "area_m2", "tipo_acabamento_informado"],

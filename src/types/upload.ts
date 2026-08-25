@@ -1,3 +1,4 @@
+import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
 import type { ExtractionResult } from "@/types/extraction";
 
@@ -17,6 +18,8 @@ export type ExtractApiSuccessResponse = {
   fileSize: number;
   data: ExtractionResult;
   resultado: ResultadoCalculo;
+  /** Inconsistências encontradas pelo Agente Auditor (Epic #6). Lista vazia quando não há alertas. */
+  inconsistencias: Inconsistencia[];
 };
 
 export type ExtractApiErrorResponse = {

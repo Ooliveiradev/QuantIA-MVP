@@ -14,6 +14,7 @@ function UploadCard() {
       <ResultsDashboard
         fileName={state.fileName}
         resultado={state.resultado}
+        inconsistencias={state.inconsistencias}
         onReset={reset}
       />
     );
