@@ -51,3 +51,7 @@ next-env.d.ts
 
 # supabase CLI (cache local do `supabase link`)
 supabase/.temp
+
+# dataset de validacao: PDFs de projetos reais ficam apenas na maquina local
+# (carimbo traz nome de cliente, endereco e responsavel tecnico)
+dataset/**/*.pdf
