@@ -1,5 +1,9 @@
 import "server-only";
-import { ApiError, createPartFromBase64, createUserContent } from "@google/genai";
+import {
+  ApiError,
+  createPartFromBase64,
+  createUserContent,
+} from "@google/genai";
 import { geminiClient, GEMINI_MODEL } from "./client";
 import { EXTRACT_AMBIENTES_PROMPT } from "./prompt";
 import { GEMINI_RESPONSE_SCHEMA, extractionResultSchema } from "./schema";
@@ -8,6 +12,7 @@ import type { ExtractionResult } from "@/types/extraction";
 export type ExtractionErrorCode =
   | "EMPTY_RESPONSE"
   | "INVALID_JSON"
+  | "MODEL_NOT_FOUND"
   | "NO_AMBIENTES_FOUND"
   | "RATE_LIMITED"
   | "SCHEMA_MISMATCH"
@@ -15,6 +20,29 @@ export type ExtractionErrorCode =
   | "UPSTREAM_ERROR";
 
 const RATE_LIMIT_HTTP_STATUS = 429;
+const MODEL_NOT_FOUND_HTTP_STATUS = 404;
+
+/** A chave da API viaja na query string; nunca pode chegar a um log. */
+function redigirSegredos(texto: string): string {
+  return texto.replace(/key=[^&\s"']+/gi, "key=[REDACTED]");
+}
+
+/**
+ * Registra a falha original do SDK antes de convertê-la em `ExtractionError`.
+ * Sem isso, mensagens acionáveis da API do Google são descartadas: o 404 de
+ * modelo descontinuado dizia qual modelo usar no lugar, e essa informação se
+ * perdia antes de chegar a qualquer log (issue #75).
+ */
+function registrarFalhaDoGemini(error: unknown): void {
+  const status = error instanceof ApiError ? error.status : undefined;
+  const message = error instanceof Error ? error.message : String(error);
+
+  console.error("[ia/extract] falha ao consultar o Gemini", {
+    model: GEMINI_MODEL,
+    status,
+    message: redigirSegredos(message),
+  });
+}
 
 export class ExtractionError extends Error {
   constructor(
@@ -67,6 +95,21 @@ export async function extractAmbientes(
         error,
       );
     }
+    registrarFalhaDoGemini(error);
+
+    if (
+      error instanceof ApiError &&
+      error.status === MODEL_NOT_FOUND_HTTP_STATUS
+    ) {
+      throw new ExtractionError(
+        `O modelo de IA configurado (${GEMINI_MODEL}) não está disponível para esta conta. ` +
+          "Isso é uma falha de configuração do servidor: repetir o envio não resolve. " +
+          "Avise o responsável pelo sistema.",
+        "MODEL_NOT_FOUND",
+        error,
+      );
+    }
+
     if (error instanceof ApiError && error.status === RATE_LIMIT_HTTP_STATUS) {
       throw new ExtractionError(
         "O serviço de IA está com alta demanda no momento. Aguarde alguns instantes e tente novamente.",

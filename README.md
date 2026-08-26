@@ -54,6 +54,7 @@
    ```
 2. Preencha as variáveis:
    - `GEMINI_API_KEY` — chave da API do Google Gemini, obtida em [aistudio.google.com/apikey](https://aistudio.google.com/apikey). Usada apenas no servidor.
+   - `GEMINI_MODEL` — opcional. Nome do modelo usado na extração; se ausente ou vazio, cai no padrão definido em `src/lib/ia/client.ts`. Existe para permitir trocar de modelo sem alterar código quando o Google descontinua uma versão.
    - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` — encontradas em Settings → API do projeto no [painel do Supabase](https://supabase.com/dashboard).
    - `SUPABASE_SERVICE_ROLE_KEY` — mesma tela do Supabase; uso restrito a código de servidor.
 3. Nunca commite `.env.local` (já está no `.gitignore`) nem prefixe segredos com `NEXT_PUBLIC_`, pois esse prefixo expõe a variável ao browser.
