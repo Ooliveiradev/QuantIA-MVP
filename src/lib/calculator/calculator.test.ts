@@ -1,29 +1,54 @@
 import { describe, expect, it } from "vitest";
 import type { Ambiente } from "@/types/extraction";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import {
+  MATERIAIS,
+  REVESTIMENTO_NAO_ESPECIFICADO,
+} from "@/lib/calculator/composicoes";
 
-function ambiente(nome: string, area_m2: number | null): Ambiente {
-  return { nome, area_m2, tipo_acabamento_informado: null };
+function ambiente(
+  nome: string,
+  area_m2: number | null,
+  tipo_acabamento_informado: string | null = null,
+): Ambiente {
+  return { nome, area_m2, tipo_acabamento_informado };
+}
+
+/** Cenário do gabarito de exemplo (`dataset/projetos/_exemplo/gabarito.json`). */
+const PROJETO_EXEMPLO: Ambiente[] = [
+  ambiente("Sala de Estar", 24.5, "Porcelanato 90x90"),
+  ambiente("Cozinha", 11.2, "Porcelanato 60x60"),
+  ambiente("Quarto 1", 12.8, "Laminado"),
+  ambiente("Quarto 2", 10.4, "Laminado"),
+  ambiente("Banheiro Social", 4.3, "Cerâmica 45x45"),
+  ambiente("Circulação", 5.1, "Porcelanato 60x60"),
+];
+
+const SALA_E_QUARTO: Ambiente[] = [
+  ambiente("Sala", 24),
+  ambiente("Quarto", 12),
+];
+
+function itemDe(
+  resultado: ReturnType<typeof calcularQuantitativos>,
+  material: string,
+) {
+  return resultado.itens.find((item) => item.material === material);
 }
 
 describe("calcularQuantitativos", () => {
   it("aplica 8% de perda sobre a soma das áreas", () => {
-    const resultado = calcularQuantitativos([
-      ambiente("Sala", 24),
-      ambiente("Quarto", 12),
-    ]);
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
 
     expect(resultado.areaTotalM2).toBe(36);
     expect(resultado.areaComPerdaM2).toBeCloseTo(38.88, 6);
   });
 
   it("calcula o consumo de argamassa colante a 5 kg/m² sobre a área com perda", () => {
-    const resultado = calcularQuantitativos([
-      ambiente("Sala", 24),
-      ambiente("Quarto", 12),
-    ]);
-    const argamassa = resultado.itens.find(
-      (item) => item.material === "Argamassa Colante ACIII",
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
+    const argamassa = itemDe(
+      resultado,
+      MATERIAIS.ARGAMASSA_COLANTE_ACIII.material,
     );
 
     expect(argamassa?.quantidade).toBeCloseTo(38.88 * 5, 6);
@@ -31,44 +56,11 @@ describe("calcularQuantitativos", () => {
   });
 
   it("calcula o consumo de rejunte a 0,5 kg/m² sobre a área com perda", () => {
-    const resultado = calcularQuantitativos([
-      ambiente("Sala", 24),
-      ambiente("Quarto", 12),
-    ]);
-    const rejunte = resultado.itens.find((item) => item.material === "Rejunte");
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
+    const rejunte = itemDe(resultado, MATERIAIS.REJUNTE.material);
 
     expect(rejunte?.quantidade).toBeCloseTo(38.88 * 0.5, 6);
     expect(rejunte?.unidade).toBe("kg");
-  });
-
-  it("gera a memória de cálculo textual do piso a partir dos dados reais", () => {
-    const resultado = calcularQuantitativos([
-      ambiente("Sala", 24),
-      ambiente("Quarto", 12),
-    ]);
-    const piso = resultado.itens.find((item) => item.material === "Piso");
-
-    expect(piso?.memoria).toBe(
-      "Soma das áreas (Sala 24,00m² + Quarto 12,00m²) = 36,00m². + 8% de perda = 38,88m² de Piso.",
-    );
-  });
-
-  it("gera memória de cálculo consistente para argamassa e rejunte", () => {
-    const resultado = calcularQuantitativos([
-      ambiente("Sala", 24),
-      ambiente("Quarto", 12),
-    ]);
-    const argamassa = resultado.itens.find(
-      (item) => item.material === "Argamassa Colante ACIII",
-    );
-    const rejunte = resultado.itens.find((item) => item.material === "Rejunte");
-
-    expect(argamassa?.memoria).toBe(
-      "Área com perda (38,88m²) × 5,00kg/m² = 194,40kg de Argamassa Colante ACIII.",
-    );
-    expect(rejunte?.memoria).toBe(
-      "Área com perda (38,88m²) × 0,50kg/m² = 19,44kg de Rejunte.",
-    );
   });
 
   it("lida com múltiplos ambientes (mais de dois)", () => {
@@ -102,10 +94,9 @@ describe("calcularQuantitativos", () => {
 
     expect(resultado.areaTotalM2).toBe(0);
     expect(resultado.areaComPerdaM2).toBe(0);
-    const piso = resultado.itens.find((item) => item.material === "Piso");
-    expect(piso?.memoria).toBe(
-      "Nenhum ambiente informado. Área total = 0m² de Piso.",
-    );
+    expect(
+      itemDe(resultado, REVESTIMENTO_NAO_ESPECIFICADO.material)?.memoria,
+    ).toBe("Nenhum ambiente informado. Área total = 0m² de Piso.");
   });
 
   it("ignora ambientes com área ausente (null) na soma e na memória do piso", () => {
@@ -116,10 +107,9 @@ describe("calcularQuantitativos", () => {
 
     expect(resultado.areaTotalM2).toBe(24);
     expect(resultado.areaComPerdaM2).toBeCloseTo(24 * 1.08, 6);
-    const piso = resultado.itens.find((item) => item.material === "Piso");
-    expect(piso?.memoria).toBe(
-      "Soma das áreas (Sala 24,00m²) = 24,00m². + 8% de perda = 25,92m² de Piso.",
-    );
+    expect(
+      itemDe(resultado, REVESTIMENTO_NAO_ESPECIFICADO.material)?.memoria,
+    ).toContain("Soma das áreas de Piso (Sala 24,00m²) = 24,00m².");
   });
 
   it("zera o piso quando nenhum ambiente tem área informada", () => {
@@ -129,10 +119,126 @@ describe("calcularQuantitativos", () => {
     ]);
 
     expect(resultado.areaTotalM2).toBe(0);
-    const piso = resultado.itens.find((item) => item.material === "Piso");
+    const piso = itemDe(resultado, REVESTIMENTO_NAO_ESPECIFICADO.material);
     expect(piso?.quantidade).toBe(0);
     expect(piso?.memoria).toBe(
       "Nenhum ambiente com área informada. Área total = 0m² de Piso.",
+    );
+  });
+});
+
+describe("agrupamento por tipo de acabamento (issue #72)", () => {
+  it("gera uma linha por acabamento em vez de um total único de Piso", () => {
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const revestimentos = resultado.itens
+      .filter((item) => item.unidade === "m²")
+      .map((item) => item.material);
+
+    expect(revestimentos).toEqual([
+      "Porcelanato 90x90",
+      "Porcelanato 60x60",
+      "Laminado",
+      "Cerâmica 45x45",
+    ]);
+    expect(revestimentos).not.toContain(REVESTIMENTO_NAO_ESPECIFICADO.material);
+  });
+
+  it("soma no mesmo grupo os ambientes que compartilham o acabamento", () => {
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+
+    // Cozinha 11,2 + Circulação 5,1 = 16,3 m²; Quarto 1 12,8 + Quarto 2 10,4 = 23,2 m².
+    expect(itemDe(resultado, "Porcelanato 60x60")?.quantidade).toBeCloseTo(
+      16.3 * 1.08,
+      6,
+    );
+    expect(itemDe(resultado, "Laminado")?.quantidade).toBeCloseTo(
+      23.2 * 1.08,
+      6,
+    );
+  });
+
+  it("preserva a área total do projeto ao distribuí-la entre os grupos", () => {
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const somaDosGrupos = resultado.itens
+      .filter((item) => item.unidade === "m²")
+      .reduce((total, item) => total + item.quantidade, 0);
+
+    expect(resultado.areaTotalM2).toBeCloseTo(68.3, 6);
+    expect(somaDosGrupos).toBeCloseTo(resultado.areaComPerdaM2, 6);
+  });
+
+  it("mantém o rótulo genérico quando a planta não informa acabamento", () => {
+    const resultado = calcularQuantitativos([
+      ambiente("Sala", 24, "Porcelanato 90x90"),
+      ambiente("Depósito", 6, null),
+    ]);
+
+    expect(itemDe(resultado, "Porcelanato 90x90")?.quantidade).toBeCloseTo(
+      24 * 1.08,
+      6,
+    );
+    expect(
+      itemDe(resultado, REVESTIMENTO_NAO_ESPECIFICADO.material)?.quantidade,
+    ).toBeCloseTo(6 * 1.08, 6);
+  });
+
+  it("calcula argamassa e rejunte sobre a área com perda de todos os grupos", () => {
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const argamassa = itemDe(
+      resultado,
+      MATERIAIS.ARGAMASSA_COLANTE_ACIII.material,
+    );
+
+    expect(argamassa?.quantidade).toBeCloseTo(resultado.areaComPerdaM2 * 5, 6);
+  });
+
+  it("não repete o nome de um material entre as linhas da tabela", () => {
+    const materiais = calcularQuantitativos(PROJETO_EXEMPLO).itens.map(
+      (item) => item.material,
+    );
+
+    expect(new Set(materiais).size).toBe(materiais.length);
+  });
+});
+
+describe("memória de cálculo", () => {
+  it("descreve a soma, a perda e o material do revestimento", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
+    const piso = itemDe(resultado, REVESTIMENTO_NAO_ESPECIFICADO.material);
+
+    expect(piso?.memoria).toContain(
+      "Soma das áreas de Piso (Sala 24,00m² + Quarto 12,00m²) = 36,00m². " +
+        "+ 8% de perda = 38,88m² de Piso.",
+    );
+  });
+
+  it("descreve o consumo de argamassa e de rejunte", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
+
+    expect(
+      itemDe(resultado, MATERIAIS.ARGAMASSA_COLANTE_ACIII.material)?.memoria,
+    ).toContain(
+      "Área com perda (38,88m²) × 5,00kg/m² = 194,40kg de Argamassa Colante ACIII.",
+    );
+    expect(itemDe(resultado, MATERIAIS.REJUNTE.material)?.memoria).toContain(
+      "Área com perda (38,88m²) × 0,50kg/m² = 19,44kg de Rejunte.",
+    );
+  });
+
+  it("expõe fonte e data de cada índice usado (issue #73)", () => {
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+
+    resultado.itens.forEach((item) => {
+      expect(item.memoria).toContain("Fonte do índice:");
+      expect(item.memoria).toMatch(/atualizado em \d{4}-\d{2}-\d{2}/);
+    });
+  });
+
+  it("cita a fonte real do índice, não um texto fixo", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO);
+
+    expect(itemDe(resultado, MATERIAIS.REJUNTE.material)?.memoria).toContain(
+      MATERIAIS.REJUNTE.fonte,
     );
   });
 });

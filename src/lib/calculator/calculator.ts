@@ -1,9 +1,10 @@
 import type { Ambiente } from "@/types/extraction";
 import type { ItemCalculo, ResultadoCalculo } from "@/types/calculo";
+import type { Material } from "@/types/material";
+import { resolverMaterialDoAcabamento } from "@/lib/calculator/acabamento";
 import {
-  CONSUMO_ARGAMASSA_KG_M2,
-  CONSUMO_REJUNTE_KG_M2,
-  PERCENTUAL_PERDA_AREA,
+  MATERIAIS,
+  REVESTIMENTO_NAO_ESPECIFICADO,
 } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
 
@@ -11,105 +12,167 @@ import { formatarNumeroPtBr } from "@/lib/calculator/format";
  * Motor de cálculo determinístico: transforma os ambientes extraídos da planta
  * em quantitativos de materiais. Código puro (sem I/O, sem chamadas de rede/IA),
  * para ser testável isoladamente e reutilizável fora do contexto da API.
+ *
+ * Os ambientes são agrupados pelo acabamento informado na planta (issue #72),
+ * e cada grupo recebe a perda do seu próprio material (issue #73). Antes, uma
+ * única soma colapsava tudo e aplicava 8% igualmente a porcelanato 90x90 e a
+ * cerâmica pequena — que têm perdas de recorte muito diferentes.
  */
+
+/** Ambiente cuja área foi de fato extraída da planta. */
+type AmbienteComArea = Ambiente & { area_m2: number };
+
+/** Ambientes que compartilham o mesmo material de revestimento. */
+interface GrupoDeAcabamento {
+  material: Material;
+  ambientes: AmbienteComArea[];
+  areaBrutaM2: number;
+  areaComPerdaM2: number;
+}
+
 export function calcularQuantitativos(ambientes: Ambiente[]): ResultadoCalculo {
-  const areaTotalM2 = somarAreas(ambientes);
-  const areaComPerdaM2 = areaTotalM2 * (1 + PERCENTUAL_PERDA_AREA);
+  const grupos = agruparPorAcabamento(ambientesComArea(ambientes));
+
+  const areaTotalM2 = somar(grupos, (grupo) => grupo.areaBrutaM2);
+  const areaComPerdaM2 = somar(grupos, (grupo) => grupo.areaComPerdaM2);
 
   const itens: ItemCalculo[] = [
-    calcularPiso(ambientes, areaTotalM2, areaComPerdaM2),
-    calcularConsumoPorArea({
-      areaComPerdaM2,
-      indiceConsumo: CONSUMO_ARGAMASSA_KG_M2,
-      material: "Argamassa Colante ACIII",
-      unidade: "kg",
-    }),
-    calcularConsumoPorArea({
-      areaComPerdaM2,
-      indiceConsumo: CONSUMO_REJUNTE_KG_M2,
-      material: "Rejunte",
-      unidade: "kg",
-    }),
+    ...calcularRevestimentos(grupos, ambientes.length),
+    calcularConsumoPorArea(MATERIAIS.ARGAMASSA_COLANTE_ACIII, areaComPerdaM2),
+    calcularConsumoPorArea(MATERIAIS.REJUNTE, areaComPerdaM2),
   ];
 
   return { areaTotalM2, areaComPerdaM2, itens };
 }
 
-function somarAreas(ambientes: Ambiente[]): number {
-  return ambientes.reduce((soma, ambiente) => soma + (ambiente.area_m2 ?? 0), 0);
-}
-
 /**
  * Ambientes sem área extraída (`area_m2: null`) são reportados pelo Agente
- * Auditor (`lib/auditor`) e não entram no cálculo do Piso — nem na soma, nem
- * na memória de cálculo, para não sugerir uma quantidade sem base real.
+ * Auditor (`lib/auditor`) e não entram no cálculo — nem na soma, nem na memória
+ * de cálculo, para não sugerir uma quantidade sem base real.
  */
-function ambientesComArea(
-  ambientes: Ambiente[],
-): (Ambiente & { area_m2: number })[] {
+function ambientesComArea(ambientes: Ambiente[]): AmbienteComArea[] {
   return ambientes.filter(
-    (ambiente): ambiente is Ambiente & { area_m2: number } =>
-      ambiente.area_m2 !== null,
+    (ambiente): ambiente is AmbienteComArea => ambiente.area_m2 !== null,
   );
 }
 
-function calcularPiso(
-  ambientes: Ambiente[],
-  areaTotalM2: number,
-  areaComPerdaM2: number,
-): ItemCalculo {
-  if (ambientes.length === 0) {
-    return {
-      material: "Piso",
-      unidade: "m²",
-      quantidade: 0,
-      memoria: "Nenhum ambiente informado. Área total = 0m² de Piso.",
+/**
+ * Agrupa por material resolvido, preservando a ordem em que os acabamentos
+ * aparecem na planta — a tabela fica na sequência que o orçamentista leu.
+ */
+function agruparPorAcabamento(
+  ambientes: AmbienteComArea[],
+): GrupoDeAcabamento[] {
+  const grupos = new Map<string, GrupoDeAcabamento>();
+
+  for (const ambiente of ambientes) {
+    const material = resolverMaterialDoAcabamento(
+      ambiente.tipo_acabamento_informado,
+    );
+    const grupo = grupos.get(material.material) ?? {
+      material,
+      ambientes: [],
+      areaBrutaM2: 0,
+      areaComPerdaM2: 0,
     };
+
+    grupo.ambientes.push(ambiente);
+    grupo.areaBrutaM2 += ambiente.area_m2;
+    grupos.set(material.material, grupo);
   }
 
-  const comArea = ambientesComArea(ambientes);
-  if (comArea.length === 0) {
-    return {
-      material: "Piso",
-      unidade: "m²",
-      quantidade: 0,
-      memoria: "Nenhum ambiente com área informada. Área total = 0m² de Piso.",
-    };
+  for (const grupo of grupos.values()) {
+    grupo.areaComPerdaM2 = grupo.areaBrutaM2 * (1 + grupo.material.perdaPadrao);
   }
 
-  const percentualPerda = PERCENTUAL_PERDA_AREA * 100;
-  const parcelas = comArea
+  return [...grupos.values()];
+}
+
+function somar<T>(itens: readonly T[], valor: (item: T) => number): number {
+  return itens.reduce((total, item) => total + valor(item), 0);
+}
+
+/**
+ * Uma linha por acabamento. Sem nenhum grupo, devolve a linha zerada de "Piso"
+ * para que o dashboard sempre tenha o que exibir — e a memória diz qual dos dois
+ * casos ocorreu: nenhum ambiente na planta, ou nenhum deles com área legível.
+ */
+function calcularRevestimentos(
+  grupos: GrupoDeAcabamento[],
+  totalDeAmbientes: number,
+): ItemCalculo[] {
+  if (grupos.length === 0) {
+    return [revestimentoVazio(totalDeAmbientes)];
+  }
+
+  return grupos.map((grupo) => ({
+    material: grupo.material.material,
+    unidade: grupo.material.unidade,
+    quantidade: grupo.areaComPerdaM2,
+    memoria: memoriaDoRevestimento(grupo),
+  }));
+}
+
+function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
+  const causa =
+    totalDeAmbientes === 0
+      ? "Nenhum ambiente informado."
+      : "Nenhum ambiente com área informada.";
+
+  return {
+    material: REVESTIMENTO_NAO_ESPECIFICADO.material,
+    unidade: REVESTIMENTO_NAO_ESPECIFICADO.unidade,
+    quantidade: 0,
+    memoria: `${causa} Área total = 0m² de ${REVESTIMENTO_NAO_ESPECIFICADO.material}.`,
+  };
+}
+
+function memoriaDoRevestimento(grupo: GrupoDeAcabamento): string {
+  const { material, ambientes, areaBrutaM2, areaComPerdaM2 } = grupo;
+  const percentualPerda = material.perdaPadrao * 100;
+  const parcelas = ambientes
     .map(
       (ambiente) =>
         `${ambiente.nome} ${formatarNumeroPtBr(ambiente.area_m2)}m²`,
     )
     .join(" + ");
 
-  const memoria =
-    `Soma das áreas (${parcelas}) = ${formatarNumeroPtBr(areaTotalM2)}m². ` +
-    `+ ${percentualPerda}% de perda = ${formatarNumeroPtBr(areaComPerdaM2)}m² de Piso.`;
-
-  return {
-    material: "Piso",
-    unidade: "m²",
-    quantidade: areaComPerdaM2,
-    memoria,
-  };
+  return (
+    `Soma das áreas de ${material.material} (${parcelas}) = ` +
+    `${formatarNumeroPtBr(areaBrutaM2)}m². ` +
+    `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ` +
+    `${formatarNumeroPtBr(areaComPerdaM2)}m² de ${material.material}. ` +
+    procedencia(material)
+  );
 }
 
-function calcularConsumoPorArea(params: {
-  areaComPerdaM2: number;
-  indiceConsumo: number;
-  material: string;
-  unidade: string;
-}): ItemCalculo {
-  const { areaComPerdaM2, indiceConsumo, material, unidade } = params;
-  const quantidade = areaComPerdaM2 * indiceConsumo;
+/**
+ * Consumo proporcional à área já com perda (argamassa, rejunte). A perda não é
+ * reaplicada aqui: esses materiais têm `perdaPadrao: 0` justamente porque a base
+ * de cálculo deles já a incorpora.
+ */
+function calcularConsumoPorArea(
+  material: Material,
+  areaComPerdaM2: number,
+): ItemCalculo {
+  const quantidade = areaComPerdaM2 * material.consumoPorUnidade;
+  const { unidade, consumoPorUnidade } = material;
 
   const memoria =
     `Área com perda (${formatarNumeroPtBr(areaComPerdaM2)}m²) × ` +
-    `${formatarNumeroPtBr(indiceConsumo)}${unidade}/m² = ` +
-    `${formatarNumeroPtBr(quantidade)}${unidade} de ${material}.`;
+    `${formatarNumeroPtBr(consumoPorUnidade)}${unidade}/m² = ` +
+    `${formatarNumeroPtBr(quantidade)}${unidade} de ${material.material}. ` +
+    procedencia(material);
 
-  return { material, unidade, quantidade, memoria };
+  return { material: material.material, unidade, quantidade, memoria };
+}
+
+/**
+ * Procedência do índice, anexada a toda memória de cálculo (issue #73).
+ *
+ * Sem isso, "5 kg/m²" é um número sem dono: o orçamentista não consegue julgar
+ * se confia nele nem saber de quando é.
+ */
+function procedencia(material: Material): string {
+  return `Fonte do índice: ${material.fonte} (atualizado em ${material.dataAtualizacao}).`;
 }
