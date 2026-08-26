@@ -19,6 +19,8 @@ const GEMINI_TIMEOUT_MS = 55_000;
 const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
   EMPTY_RESPONSE: 502,
   INVALID_JSON: 502,
+  // Modelo indisponível é erro de configuração do servidor, não falha do upstream.
+  MODEL_NOT_FOUND: 500,
   NO_AMBIENTES_FOUND: 422,
   RATE_LIMITED: 429,
   SCHEMA_MISMATCH: 422,

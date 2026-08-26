@@ -6,7 +6,11 @@ vi.mock("server-only", () => ({}));
 const generateContent = vi.fn();
 
 vi.mock("./client", () => ({
-  geminiClient: { models: { generateContent: (...args: unknown[]) => generateContent(...args) } },
+  geminiClient: {
+    models: {
+      generateContent: (...args: unknown[]) => generateContent(...args),
+    },
+  },
   GEMINI_MODEL: "gemini-test",
 }));
 
@@ -25,6 +29,12 @@ const AMBIENTE_VALIDO = {
 describe("extractAmbientes", () => {
   beforeEach(() => {
     generateContent.mockReset();
+    // extract.ts registra a falha original do SDK antes de convertê-la;
+    // aqui o log é ruído, mas o spy permite assertar o conteúdo quando importa.
+    // mockClear: o spy persiste entre os testes e as chamadas se acumulariam.
+    vi.spyOn(console, "error")
+      .mockImplementation(() => {})
+      .mockClear();
   });
 
   it("retorna os ambientes extraídos quando a resposta é válida", async () => {
@@ -60,56 +70,93 @@ describe("extractAmbientes", () => {
       new ApiError({ message: "Too Many Requests", status: 429 }),
     );
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "RATE_LIMITED" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "RATE_LIMITED",
+    });
+  });
+
+  it("lança MODEL_NOT_FOUND quando o Gemini responde 404 (modelo descontinuado)", async () => {
+    generateContent.mockRejectedValue(
+      new ApiError({
+        message:
+          "This model models/gemini-2.5-flash is no longer available to new users.",
+        status: 404,
+      }),
+    );
+
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "MODEL_NOT_FOUND",
+    });
+  });
+
+  it("registra a mensagem original do SDK, redigindo a chave da API", async () => {
+    generateContent.mockRejectedValue(
+      new ApiError({
+        message: "got a 400 from https://api.google.com/v1?key=SEGREDO123&x=1",
+        status: 400,
+      }),
+    );
+
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toThrow();
+
+    expect(console.error).toHaveBeenCalledWith(
+      "[ia/extract] falha ao consultar o Gemini",
+      expect.objectContaining({ status: 400 }),
+    );
+
+    const [, detalhes] = vi.mocked(console.error).mock.calls[0] as [
+      string,
+      { message: string },
+    ];
+    expect(detalhes.message).toContain("key=[REDACTED]");
+    expect(detalhes.message).not.toContain("SEGREDO123");
   });
 
   it("lança UPSTREAM_ERROR para falhas genéricas de rede/indisponibilidade", async () => {
     generateContent.mockRejectedValue(new Error("network down"));
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "UPSTREAM_ERROR" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "UPSTREAM_ERROR",
+    });
   });
 
   it("lança EMPTY_RESPONSE quando o Gemini retorna texto vazio", async () => {
     generateContent.mockResolvedValue({ text: "" });
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "EMPTY_RESPONSE" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "EMPTY_RESPONSE",
+    });
   });
 
   it("lança INVALID_JSON quando a resposta não é um JSON válido", async () => {
     generateContent.mockResolvedValue({ text: "isto não é json" });
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "INVALID_JSON" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "INVALID_JSON",
+    });
   });
 
   it("lança SCHEMA_MISMATCH quando a resposta não corresponde ao schema esperado", async () => {
     generateContent.mockResolvedValue(jsonResponse({ foo: "bar" }));
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "SCHEMA_MISMATCH" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "SCHEMA_MISMATCH",
+    });
   });
 
   it("lança NO_AMBIENTES_FOUND quando a planta não tem nenhum ambiente (PDF em branco/ilegível)", async () => {
     generateContent.mockResolvedValue(jsonResponse({ ambientes: [] }));
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toMatchObject({ code: "NO_AMBIENTES_FOUND" });
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+      code: "NO_AMBIENTES_FOUND",
+    });
   });
 
   it("todo erro lançado é uma instância de ExtractionError", async () => {
     generateContent.mockResolvedValue({ text: "" });
 
-    await expect(
-      extractAmbientes(Buffer.from("pdf")),
-    ).rejects.toBeInstanceOf(ExtractionError);
+    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toBeInstanceOf(
+      ExtractionError,
+    );
   });
 });
