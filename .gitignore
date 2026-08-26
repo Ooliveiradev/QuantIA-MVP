@@ -55,3 +55,7 @@ supabase/.temp
 # worktrees criados pelo Claude Code: copias completas do projeto (com node_modules),
 # que poluem lint, testes e busca se forem varridas.
 .claude/
+
+# dataset de validacao: PDFs de projetos reais ficam apenas na maquina local
+# (carimbo traz nome de cliente, endereco e responsavel tecnico)
+dataset/**/*.pdf

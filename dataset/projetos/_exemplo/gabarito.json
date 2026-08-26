@@ -1,0 +1,57 @@
+{
+  "projeto": "Residência térrea — 2 quartos (EXEMPLO, não é um dos 10)",
+  "ambientes": [
+    {
+      "nome": "Sala de Estar",
+      "area_m2": 24.5,
+      "tipo_acabamento_informado": "Porcelanato 90x90"
+    },
+    {
+      "nome": "Cozinha",
+      "area_m2": 11.2,
+      "tipo_acabamento_informado": "Porcelanato 60x60"
+    },
+    {
+      "nome": "Quarto 1",
+      "area_m2": 12.8,
+      "tipo_acabamento_informado": "Laminado"
+    },
+    {
+      "nome": "Quarto 2",
+      "area_m2": 10.4,
+      "tipo_acabamento_informado": "Laminado"
+    },
+    {
+      "nome": "Banheiro Social",
+      "area_m2": 4.3,
+      "tipo_acabamento_informado": "Cerâmica 45x45"
+    },
+    {
+      "nome": "Circulação",
+      "area_m2": 5.1,
+      "tipo_acabamento_informado": "Porcelanato 60x60"
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 68.3,
+    "areaComPerdaM2": 75.13,
+    "itens": [
+      { "material": "Porcelanato 90x90", "unidade": "m²", "quantidade": 26.95 },
+      { "material": "Porcelanato 60x60", "unidade": "m²", "quantidade": 17.93 },
+      { "material": "Laminado", "unidade": "m²", "quantidade": 24.36 },
+      { "material": "Cerâmica 45x45", "unidade": "m²", "quantidade": 4.73 },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 338.09
+      },
+      { "material": "Rejunte", "unidade": "kg", "quantidade": 26.3 }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.1,
+    "consumo_argamassa_kg_m2": 4.5,
+    "consumo_rejunte_kg_m2": 0.35,
+    "observacao": "Perda de 10% adotada por conta do formato 90x90 e do recorte na circulação. Índices da tabela TCPO."
+  }
+}
