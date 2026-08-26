@@ -4,6 +4,7 @@ import {
   REVESTIMENTOS_CADASTRADOS,
   REVESTIMENTO_NAO_ESPECIFICADO,
 } from "@/lib/calculator/composicoes";
+import { normalizarTexto } from "@/lib/texto";
 
 /**
  * Traduz o `tipo_acabamento_informado` extraído da planta — texto livre, escrito
@@ -15,26 +16,6 @@ import {
  * de "Porcelanato 90x90".
  */
 
-/** Marcas de acentuação separadas pela decomposição NFD (U+0300–U+036F). */
-const ACENTOS_COMBINANTES = /[̀-ͯ]/g;
-
-/** Formato escrito com ou sem espaço em volta do "x": "90 X 90" e "90x90". */
-const FORMATO_COM_X = /(\d)\s*[x×]\s*(\d)/g;
-
-/**
- * Reduz o texto da planta à forma comparável: sem caixa, sem acento e com os
- * formatos escritos de maneira uniforme.
- */
-function normalizar(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(ACENTOS_COMBINANTES, "")
-    .toLowerCase()
-    .replace(FORMATO_COM_X, "$1x$2")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 /**
  * Do nome mais específico para o mais genérico, para que um cadastro futuro cujo
  * nome contenha o de outro ("Porcelanato 90x90 Polido" x "Porcelanato 90x90")
@@ -45,7 +26,7 @@ const REVESTIMENTOS_POR_ESPECIFICIDADE: readonly {
   nomeNormalizado: string;
 }[] = REVESTIMENTOS_CADASTRADOS.map((material) => ({
   material,
-  nomeNormalizado: normalizar(material.material),
+  nomeNormalizado: normalizarTexto(material.material),
 })).sort((a, b) => b.nomeNormalizado.length - a.nomeNormalizado.length);
 
 /**
@@ -81,7 +62,7 @@ export function resolverMaterialDoAcabamento(
   const texto = tipoAcabamentoInformado?.trim();
   if (!texto) return REVESTIMENTO_NAO_ESPECIFICADO;
 
-  const normalizado = normalizar(texto);
+  const normalizado = normalizarTexto(texto);
   const cadastrado = REVESTIMENTOS_POR_ESPECIFICIDADE.find((candidato) =>
     normalizado.includes(candidato.nomeNormalizado),
   );
