@@ -10,15 +10,20 @@ transformadas em issues, e o MVP (epics #1 a #8) foi construído e fechado sem e
 
 ## Panorama
 
-| Etapa                           | Issue | Estado                           | Onde está                                           |
-| ------------------------------- | ----- | -------------------------------- | --------------------------------------------------- |
-| 1. Separar 10 projetos reais    | #70   | **Não iniciada**                 | [`dataset/`](../dataset/) (estrutura criada, vazia) |
-| 2. Definir o schema de extração | #72   | **~15%** — 3 campos de 12+       | `src/lib/ia/schema.ts`                              |
-| 3. Testar no Google AI Studio   | #71   | **Sem registro**                 | —                                                   |
-| 4. Obrigar saída estruturada    | —     | **Concluída**                    | `src/lib/ia/extract.ts`, `schema.ts`                |
-| 5. Motor de cálculo             | —     | **Concluída**                    | `src/lib/calculator/calculator.ts`                  |
-| 6. Biblioteca de materiais      | #73   | **~20%** — 3 constantes soltas   | `src/lib/calculator/composicoes.ts`                 |
-| 7. Interface                    | —     | **Concluída, menos "Confiança"** | `src/components/dashboard/`                         |
+| Etapa                           | Issue | Estado                                           | Onde está                                                  |
+| ------------------------------- | ----- | ------------------------------------------------ | ---------------------------------------------------------- |
+| 1. Separar 10 projetos reais    | #70   | **Instrumento pronto, dados faltando**           | [`dataset/`](../dataset/), `src/lib/validation/`           |
+| 2. Definir o schema de extração | #72   | **Consumo corrigido; expansão travada pela #71** | `src/lib/ia/schema.ts`, `src/lib/calculator/acabamento.ts` |
+| 3. Testar no Google AI Studio   | #71   | **Protocolo escrito, sessão não executada**      | [`docs/EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md)            |
+| 4. Obrigar saída estruturada    | —     | **Concluída**                                    | `src/lib/ia/extract.ts`, `schema.ts`                       |
+| 5. Motor de cálculo             | —     | **Concluída**                                    | `src/lib/calculator/calculator.ts`                         |
+| 6. Biblioteca de materiais      | #73   | **Estrutura concluída; índices por recalibrar**  | `src/lib/calculator/composicoes.ts`                        |
+| 7. Interface                    | —     | **Concluída, menos "Confiança"**                 | `src/components/dashboard/`                                |
+
+As duas etapas que faltam depender de trabalho fora do código: a #70 precisa de 10
+plantas reais com quantitativo profissional, e a #71 de uma sessão manual no AI
+Studio com essas plantas. O que era engenharia nas quatro etapas está feito e
+espera esses insumos.
 
 ## Fluxo alvo
 
@@ -26,14 +31,18 @@ transformadas em issues, e o MVP (epics #1 a #8) foi construído e fechado sem e
 PDF
  ↓ Gemini identifica ambientes          ← Etapa 2/3/4
  ↓ Extrai áreas                          ← implementado
- ↓ Identifica tipo de piso/revestimento  ← extraído, mas DESCARTADO pelo motor
- ↓ Calcula área                          ← implementado
- ↓ Aplica perda                          ← implementado (8% global)
- ↓ Consulta composição                   ← Etapa 6 (constantes soltas)
+ ↓ Identifica tipo de piso/revestimento  ← implementado e consumido pelo motor
+ ↓ Calcula área                          ← implementado, agrupada por acabamento
+ ↓ Aplica perda                          ← implementado, por material (valores do MVP)
+ ↓ Consulta composição                   ← biblioteca com fonte e data
  ↓ Calcula argamassa                     ← implementado
  ↓ Calcula rejunte                       ← implementado
  ↓ Gera tabela final                     ← implementado, sem coluna de Confiança
 ```
+
+A coluna "Confiança" continua sem origem: `pagina_origem` e `confianca` não são
+pedidos ao modelo, e só entram no schema depois que a Etapa 3 provar que o modelo
+os produz de forma calibrada.
 
 ## A decisão pendente: valor lido × valor derivado
 
@@ -60,20 +69,27 @@ _valor lido_ (confiança alta) × _valor derivado_ (confiança explícita e audi
 
 ## Divergências conhecidas entre o alvo e o código
 
-### 1. O tipo de acabamento é extraído e jogado fora
+### 1. O tipo de acabamento era extraído e jogado fora — corrigido
 
-O passo "Identifica tipo de piso/revestimento" existe na extração (`src/lib/ia/schema.ts`)
-mas morre antes do cálculo: `calcularQuantitativos()` lê apenas `area_m2` e `nome`.
-O campo `tipo_acabamento_informado` não é referenciado uma única vez em
-`src/lib/calculator/`. É por isso que a tabela exibe "Piso" genérico em vez de
+O passo "Identifica tipo de piso/revestimento" existia na extração
+(`src/lib/ia/schema.ts`) mas morria antes do cálculo: `calcularQuantitativos()` lia
+apenas `area_m2` e `nome`, e a tabela exibia "Piso" genérico em vez de
 "Porcelanato 90x90".
 
-### 2. Todas as áreas são somadas num total único
+`src/lib/calculator/acabamento.ts` passou a resolver o texto livre da planta no
+material da biblioteca. Acabamento não informado continua caindo no genérico
+"Piso" — sem acabamento escrito, escolher um material concreto seria inventar.
 
-`somarAreas()` colapsa todos os ambientes num só número. Porcelanato na sala e cerâmica no
-banheiro entram na mesma pilha, com a mesma perda de 8%. O fluxo alvo pressupõe agrupamento
-por tipo de acabamento — e a Etapa 6 está correta em prever `perda_padrao` **por material**,
-já que porcelanato 90x90 tem perda muito maior que cerâmica pequena.
+### 2. Todas as áreas eram somadas num total único — corrigido
+
+`somarAreas()` colapsava todos os ambientes num só número, aplicando a mesma perda
+de 8% a porcelanato 90x90 e a cerâmica pequena. Cada acabamento agora é um grupo
+com a perda do seu próprio material.
+
+**Os valores dos índices continuam os do MVP.** A estrutura já sustenta perda por
+material, mas diferenciar os números depende dos `indices_do_profissional` dos 10
+gabaritos — e a mudança de estrutura e a de valores foram deixadas em commits
+separados para que o comparador consiga medir uma de cada vez.
 
 ### 3. Existe um placeholder órfão da Etapa 3
 
@@ -84,6 +100,15 @@ Etapa 1 ficou sem a Etapa 1.
 
 A versão já foi incrementada de `v1` para `v2` sem que nenhuma medição acompanhasse a
 mudança — exatamente o cenário que o comentário pretendia evitar.
+
+O que faltava era o instrumento, e ele agora existe: `npm run validar:dataset`
+(`src/lib/validation/`) roda os projetos do dataset pelo pipeline e imprime a
+divergência contra o gabarito profissional. A constante continua sem uso no código,
+e continuará: o que dá sentido a ela é medir a versão do prompt contra o dataset
+antes e depois de cada mudança, não referenciá-la em algum lugar.
+
+Falta o outro lado: o comparador não tem o que medir enquanto os 10 projetos da
+Etapa 1 não forem reunidos.
 
 ## Ordem recomendada
 
@@ -100,10 +125,28 @@ adivinhação — e é assim que se cria um campo que retorna `null` em 10 de 10
 4. **Etapas 4 e 6** se ajustam ao schema resultante.
 
 As etapas 5 e 7 sobrevivem quase intactas: o motor é código puro e a memória de cálculo já
-funciona. Ganham a coluna de confiança e o agrupamento por acabamento.
+funciona. O agrupamento por acabamento já entrou; falta a coluna de confiança.
 
 A Etapa 3 pode ser executada **hoje**, manualmente, com as 10 plantas e o AI Studio. O
 resultado dessa sessão é literalmente o conteúdo da Etapa 2.
+
+### O que já está pronto e o que trava
+
+O que era engenharia nas quatro etapas está entregue: a biblioteca de materiais com
+procedência, o agrupamento por acabamento, o comparador de dois eixos e o protocolo
+da sessão de extraibilidade.
+
+O que falta não é código:
+
+1. **Reunir os 10 projetos** com quantitativo profissional (#70). Sem eles o
+   comparador não tem o que medir, e não existe linha de base.
+2. **Executar a sessão no AI Studio** com essas plantas (#71) e preencher
+   [`EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md).
+3. **Decidir entre a Opção A e a Opção B** — é o que destrava a expansão do schema
+   (#72) e define se existe a classe _valor derivado_.
+
+Só depois disso faz sentido recalibrar os índices por material (#73) e ampliar o
+schema, ambos medidos contra o dataset antes e depois.
 
 ## Escopo futuro
 

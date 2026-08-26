@@ -12,16 +12,21 @@ src/
         route.ts
   components/
     ui/                   # Componentes shadcn/ui (gerados via CLI, evitar edição manual)
-    upload/                # Componentes do fluxo de upload/dropzone (Epic #2)
-    dashboard/              # Componentes do dashboard de resultados (Epic #5)
+    upload/               # Componentes do fluxo de upload/dropzone (Epic #2)
+    dashboard/            # Componentes do dashboard de resultados (Epic #5)
   lib/
-    ia/                    # Integração com o Gemini: client, prompts, schema (Epic #3)
-    calculator/             # Motor de cálculo determinístico (Epic #4)
-    supabase/                # Client Supabase (Epic #1, issue #13)
-    utils.ts                 # Utilitários genéricos (gerado pelo shadcn/ui)
-  types/                      # Tipos e interfaces compartilhados entre camadas
-docs/                          # Documentação técnica do projeto
-public/                         # Assets estáticos
+    ia/                   # Integração com o Gemini: client, prompts, schema (Epic #3)
+    calculator/           # Motor de cálculo determinístico (Epic #4)
+    auditor/              # Agente Auditor de consistência (Epic #6)
+    validation/           # Comparador do dataset de validação (issue #70)
+    supabase/             # Client Supabase (Epic #1, issue #13)
+    texto.ts              # Normalização de texto vindo da planta
+    utils.ts              # Utilitários genéricos (gerado pelo shadcn/ui)
+  types/                  # Tipos e interfaces compartilhados entre camadas
+scripts/                  # Executáveis de linha de comando (rodados via tsx)
+dataset/                  # Dataset de validação: gabaritos profissionais (issue #70)
+docs/                     # Documentação técnica do projeto
+public/                   # Assets estáticos
 ```
 
 Pastas listadas acima que ainda não existem no repositório serão criadas organicamente pelas issues que as introduzem — não criamos diretórios vazios como placeholder.

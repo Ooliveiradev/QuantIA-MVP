@@ -42,7 +42,11 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
     page.getByRole("cell", { name: "Rejunte", exact: true }),
   ).toBeVisible();
 
-  await expect(page.getByRole("alert")).toContainText(/precisa(m)? de atenção/);
+  // `filter`: o Next mantém um `role="alert"` vazio como anunciador de rota,
+  // e o seletor puro casaria os dois.
+  await expect(
+    page.getByRole("alert").filter({ hasText: /precisa de atenção/ }),
+  ).toContainText("Banheiro");
 
   await page.getByRole("button", { name: /enviar outro arquivo/i }).click();
   await expect(page.getByText(/arraste sua planta baixa aqui/i)).toBeVisible();
@@ -67,7 +71,10 @@ test("memória de cálculo expõe a fonte e a data do índice usado", async ({
     .getByRole("cell", { name: "Porcelanato 90x90", exact: true })
     .click();
 
-  const memoria = page.getByText(/Memória de cálculo:/);
+  // A linha inteira, não o `<span>` do rótulo: é ela que carrega o texto da memória.
+  const memoria = page
+    .getByRole("row")
+    .filter({ hasText: "Memória de cálculo:" });
   await expect(memoria).toContainText("Soma das áreas de Porcelanato 90x90");
   await expect(memoria).toContainText("Fonte do índice:");
   await expect(memoria).toContainText(/atualizado em \d{4}-\d{2}-\d{2}/);

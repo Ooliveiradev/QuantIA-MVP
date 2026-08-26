@@ -61,6 +61,27 @@ profissional o obteve por medição, escala ou cotas. O prompt atual proíbe exp
 de estimar a partir da escala do desenho, então esses casos são divergências esperadas — não
 falhas de extração.
 
+## Como rodar o comparador
+
+```bash
+npm run validar:dataset                          # roda as plantas pelo Gemini
+npm run validar:dataset -- --sem-ia              # só o eixo de composição
+npm run validar:dataset -- --incluir-exemplo     # inclui _exemplo na varredura
+```
+
+O comparador (`src/lib/validation/`) varre `dataset/projetos/`, lê cada
+`gabarito.json`, envia o `planta.pdf` correspondente ao pipeline e imprime a tabela
+de divergência dos dois eixos, terminando na linha de base agregada.
+
+Sem `GEMINI_API_KEY`, ou sem `planta.pdf`, a extração é pulada e o projeto aparece
+como **não medido** — nunca como acurácia zero. Um projeto que ninguém tentou ler
+não é um projeto lido errado, e confundir os dois publicaria uma acurácia
+catastrófica onde não houve medição.
+
+O **eixo de composição roda sempre**, porque depende só do gabarito. É o que torna
+o comparador útil desde o primeiro projeto cadastrado, antes de os 10 estarem
+reunidos.
+
 ## Privacidade
 
 Os PDFs **não são versionados** (`dataset/**/*.pdf` está no `.gitignore`). Plantas costumam
