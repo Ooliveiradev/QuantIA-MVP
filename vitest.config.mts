@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    exclude: ["**/node_modules/**", "e2e/**"],
+    // `**/e2e/**` e nao `e2e/**`: o segundo so casa a raiz, e deixava passar as
+    // specs do Playwright dentro de .claude/worktrees/*/e2e/, que quebram no vitest.
+    exclude: ["**/node_modules/**", "**/e2e/**", "**/.claude/**"],
   },
 });
