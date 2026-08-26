@@ -24,6 +24,9 @@ jobs:
 
       - run: npm run build
 
+      # Confere que nenhuma chave de servidor foi parar no bundle do browser (#63).
+      - run: npm run security:bundle
+
   e2e:
     runs-on: ubuntu-latest
     steps:

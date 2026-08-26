@@ -1,0 +1,29 @@
+# Configuração do gitleaks (issue #63).
+# Roda no CI a cada push e pull request — ver .github/workflows/security.yml.
+
+title = "QuantIA — varredura de segredos"
+
+[extend]
+# Conjunto de regras mantido pelo projeto gitleaks: cobre chaves de nuvem,
+# tokens de provedores, chaves privadas e JWTs.
+useDefault = true
+
+# As chaves legadas do Supabase são JWTs e caem na regra padrão `jwt`. O formato
+# novo (`sb_secret_…`) não tem regra padrão, então é declarado aqui.
+[[rules]]
+id = "supabase-secret-key"
+description = "Chave secreta do Supabase (formato sb_secret_)"
+regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
+tags = ["key", "supabase"]
+
+[allowlist]
+description = "Arquivos sem segredo real, que só descrevem ou referenciam formatos"
+paths = [
+  # Documenta as variáveis, sempre com valor vazio.
+  '''\.env\.example$''',
+  # As próprias expressões de detecção.
+  '''\.gitleaks\.toml$''',
+  '''scripts/check-bundle-secrets\.mjs$''',
+  # Hashes de integridade que disparam entropia alta sem serem credenciais.
+  '''package-lock\.json$''',
+]
