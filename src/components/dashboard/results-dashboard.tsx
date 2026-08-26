@@ -1,13 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { AuditorWarning } from "@/components/dashboard/auditor-warning";
 import { MaterialsTable } from "@/components/dashboard/materials-table";
 import { OverviewCard } from "@/components/dashboard/overview-card";
+import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
 
 type ResultsDashboardProps = {
   fileName: string;
   resultado: ResultadoCalculo;
+  inconsistencias: Inconsistencia[];
   onReset: () => void;
 };
 
@@ -18,6 +21,7 @@ type ResultsDashboardProps = {
 function ResultsDashboard({
   fileName,
   resultado,
+  inconsistencias,
   onReset,
 }: ResultsDashboardProps) {
   return (
@@ -32,6 +36,8 @@ function ResultsDashboard({
           Enviar outro arquivo
         </Button>
       </div>
+
+      <AuditorWarning inconsistencias={inconsistencias} />
 
       <OverviewCard areaTotalM2={resultado.areaTotalM2} />
 

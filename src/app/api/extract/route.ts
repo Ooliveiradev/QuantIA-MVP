@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { auditarAmbientes } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import {
   extractAmbientes,
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
     const resultado = calcularQuantitativos(data.ambientes);
+    const inconsistencias = auditarAmbientes(data.ambientes);
 
     return NextResponse.json<ExtractApiResponse>({
       status: "ok",
@@ -72,6 +74,7 @@ export async function POST(request: Request) {
       fileSize: file.size,
       data,
       resultado,
+      inconsistencias,
     });
   } catch (error) {
     if (error instanceof ExtractionError) {

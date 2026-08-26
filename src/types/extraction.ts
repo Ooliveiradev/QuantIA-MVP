@@ -4,7 +4,8 @@
  */
 export interface Ambiente {
   nome: string;
-  area_m2: number;
+  /** Área em m² informada na planta. `null` quando o ambiente foi identificado mas não tem área extraída. */
+  area_m2: number | null;
   tipo_acabamento_informado: string | null;
 }
 

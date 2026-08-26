@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Ambiente } from "@/types/extraction";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
 
-function ambiente(nome: string, area_m2: number): Ambiente {
+function ambiente(nome: string, area_m2: number | null): Ambiente {
   return { nome, area_m2, tipo_acabamento_informado: null };
 }
 
@@ -105,6 +105,34 @@ describe("calcularQuantitativos", () => {
     const piso = resultado.itens.find((item) => item.material === "Piso");
     expect(piso?.memoria).toBe(
       "Nenhum ambiente informado. Área total = 0m² de Piso.",
+    );
+  });
+
+  it("ignora ambientes com área ausente (null) na soma e na memória do piso", () => {
+    const resultado = calcularQuantitativos([
+      ambiente("Sala", 24),
+      ambiente("Banheiro", null),
+    ]);
+
+    expect(resultado.areaTotalM2).toBe(24);
+    expect(resultado.areaComPerdaM2).toBeCloseTo(24 * 1.08, 6);
+    const piso = resultado.itens.find((item) => item.material === "Piso");
+    expect(piso?.memoria).toBe(
+      "Soma das áreas (Sala 24,00m²) = 24,00m². + 8% de perda = 25,92m² de Piso.",
+    );
+  });
+
+  it("zera o piso quando nenhum ambiente tem área informada", () => {
+    const resultado = calcularQuantitativos([
+      ambiente("Banheiro", null),
+      ambiente("Varanda", null),
+    ]);
+
+    expect(resultado.areaTotalM2).toBe(0);
+    const piso = resultado.itens.find((item) => item.material === "Piso");
+    expect(piso?.quantidade).toBe(0);
+    expect(piso?.memoria).toBe(
+      "Nenhum ambiente com área informada. Área total = 0m² de Piso.",
     );
   });
 });
