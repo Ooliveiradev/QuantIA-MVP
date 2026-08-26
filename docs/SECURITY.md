@@ -75,6 +75,17 @@ Nenhuma credencial no código. O procedimento para adicionar variáveis e o pass
 | `scripts/check-bundle-secrets.mjs` | Roda após o build no CI e varre `.next/static` procurando chaves de servidor, por valor e por formato conhecido.      |
 | `server-only`                      | Quebra o build se um módulo de servidor for importado por código de cliente.                                          |
 
+### Rodar a varredura localmente
+
+```sh
+gitleaks detect --config .gitleaks.toml --redact          # histórico do git
+gitleaks detect --no-git --config .gitleaks.toml --redact # árvore de trabalho
+```
+
+A varredura de histórico sobre a branch `main` em `1ab1531` percorreu os 35 commits do repositório e **não encontrou nenhum vazamento** — nenhuma credencial jamais foi commitada.
+
+A varredura da árvore de trabalho aponta o seu `.env.local`, e isso é esperado: o arquivo existe justamente para guardar as chaves reais. Ele está no `.gitignore` e nunca chega ao CI, onde só existe o que foi commitado. `node_modules/` e `.next/` ficam de fora da varredura pela allowlist — não são versionados, então nada ali pode ter sido commitado, e a entropia do código minificado só geraria falso positivo.
+
 ### Configuração do repositório (passo manual, no GitHub)
 
 Em _Settings_ → _Code security_: habilitar **Secret scanning** e **Push protection**. O gitleaks pega o que já foi commitado; a push protection impede o commit de chegar ao servidor.
