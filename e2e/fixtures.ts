@@ -43,6 +43,7 @@ export const SUCCESS_RESPONSE: ExtractApiSuccessResponse = {
       },
     ],
   },
+  inconsistencias: [],
 };
 
 export const BLANK_PDF_ERROR_RESPONSE: ExtractApiErrorResponse = {
