@@ -61,6 +61,68 @@ profissional o obteve por medição, escala ou cotas. O prompt atual proíbe exp
 de estimar a partir da escala do desenho, então esses casos são divergências esperadas — não
 falhas de extração.
 
+## Montando um projeto a partir dos arquivos reais
+
+O `gabarito.json` **não é a planilha convertida**. Ele tem duas fontes distintas, e
+confundi-las é o erro que inutiliza um projeto do dataset:
+
+| Campo do `gabarito.json`               | De onde vem                                               |
+| -------------------------------------- | --------------------------------------------------------- |
+| `ambientes[]` (nome, área, acabamento) | Quadro de áreas da **planta**, conferido por profissional |
+| `resultado.itens[]`                    | A **planilha** de orçamento                               |
+| `indices_do_profissional`              | A composição usada por trás das quantidades               |
+
+### O `planta.pdf`
+
+Um arquivo por pasta, com esse nome exato — é o que o comparador lê e o que o
+produto aceita (um PDF, até 10MB, ver `src/lib/upload/validation.ts`).
+
+Inclua as **plantas baixas de todos os pavimentos** e o quadro/legenda de
+acabamentos. O prompt já foi escrito para isso: manda considerar "todos os
+pavimentos e pranchas presentes no documento" e contar ambiente repetido uma vez só.
+
+Deixe de fora cortes, fachadas, situação, implantação e **pranchas de ampliação**.
+Nenhuma alimenta pisos e acabamentos, e todas consomem os 10MB.
+
+> **A prancha precisa ter quadro de áreas.** É o critério que decide se ela serve.
+> Uma prancha de ampliação em escala 1:25 traz cotas (`0,80`, `0,53`) mas nenhuma
+> área escrita — e o prompt proíbe estimar área a partir da escala. Numa prancha
+> dessas o resultado correto da IA é `area_m2: null` em todos os ambientes, então
+> ela não mede acurácia de leitura: mede a regra antialucinação, que já tem teste.
+
+### A planilha de orçamento
+
+Orçamento profissional vem **por serviço agregado**, não por ambiente: uma linha
+"revestimento cerâmico para piso 60x60 — 348 m²" para a obra inteira, sem dizer
+quanto disso é da sala. Por isso `ambientes[]` não sai da planilha — sai da planta.
+
+Da planilha, use apenas a seção de pisos e acabamentos (num orçamento SINAPI,
+tipicamente "SISTEMAS DE PISOS" → "PAVIMENTAÇÃO INTERNA"). Alvenaria, instalações,
+estrutura e pavimentação externa são fora do escopo da Fase 1.
+
+Ao transcrever para `resultado.itens[]`:
+
+- **Contrapiso e regularização não entram.** São base, não acabamento final. O
+  QuantIA quantifica o revestimento que o usuário vê.
+- **Rodapé e soleira não entram em `itens[]`** — a unidade é metro linear, não m², e
+  o QuantIA ainda não produz essa linha. Registre-os em `origem.md`: são a evidência
+  direta de que o profissional derivou perímetro, que é a decisão pendente da #71.
+- Se a planilha tiver várias abas (orçamento de referência precificado por UF, por
+  exemplo), use a da UF da obra. As quantidades são as mesmas; só o preço muda.
+
+### O `indices_do_profissional`
+
+É o campo mais difícil de obter e o mais importante — sem ele o comparador não
+separa erro de leitura de erro de composição.
+
+Ele **quase nunca aparece como coluna**. Num orçamento SINAPI, a perda está dentro
+da composição referenciada pelo código do item (`87257`, `87251`), não na planilha:
+consulte o coeficiente no caderno técnico da composição e registre em `origem.md`
+qual código e qual data-base foram usados.
+
+Em planilha própria, a perda costuma estar embutida na fórmula da célula — um
+`*1,10` escondido. Abra a célula, não só o valor exibido.
+
 ## Como rodar o comparador
 
 ```bash

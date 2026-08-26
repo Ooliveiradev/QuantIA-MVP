@@ -7,6 +7,7 @@
 - [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
 - [Arquitetura e fluxo de dados](docs/ARCHITECTURE.md)
 - [Roadmap da metodologia em 7 etapas](docs/ROADMAP.md)
+- [Epic #69 — o que foi feito e o que falta](docs/EPIC-69-STATUS.md)
 - [Extraibilidade: o que o modelo enxerga na planta](docs/EXTRAIBILIDADE.md)
 - [Dataset de validação](dataset/README.md)
 
