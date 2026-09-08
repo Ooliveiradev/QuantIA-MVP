@@ -11,6 +11,27 @@ import {
 import { lerGabarito } from "@/lib/validation/gabarito";
 import { formatarRelatorio } from "@/lib/validation/relatorio";
 
+import dns from "node:dns";
+import Module from "node:module";
+
+// Garante resolução IPv4 prioritária no Node.js no Windows (evita timeout IPv6 no Gemini)
+dns.setDefaultResultOrder("ipv4first");
+
+// Permite importar módulos que declaram "server-only" em scripts CLI fora do Next.js
+const originalRequire = Module.prototype.require;
+// @ts-expect-error monkey-patch require for standalone CLI scripts
+Module.prototype.require = function (id: string, ...args: unknown[]) {
+  if (id === "server-only") return {};
+  // @ts-expect-error delegate
+  return originalRequire.apply(this, [id, ...args]);
+};
+
+try {
+  (process as unknown as { loadEnvFile?: (path: string) => void }).loadEnvFile?.(".env.local");
+} catch {
+  // Ignora se .env.local não existir
+}
+
 /**
  * Roda os projetos do dataset pelo pipeline e imprime a tabela de divergência
  * (Etapa 1 do roadmap, issue #70).
@@ -35,6 +56,7 @@ const TIMEOUT_GEMINI_MS = 120_000;
 interface Opcoes {
   semIa: boolean;
   incluirExemplo: boolean;
+  filtroProjeto?: string;
 }
 
 interface ProjetoDoDataset {
@@ -44,9 +66,14 @@ interface ProjetoDoDataset {
 }
 
 function lerOpcoes(argv: string[]): Opcoes {
+  const projetoIdx = argv.findIndex((a) => a === "--projeto" || a === "-p");
+  const filtroProjeto =
+    projetoIdx !== -1 && argv[projetoIdx + 1] ? argv[projetoIdx + 1] : undefined;
+
   return {
     semIa: argv.includes("--sem-ia"),
     incluirExemplo: argv.includes("--incluir-exemplo"),
+    filtroProjeto,
   };
 }
 
@@ -79,6 +106,7 @@ async function descobrirProjetos(
     .filter((entrada) => entrada.isDirectory())
     .map((entrada) => entrada.name)
     .filter((nome) => opcoes.incluirExemplo || nome !== PASTA_DE_EXEMPLO)
+    .filter((nome) => !opcoes.filtroProjeto || nome.includes(opcoes.filtroProjeto))
     .sort();
 
   for (const pasta of pastas) {
@@ -157,15 +185,27 @@ async function main(): Promise<void> {
   const comparacoes: ComparacaoDeProjeto[] = [];
   const avisos: string[] = [];
 
-  for (const projeto of projetos) {
+  for (let i = 0; i < projetos.length; i++) {
+    const projeto = projetos[i];
     if (pularExtracao) {
       avisos.push(avisoDeModoSemIa(projeto));
       comparacoes.push(compararProjeto(projeto.gabarito, null));
       continue;
     }
 
+    console.log(`[${i + 1}/${projetos.length}] Extraindo: ${projeto.pasta}...`);
+    const inicio = Date.now();
     const { ambientes, aviso } = await extrairAmbientesDaPlanta(projeto);
-    if (aviso) avisos.push(aviso);
+    const duracao = ((Date.now() - inicio) / 1000).toFixed(1);
+
+    if (aviso) {
+      console.log(`   ⚠️  ${aviso} (${duracao}s)`);
+      avisos.push(aviso);
+    } else {
+      console.log(
+        `   ✅ ${ambientes?.length ?? 0} ambientes extraídos com sucesso (${duracao}s)`,
+      );
+    }
     comparacoes.push(compararProjeto(projeto.gabarito, ambientes));
   }
 
