@@ -1,0 +1,167 @@
+{
+  "projeto": "Unidade Básica de Saúde UBS Tipo 1 — Prefeitura de Afonso Cunha / MS",
+  "ambientes": [
+    {
+      "nome": "SALA DE INTEGRAÇÃO DAS EQUIPES",
+      "area_m2": 16.09,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "COPA",
+      "area_m2": 7.68,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "WC FUNC. FEM.",
+      "area_m2": 4.31,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "ALMOXARIFADO",
+      "area_m2": 4.4,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE GESTÃO ADMINISTRATIVA",
+      "area_m2": 7.92,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 06",
+      "area_m2": 18.82,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "GUARDA E DIST. DE MAT. EST.",
+      "area_m2": 3.15,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "WC. FUNC. MASC.",
+      "area_m2": 3.52,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DML",
+      "area_m2": 3.07,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE PREPARO E ESTERILIZAÇÃO",
+      "area_m2": 6.0,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "PARAMENTAÇÃO",
+      "area_m2": 2.21,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE RECEPÇÃO E LIMPEZA",
+      "area_m2": 6.78,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CONSULTÓRIO ODONTOLÓGICO",
+      "area_m2": 9.65,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "EDUCAÇÃO SAÚDE BUCAL",
+      "area_m2": 6.87,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 04",
+      "area_m2": 18.62,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE CURATIVO",
+      "area_m2": 9.36,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "WC PCD COLETA",
+      "area_m2": 3.33,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE MEDICAÇÃO, REIDRATAÇÃO E COLETA",
+      "area_m2": 11.99,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "APLICAÇÃO DE MEDICAMENTOS",
+      "area_m2": 9.89,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 02",
+      "area_m2": 11.09,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CONSULTÓRIO INDIFERENCIADO",
+      "area_m2": 9.23,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CONSULTÓRIO DIFERENCIADO (GINECOLOGIA)",
+      "area_m2": 11.19,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "WC PCD DIF.",
+      "area_m2": 3.33,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CONSULTÓRIO MULTI/SALA LILÁS",
+      "area_m2": 9.37,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "FARMÁCIA - ARMAZ.",
+      "area_m2": 10.99,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "WC PCD MASC.",
+      "area_m2": 3.33,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "FARMÁCIA - DISP. INTERNA",
+      "area_m2": 2.79,
+      "tipo_acabamento_informado": null
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 214.98,
+    "areaComPerdaM2": 232.18,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 45x45",
+        "unidade": "m²",
+        "quantidade": 232.18
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 1160.9
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 116.09
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Padrão Ministério da Saúde UBS 1 / SINAPI Afonso Cunha."
+  }
+}

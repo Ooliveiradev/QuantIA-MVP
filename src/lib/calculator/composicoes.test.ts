@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import type { Material } from "@/types/material";
+import {
+  MATERIAIS,
+  MATERIAIS_FASE_2,
+  REVESTIMENTOS_CADASTRADOS,
+  REVESTIMENTO_NAO_ESPECIFICADO,
+} from "@/lib/calculator/composicoes";
+
+const TODOS: Material[] = [
+  ...Object.values(MATERIAIS),
+  ...Object.values(MATERIAIS_FASE_2),
+  REVESTIMENTO_NAO_ESPECIFICADO,
+];
+
+describe("biblioteca de materiais (issue #73)", () => {
+  it("declara os sete campos da estrutura alvo em todo material", () => {
+    TODOS.forEach((material) => {
+      expect(Object.keys(material).sort()).toEqual([
+        "categoria",
+        "consumoPorUnidade",
+        "dataAtualizacao",
+        "fonte",
+        "material",
+        "perdaPadrao",
+        "unidade",
+      ]);
+    });
+  });
+
+  it("declara fonte e data de atualização em todo material", () => {
+    TODOS.forEach((material) => {
+      expect(material.fonte.length).toBeGreaterThan(0);
+      expect(material.dataAtualizacao).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+  });
+
+  it("cadastra os materiais de piso e acabamento da Fase 1", () => {
+    expect(Object.values(MATERIAIS).map((m) => m.material)).toEqual([
+      "Porcelanato 90x90",
+      "Porcelanato 60x60",
+      "Cerâmica 45x45",
+      "Laminado",
+      "Argamassa Colante ACIII",
+      "Rejunte",
+    ]);
+  });
+
+  it("modela os materiais da Fase 2 sem atribuir consumo sem fonte", () => {
+    expect(Object.values(MATERIAIS_FASE_2).map((m) => m.material)).toEqual([
+      "Bloco Cerâmico",
+      "Cimento CP-II",
+      "Areia Média",
+      "Tinta Acrílica",
+    ]);
+
+    Object.values(MATERIAIS_FASE_2).forEach((material) => {
+      expect(material.consumoPorUnidade).toBe(0);
+      expect(material.fonte).toContain("a definir");
+    });
+  });
+
+  it("usa nomes únicos, já que o nome é a chave da tabela quantitativa", () => {
+    const nomes = TODOS.map((material) => material.material);
+
+    expect(new Set(nomes).size).toBe(nomes.length);
+  });
+
+  it("aplica perda apenas a revestimento", () => {
+    TODOS.forEach((material) => {
+      if (material.categoria === "revestimento") return;
+      // Argamassa e rejunte são calculados sobre a área que já saiu com perda;
+      // reaplicá-la aqui contaria a mesma perda duas vezes.
+      expect(material.perdaPadrao).toBe(0);
+    });
+  });
+
+  it("preserva os índices do MVP — a recalibração é uma mudança separada", () => {
+    expect(MATERIAIS.ARGAMASSA_COLANTE_ACIII.consumoPorUnidade).toBe(5);
+    expect(MATERIAIS.REJUNTE.consumoPorUnidade).toBe(0.5);
+
+    REVESTIMENTOS_CADASTRADOS.forEach((material) => {
+      expect(material.perdaPadrao).toBe(0.08);
+      expect(material.consumoPorUnidade).toBe(1);
+    });
+    expect(REVESTIMENTO_NAO_ESPECIFICADO.perdaPadrao).toBe(0.08);
+  });
+
+  it("expõe no lookup de acabamento somente os revestimentos", () => {
+    REVESTIMENTOS_CADASTRADOS.forEach((material) => {
+      expect(material.categoria).toBe("revestimento");
+      expect(material.unidade).toBe("m²");
+    });
+  });
+});

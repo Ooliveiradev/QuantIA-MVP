@@ -1,0 +1,62 @@
+{
+  "projeto": "Construção de 20 Unidades Habitacionais — Prefeitura de Santana da Ponte Pensa / SP",
+  "ambientes": [
+    {
+      "nome": "ESTAR / COZINHA",
+      "area_m2": 19.1,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "DORM. 01",
+      "area_m2": 8.4,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "DORM. 02",
+      "area_m2": 8.4,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "BANHO",
+      "area_m2": 4.44,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "VARANDA",
+      "area_m2": 3.56,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "LAVANDERIA",
+      "area_m2": 3.56,
+      "tipo_acabamento_informado": "Cerâmica"
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 47.46,
+    "areaComPerdaM2": 51.26,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 45x45",
+        "unidade": "m²",
+        "quantidade": 51.26
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 256.3
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 25.63
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Prefeitura de Santana da Ponte Pensa / SP - Caixa SINAPI."
+  }
+}

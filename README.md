@@ -6,6 +6,10 @@
 
 - [Estrutura de pastas e convenções de código](docs/CONVENTIONS.md)
 - [Arquitetura e fluxo de dados](docs/ARCHITECTURE.md)
+- [Roadmap da metodologia em 7 etapas](docs/ROADMAP.md)
+- [Epic #69 — o que foi feito e o que falta](docs/EPIC-69-STATUS.md)
+- [Extraibilidade: o que o modelo enxerga na planta](docs/EXTRAIBILIDADE.md)
+- [Dataset de validação](dataset/README.md)
 
 ## Pré-requisitos
 
@@ -35,16 +39,21 @@
 
 ## Scripts disponíveis
 
-| Script                 | Descrição                                         |
-| ---------------------- | ------------------------------------------------- |
-| `npm run dev`          | Sobe o servidor de desenvolvimento (Next.js).     |
-| `npm run build`        | Gera o build de produção.                         |
-| `npm run start`        | Serve o build de produção (requer `build` antes). |
-| `npm run lint`         | Roda o ESLint.                                    |
-| `npm run format`       | Formata o código com Prettier.                    |
-| `npm run format:check` | Verifica formatação sem alterar arquivos.         |
-| `npm run test`         | Roda a suíte de testes (Vitest) uma vez.          |
-| `npm run test:watch`   | Roda os testes em modo watch.                     |
+| Script                    | Descrição                                                           |
+| ------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`             | Sobe o servidor de desenvolvimento (Next.js).                       |
+| `npm run build`           | Gera o build de produção.                                           |
+| `npm run start`           | Serve o build de produção (requer `build` antes).                   |
+| `npm run lint`            | Roda o ESLint.                                                      |
+| `npm run format`          | Formata o código com Prettier.                                      |
+| `npm run format:check`    | Verifica formatação sem alterar arquivos.                           |
+| `npm run test`            | Roda a suíte de testes (Vitest) uma vez.                            |
+| `npm run test:watch`      | Roda os testes em modo watch.                                       |
+| `npm run test:e2e`        | Roda os testes end-to-end (Playwright).                             |
+| `npm run validar:dataset` | Mede a acurácia contra o [dataset de validação](dataset/README.md). |
+
+`validar:dataset` aceita `--sem-ia` (pula a extração e mede só os índices de
+composição) e `--incluir-exemplo` (inclui o projeto de exemplo na varredura).
 
 ## Variáveis de ambiente
 

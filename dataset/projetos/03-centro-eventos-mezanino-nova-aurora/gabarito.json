@@ -1,0 +1,42 @@
+{
+  "projeto": "Reforma e Ampliação Mezanino Centro de Eventos Nova Aurora",
+  "ambientes": [
+    {
+      "nome": "MEZANINO",
+      "area_m2": 63.42,
+      "tipo_acabamento_informado": "Piso Cerâmico / Porcelanato"
+    },
+    {
+      "nome": "HALL",
+      "area_m2": 21.62,
+      "tipo_acabamento_informado": "Piso Cerâmico / Porcelanato"
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 85.04,
+    "areaComPerdaM2": 91.84,
+    "itens": [
+      {
+        "material": "Porcelanato 60x60",
+        "unidade": "m²",
+        "quantidade": 91.84
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 459.2
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 45.92
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Obra pública Nova Aurora / OGU SINAPI."
+  }
+}

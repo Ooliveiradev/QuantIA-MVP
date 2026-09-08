@@ -1,0 +1,67 @@
+{
+  "projeto": "Habitação de Interesse Social — Casa Catarina SAS/SIE",
+  "ambientes": [
+    {
+      "nome": "COZINHA | ESTAR | JANTAR",
+      "area_m2": 14.69,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "QUARTO 1",
+      "area_m2": 10.75,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "QUARTO 2",
+      "area_m2": 9.06,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "BWC",
+      "area_m2": 3.52,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "A.SERVIÇO",
+      "area_m2": 4.12,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "VARANDA",
+      "area_m2": 4.35,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRC",
+      "area_m2": 2.47,
+      "tipo_acabamento_informado": null
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 48.96,
+    "areaComPerdaM2": 52.88,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 45x45",
+        "unidade": "m²",
+        "quantidade": 52.88
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 264.4
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 26.44
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Governo de SC - SAS / SIE."
+  }
+}

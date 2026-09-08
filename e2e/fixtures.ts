@@ -1,49 +1,40 @@
+import { auditarAmbientes } from "@/lib/auditor/auditor";
+import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import type { Ambiente } from "@/types/extraction";
 import type {
   ExtractApiErrorResponse,
   ExtractApiSuccessResponse,
 } from "@/types/upload";
 
 /** Bytes mínimos de um PDF válido — suficientes para passar na validação de tipo do input de arquivo. */
-export const FAKE_PDF_BYTES = Buffer.from(
-  "%PDF-1.4\n%%EOF",
-  "utf-8",
-);
+export const FAKE_PDF_BYTES = Buffer.from("%PDF-1.4\n%%EOF", "utf-8");
 
+/**
+ * Ambientes que o Gemini teria extraído da planta.
+ *
+ * Dois acabamentos distintos e um ambiente sem acabamento informado, para que o
+ * E2E cubra o agrupamento por material (issue #72) e o fallback genérico.
+ * O ambiente sem área exercita o alerta do Agente Auditor.
+ */
+export const AMBIENTES_EXTRAIDOS: Ambiente[] = [
+  { nome: "Sala", area_m2: 24, tipo_acabamento_informado: "Porcelanato 90x90" },
+  { nome: "Quarto", area_m2: 12, tipo_acabamento_informado: "Laminado" },
+  { nome: "Depósito", area_m2: 6, tipo_acabamento_informado: null },
+  { nome: "Banheiro", area_m2: null, tipo_acabamento_informado: null },
+];
+
+/**
+ * O quantitativo e as inconsistências saem do motor real, não de números
+ * copiados à mão: assim o fixture não dessincroniza quando um índice da
+ * biblioteca de materiais muda.
+ */
 export const SUCCESS_RESPONSE: ExtractApiSuccessResponse = {
   status: "ok",
   fileName: "planta-baixa.pdf",
   fileSize: FAKE_PDF_BYTES.byteLength,
-  data: {
-    ambientes: [
-      { nome: "Sala", area_m2: 24, tipo_acabamento_informado: "Porcelanato" },
-      { nome: "Quarto", area_m2: 12, tipo_acabamento_informado: null },
-    ],
-  },
-  resultado: {
-    areaTotalM2: 36,
-    areaComPerdaM2: 38.88,
-    itens: [
-      {
-        material: "Piso",
-        unidade: "m²",
-        quantidade: 38.88,
-        memoria: "Soma das áreas (Sala 24m² + Quarto 12m²) = 36m². + 8% de perda = 38,88m² de Piso.",
-      },
-      {
-        material: "Argamassa Colante ACIII",
-        unidade: "kg",
-        quantidade: 194.4,
-        memoria: "Área com perda (38,88m²) × 5kg/m² = 194,4kg de Argamassa Colante ACIII.",
-      },
-      {
-        material: "Rejunte",
-        unidade: "kg",
-        quantidade: 19.44,
-        memoria: "Área com perda (38,88m²) × 0,5kg/m² = 19,44kg de Rejunte.",
-      },
-    ],
-  },
-  inconsistencias: [],
+  data: { ambientes: AMBIENTES_EXTRAIDOS },
+  resultado: calcularQuantitativos(AMBIENTES_EXTRAIDOS),
+  inconsistencias: auditarAmbientes(AMBIENTES_EXTRAIDOS),
 };
 
 export const BLANK_PDF_ERROR_RESPONSE: ExtractApiErrorResponse = {

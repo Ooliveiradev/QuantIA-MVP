@@ -1,0 +1,192 @@
+{
+  "projeto": "Creche Pré-Escola Tipo 1 — FNDE (projeto padrão, R03)",
+  "ambientes": [
+    {
+      "nome": "DEPÓSITO",
+      "area_m2": 7.5,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DESPENSA",
+      "area_m2": 8.81,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DML",
+      "area_m2": null,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "COZINHA",
+      "area_m2": 52.21,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. INFANTIL",
+      "area_m2": 14.26,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. PROF. MASC.",
+      "area_m2": 1.8,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. PROF. FEM.",
+      "area_m2": 1.8,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "REFEITÓRIO",
+      "area_m2": 90.07,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. PCD INFANTIL",
+      "area_m2": 1.4,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "VEST. FUNC. FEM.",
+      "area_m2": 3.79,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO",
+      "area_m2": 10.55,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "COPA FUNCIONÁRIOS",
+      "area_m2": 3.29,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "VEST. FUNC. MASC.",
+      "area_m2": 1.84,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "ROUPARIA",
+      "area_m2": 2.61,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DML",
+      "area_m2": 2.61,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "HALL DE ENTRADA",
+      "area_m2": 28.0,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO",
+      "area_m2": 16.7,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA MULTIUSO",
+      "area_m2": 38.78,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO",
+      "area_m2": 66.53,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA",
+      "area_m2": 20.4,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DIREÇÃO",
+      "area_m2": 12.53,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SECRETARIA",
+      "area_m2": 19.2,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. PCD MASC.",
+      "area_m2": 3.07,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. PCD FEM.",
+      "area_m2": 3.08,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "HIGIENIZAÇÃO",
+      "area_m2": 3.73,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "LACTARIO",
+      "area_m2": 12.28,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "ALMOXARIFADO",
+      "area_m2": 10.0,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SANIT. INFANTIL",
+      "area_m2": 16.51,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "DEPÓSITO",
+      "area_m2": 3.38,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "BERÇARIO",
+      "area_m2": 35.71,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "BERÇARIO",
+      "area_m2": 35.7,
+      "tipo_acabamento_informado": null
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 528.14,
+    "areaComPerdaM2": 0,
+    "itens": [
+      {
+        "material": "Granilite / Marmorite",
+        "unidade": "m²",
+        "quantidade": 412.53
+      },
+      {
+        "material": "Cerâmica 60x60 PEI 5",
+        "unidade": "m²",
+        "quantidade": 348.0
+      },
+      {
+        "material": "Cerâmica 45x45 PEI 5",
+        "unidade": "m²",
+        "quantidade": 235.9
+      },
+      {
+        "material": "Piso Vinílico em Manta 2mm",
+        "unidade": "m²",
+        "quantidade": 398.28
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0,
+    "consumo_argamassa_kg_m2": 0,
+    "consumo_rejunte_kg_m2": 0,
+    "observacao": "A PREENCHER — em orçamento SINAPI a perda está na composição do código do item (87257 cerâmica 60x60, 87251 cerâmica 45x45), não em coluna da planilha."
+  }
+}
