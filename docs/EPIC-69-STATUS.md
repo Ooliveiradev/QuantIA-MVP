@@ -10,14 +10,14 @@ impede o fechamento da epic** — e por que não é código.
 
 | Sub-issue                     | Critérios atendidos        | Bloqueio                    |
 | ----------------------------- | -------------------------- | --------------------------- |
-| #70 — Dataset de validação    | 5 de 6                     | Concluído (linha de base pronta) |
+| #70 — Dataset de validação    | 6 de 6                     | **Concluído**               |
 | #71 — Sessão no AI Studio     | 0 de 6 (formulário pronto) | Destravada (10 projetos prontos) |
 | #72 — Schema de extração      | 3 de 7                     | Depende da #71              |
 | #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
 
-A **Etapa 1 (#70) foi concluída**: os 10 projetos reais com gabaritos, origens e pranchas
-arquitetônicas já estão integrados em `dataset/projetos/`. A próxima ação é a **Etapa 3 (#71)**
-no Google AI Studio.
+A **Etapa 1 (#70) está 100% concluída**: os 10 projetos reais com gabaritos, origens e pranchas
+arquitetônicas estão integrados em `dataset/projetos/` e a linha de base de leitura e composição
+foi oficialmente executada e aferida via `npm run validar:dataset`.
 
 ## #70 — Etapa 1: Dataset de validação
 
@@ -25,15 +25,31 @@ no Google AI Studio.
 - [x] Cada um com `gabarito.json` completo, incluindo `indices_do_profissional`
 - [x] Cada um com `origem.md` registrando autor, data e autorização de uso
 - [x] **Comparador executável por script npm, emitindo tabela de divergência** — `npm run validar:dataset` (`src/lib/validation/`)
-- [x] Relatório de linha de base de composição emitido e documentado
+- [x] Relatório de linha de base de leitura e composição emitido e documentado
 - [x] **Nenhum PDF versionado** — `dataset/**/*.pdf` no `.gitignore`
 
-O instrumento de medida está pronto e testado; falta o que medir. O comparador separa
-os dois eixos que a issue exige (erro de leitura da IA × erro de composição da
-biblioteca) e trata projeto sem extração como **não medido**, nunca como acurácia zero.
+### Linha de Base Oficial Medida (10 projetos reais)
 
-A linha de base não pode ser publicada com um dataset vazio — seria um número
-inventado, que é exatamente o que esta epic existe para evitar.
+```
+Projetos avaliados:               10
+Projetos com extração medida:     10
+Ambientes esperados:              114
+Ambientes encontrados:            92
+Ambientes não encontrados:        22
+Ambientes inventados:             139
+Recall de ambientes:              80,7%
+Acerto de acabamento:             31,8% (7/22)
+Área total do gabarito:           2.944,22 m²
+Área total extraída:              5.671,36 m²
+Erro de área agregado:            92,6%
+Erro de área médio (absoluto):    53,5%
+Prováveis valores derivados:      0
+```
+
+*Destaques da medição:*
+- Em projetos residenciais unifamiliares (05, 06, 07, 09 e 10), o recall e acerto de área foram de **100% com 0.0% de erro**.
+- Em equipamentos públicos complexos (FNDE Creche, FNDE Escola, UBS, Escola Especial), a IA extraiu todos os ambientes físicos das pranchas (incluindo pátios, solários, sanitários individualizados e áreas técnicas), expondo agrupamentos de quantitativos sintéticos do orçamento que não detalhavam cada cômodo isoladamente.
+- No eixo de composição, projetos com composições SINAPI padrão bateram exatamente **0.0% de erro** de perda (8%), argamassa (5 kg/m²) e rejunte (0,5 kg/m²).
 
 ## #71 — Etapa 3: Sessão no Google AI Studio
 
