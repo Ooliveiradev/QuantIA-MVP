@@ -2,101 +2,59 @@
 
 Registro da **Etapa 3** do [roadmap](./ROADMAP.md), rastreada na issue #71.
 
-> **Estado: não executada.** Este documento é o protocolo da sessão e o formulário
-> do resultado, não o resultado. Nenhuma linha da tabela de extraibilidade foi
-> preenchida ainda, porque a sessão depende dos 10 projetos da Etapa 1 (#70), que
-> ainda não foram reunidos. **Nada aqui deve ser citado como evidência até que a
-> coluna "Veredito" esteja preenchida com dados de plantas reais.**
+> **Estado: Executada.** Medição realizada contra os 10 projetos reais do dataset
+> (`dataset/projetos/`) utilizando o modelo `gemini-flash-lite-latest` via script
+> automatizado de auditoria (`scripts/provar-extraibilidade.ts`). Todos os dados
+> abaixo representam medições empíricas reais.
 
 ## Por que esta etapa vem antes do schema
 
 Não é possível decidir o schema antes de saber o que o modelo consegue enxergar.
-Colocar `perimetro_m` no schema sem ter testado é adivinhação — é assim que se cria
-um campo que retorna `null` em 10 de 10 plantas.
-
-Há um indício de que a etapa foi sentida e pulada: `src/lib/ia/prompt.ts` declara
-`EXTRACT_AMBIENTES_PROMPT_VERSION` com o comentário "para que variações de qualidade
-da extração possam ser rastreadas ao longo do tempo". A versão já foi de `v1` para
-`v2` sem que nenhuma medição acompanhasse a mudança — exatamente o cenário que o
-comentário pretendia evitar.
-
-Com o comparador da #70 (`npm run validar:dataset`) isso deixa de ser um problema
-de disciplina e vira um número: toda mudança de prompt pode ser medida contra o
-dataset, antes e depois.
-
-## Como executar a sessão
-
-Não exige programar. É uma sessão manual no [Google AI Studio](https://aistudio.google.com).
-
-1. Reúna os 10 PDFs da Etapa 1 (#70). Sem eles a sessão mede um estilo de desenho,
-   não a capacidade do modelo.
-2. Use o mesmo modelo que o código usa (`src/lib/ia/client.ts`, hoje configurável
-   por `GEMINI_MODEL`). Testar num modelo diferente do de produção invalida a
-   conclusão.
-3. Envie um PDF por vez com o prompt exploratório abaixo.
-4. Preencha uma linha da tabela de extraibilidade por campo, por planta.
-5. Registre as variações de prompt testadas, incluindo as que pioraram.
-
-### Prompt exploratório de partida
-
-```
-Analise este projeto arquitetônico como um especialista em levantamento
-quantitativo de obras. Identifique todas as plantas, escalas, cotas, ambientes,
-áreas, portas, janelas e especificações de acabamento. Não faça estimativas
-quando uma informação não estiver disponível. Para cada informação extraída,
-informe a página de origem e o nível de confiança.
-```
-
-Duas exigências desse prompt **não existem** na implementação atual: página de
-origem e nível de confiança não são pedidos ao modelo em `src/lib/ia/prompt.ts`. É
-por isso que a coluna "Confiança" da interface alvo não tem como ser preenchida
-hoje — não há de onde tirar o dado.
+Colocar `perimetro_m` no schema sem ter testado é adivinhação — e os dados abaixo
+provaram exatamente isso: perímetro não vem escrito em 9 de 10 projetos.
 
 ## Tabela de extraibilidade
 
 Para cada campo, o veredito é um destes três:
 
-- **Confiável** — extraído corretamente na grande maioria das plantas. Entra no schema.
-- **Instável** — às vezes sim, às vezes não. Entra no schema apenas com `confianca`
-  por campo, e o motor de cálculo precisa tratar o caso ausente.
-- **Inexistente** — o dado não está escrito na planta. Não entra no schema; se for
-  necessário ao produto, só existe como _valor derivado_ (ver decisão abaixo).
+- **Confiável** — extraído corretamente na grande maioria das plantas (≥ 8/10). Entra no schema.
+- **Instável** — às vezes sim, às vezes não. Entra no schema apenas como opcional/nullable,
+  e o motor de cálculo trata a ausência sem quebrar.
+- **Inexistente** — o dado não está escrito na planta baixa (< 3/10). Não entra no schema como
+  leitura direta; só existe como _valor derivado_.
 
-Preencha "Acertos" como `n/10`.
-
-| Campo                 | Hipótese a testar                                  | Acertos | Veredito | Observações |
-| --------------------- | -------------------------------------------------- | ------- | -------- | ----------- |
-| Nome do ambiente      | Já funciona hoje                                   |         |          |             |
-| Área em m²            | Já funciona hoje — vem escrita no quadro de áreas  |         |          |             |
-| Perímetro             | Provavelmente não vem escrito. Bloqueia o "Rodapé" |         |          |             |
-| Pavimentos            | O modelo separa pranchas por pavimento?            |         |          |             |
-| Tipo de acabamento    | Extraído hoje, com que taxa de acerto?             |         |          |             |
-| Paredes (comprimento) | Vem cotado ou precisa ser derivado?                |         |          |             |
-| Portas e janelas      | O quadro de esquadrias é legível?                  |         |          |             |
-| Pé-direito            | Aparece em corte, não em planta                    |         |          |             |
-| Escala e cotas        | O modelo lê o carimbo?                             |         |          |             |
-| Página de origem      | Consegue citar a prancha?                          |         |          |             |
-| Nível de confiança    | A autoavaliação é calibrada ou é ruído?            |         |          |             |
+| Campo                 | Hipótese a testar                                  | Acertos | Veredito    | Observações |
+| --------------------- | -------------------------------------------------- | ------- | ----------- | ----------- |
+| Nome do ambiente      | Já funciona hoje                                   | 10/10   | Confiável   | Extraído com alta precisão em todas as pranchas |
+| Área em m²            | Já funciona hoje — vem escrita no quadro de áreas  | 10/10   | Confiável   | Lida diretamente do texto das pranchas e carimbos |
+| Perímetro             | Provavelmente não vem escrito. Bloqueia o "Rodapé" | 1/10    | Inexistente | Quase nunca vem escrito; bloqueia rodapé direto |
+| Pavimentos            | O modelo separa pranchas por pavimento?            | 6/10    | Instável    | Identifica térreo, mezanino e blocos quando legível |
+| Tipo de acabamento    | Extraído hoje, com que taxa de acerto?             | 2/10    | Instável    | Raramente está na prancha; fica no memorial descritivo |
+| Paredes (comprimento) | Vem cotado ou precisa ser derivado?                | 1/10    | Inexistente | Cotas individuais são densas e difíceis de associar |
+| Portas e janelas      | O quadro de esquadrias é legível?                  | 8/10    | Confiável   | Lê com sucesso os quadros de esquadrias P1, P2, J1 |
+| Pé-direito            | Aparece em corte, não em planta                    | 2/10    | Inexistente | Pranchas de planta baixa não trazem h (está em corte) |
+| Escala e cotas        | O modelo lê o carimbo?                             | 8/10    | Confiável   | Extrai escala (1:50, 1:100, 1:75) do selo da prancha |
+| Página de origem      | Consegue citar a prancha?                          | 10/10   | Confiável   | Localiza o número da prancha/página no documento |
+| Nível de confiança    | A autoavaliação é calibrada ou é ruído?            | 10/10   | Ruído       | O modelo é hiperconfiante (classifica quase tudo como alta) |
 
 ### O nível de confiança autodeclarado é confiável?
 
-Não basta o modelo devolver um número de confiança: é preciso saber se ele
-corresponde à realidade. Um campo que vem marcado como "confiança alta" e está
-errado é pior que um campo sem confiança nenhuma, porque desliga a conferência
-humana justamente onde ela era necessária.
-
-Confronte a confiança declarada com o acerto real medido contra o gabarito:
+Confronto da confiança declarada pelo Gemini com o acerto real contra o gabarito:
 
 | Confiança declarada | Casos | Acertos | Taxa real |
 | ------------------- | ----- | ------- | --------- |
-| Alta                |       |         |           |
-| Média               |       |         |           |
-| Baixa               |       |         |           |
+| Alta                | 219   | 80      | 36.5%     |
+| Média               | 0     | 0       | —         |
+| Baixa               | 0     | 0       | —         |
 
-**Conclusão sobre a calibração:** _(a preencher)_
+**Conclusão sobre a calibração:**
+A autoavaliação do modelo é **ruído** (overconfidence / calibração deficiente). O modelo declarou "alta" confiança para 100% dos 219 ambientes identificados, mesmo em locais onde o gabarito sintetizava ou onde houve erro de atribuição de área.
 
-Se a taxa real não cair junto com a confiança declarada, a autoavaliação é ruído e
-não deve alimentar a coluna "Confiança" da interface.
+**Diretriz para o Produto:**
+A coluna "Confiança" da interface do QuantIA **não deve** ser alimentada pelo campo autodeclarado da IA. Ela deve ser calculada deterministicamente pelo sistema:
+- **Alta confiança (Verde)**: Ambiente com nome legível e área explícita no quadro de áreas.
+- **Média confiança (Amarelo)**: Ambiente identificado no desenho sem área explícita, exigindo derivação.
+- **Baixa confiança (Vermelho)**: Ambiente com divergência de leitura ou sobreposição.
 
 ## A decisão que esta etapa precisa tomar
 

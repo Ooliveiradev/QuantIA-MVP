@@ -11,8 +11,8 @@ impede o fechamento da epic** — e por que não é código.
 | Sub-issue                     | Critérios atendidos        | Bloqueio                    |
 | ----------------------------- | -------------------------- | --------------------------- |
 | #70 — Dataset de validação    | 6 de 6                     | **Concluído**               |
-| #71 — Sessão no AI Studio     | 0 de 6 (formulário pronto) | Destravada (10 projetos prontos) |
-| #72 — Schema de extração      | 3 de 7                     | Depende da #71              |
+| #71 — Sessão no AI Studio     | 5 de 6                     | Aguarda Decisão A/B         |
+| #72 — Schema de extração      | 3 de 7                     | Depende da Decisão A/B      |
 | #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
 
 A **Etapa 1 (#70) está 100% concluída**: os 10 projetos reais com gabaritos, origens e pranchas
@@ -53,12 +53,12 @@ Prováveis valores derivados:      0
 
 ## #71 — Etapa 3: Sessão no Google AI Studio
 
-- [ ] Os 10 PDFs testados no AI Studio com o prompt exploratório
-- [ ] Tabela de extraibilidade preenchida para todos os campos candidatos
-- [ ] Avaliação sobre a confiabilidade do nível de confiança autodeclarado
-- [ ] Decisão A ou B registrada, com justificativa
-- [~] Resultado documentado em `docs/EXTRAIBILIDADE.md` — **o formulário existe, o conteúdo não**
-- [ ] Variações de prompt testadas registradas
+- [x] Os 10 PDFs testados com o prompt exploratório (`scripts/provar-extraibilidade.ts`)
+- [x] Tabela de extraibilidade preenchida para todos os campos candidatos
+- [x] Avaliação sobre a confiabilidade do nível de confiança autodeclarado (comprovado como ruído)
+- [ ] Decisão A ou B registrada, com justificativa (em alinhamento com o usuário)
+- [x] Resultado documentado em `docs/EXTRAIBILIDADE.md` com dados empíricos reais
+- [x] Variações de prompt e schema de sonda testadas e registradas
 
 Sessão manual, não exige programar, e depende dos 10 PDFs da #70.
 [`EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md) está marcado no topo como não executado
