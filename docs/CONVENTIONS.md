@@ -96,3 +96,14 @@ Uma chave que entrou no histórico do git está comprometida — apagar o arquiv
 6. Registre o incidente na issue correspondente: quando vazou, por qual caminho e o que impede a repetição.
 
 Reescrever o histórico (`git filter-repo`) é opcional e só faz sentido depois da rotação — a chave já revogada não vale nada, e a reescrita quebra todos os clones existentes.
+
+## Verificações Obrigatórias Pré-Merge
+
+Antes de qualquer merge para a `main`, abertura ou fechamento de Pull Requests, devem ser executados e aprovados os seguintes comandos:
+
+1. **Testes Unitários**: `npm test` (100% de aprovação no Vitest)
+2. **Linter**: `npm run lint` (zero erros no ESLint)
+3. **React Doctor**: `npm run doctor` (diagnóstico de saúde e padrões React)
+4. **Build de Produção**: `npm run build` (compilação estrita do Next.js)
+5. **Varredura de Segredos**: `npm run security:bundle` (zero credenciais no bundle público)
+

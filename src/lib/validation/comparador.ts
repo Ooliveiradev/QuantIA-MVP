@@ -171,9 +171,12 @@ function medirErroDeLeitura(
     divergencias.push(compararAmbiente(esperado, extraido));
   }
 
-  const ambientesInventados = extraidos
-    .filter((ambiente) => !nomesEsperados.has(normalizarTexto(ambiente.nome)))
-    .map((ambiente) => ambiente.nome);
+  const ambientesInventados: string[] = [];
+  for (const ambiente of extraidos) {
+    if (!nomesEsperados.has(normalizarTexto(ambiente.nome))) {
+      ambientesInventados.push(ambiente.nome);
+    }
+  }
 
   const areaTotalGabaritoM2 = somarAreas(esperados);
   const areaTotalExtraidaM2 = somarAreas(extraidos);

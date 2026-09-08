@@ -80,11 +80,26 @@ function useFileUpload() {
 
         clearTimers();
 
+        if (!response.ok) {
+          const payload = (await response
+            .json()
+            .catch(() => null)) as ExtractApiResponse | null;
+
+          setState({
+            stage: "error",
+            message:
+              payload?.status === "error"
+                ? payload.message
+                : SERVER_ERROR_MESSAGE,
+          });
+          return;
+        }
+
         const payload = (await response
           .json()
           .catch(() => null)) as ExtractApiResponse | null;
 
-        if (!response.ok || payload?.status !== "ok") {
+        if (payload?.status !== "ok") {
           setState({
             stage: "error",
             message:

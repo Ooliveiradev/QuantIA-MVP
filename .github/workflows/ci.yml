@@ -22,6 +22,8 @@ jobs:
 
       - run: npm run test
 
+      - run: npm run doctor
+
       - run: npm run build
 
       # Confere que nenhuma chave de servidor foi parar no bundle do browser (#63).
