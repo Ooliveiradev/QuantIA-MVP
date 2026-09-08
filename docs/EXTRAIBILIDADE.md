@@ -74,12 +74,17 @@ vale para pé-direito, paredes e esquadrias.
   marcação explícita na memória de cálculo. O produto entrega a linha "Rodapé", ao
   custo de sustentar duas classes de dado com garantias diferentes.
 
-**Decisão:** _(a registrar — A ou B)_
+**Decisão:** **Opção A** (adotada formalmente para a Fase 1).
 
-**Justificativa:** _(a registrar)_
+**Justificativa:**
+Garantir fidelidade estrita à premissa fundadora do QuantIA: *"A IA não estima nada a partir da escala do desenho — utiliza somente valores explicitamente escritos"*.
+A medição empírica nos 10 projetos reais provou que o perímetro não vem escrito em 90% das pranchas. Manter rodapé na Fase 1 forçaria a IA a inventar números ou exigiria estimativas sem classes formais no banco.
+Portanto, a Fase 1 foca estritamente nos quantitativos 100% auditáveis e lidos: **Piso (Área m²)**, **Argamassa Colante ACIII (kg)** e **Rejunte (kg)**.
 
-A decisão condiciona as Etapas 2 (#72) e 6 (#73), e é o que define se o schema
-ganha a distinção entre valor lido e valor derivado.
+Para resolver essa limitação com método científico e sem adivinhação, foram abertas 3 issues de evolução técnica:
+1. **Issue #94**: `feat(calculo): motor de valores derivados para rodapé e perímetro com auditoria geométrica (Fase 2)` — introdução formal da classe `ValorDerivado`, cálculo vetorial e dedução de vãos de portas.
+2. **Issue #95**: `feat(qualidade): motor determinístico de calibração de confiança para extração de ambientes` — substituição da autoavaliação da IA por scoring matemático real.
+3. **Issue #96**: `feat(ia): suporte a memoriais descritivos e pranchas de corte para pé-direito e acabamentos` — leitura multipranchas para obtenção de \(h\) e acabamento.
 
 ## Variações de prompt testadas
 

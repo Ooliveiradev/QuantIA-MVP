@@ -130,23 +130,19 @@ funciona. O agrupamento por acabamento já entrou; falta a coluna de confiança.
 A Etapa 3 pode ser executada **hoje**, manualmente, com as 10 plantas e o AI Studio. O
 resultado dessa sessão é literalmente o conteúdo da Etapa 2.
 
-### O que já está pronto e o que trava
+### O que já foi entregue
 
-O que era engenharia nas quatro etapas está entregue: a biblioteca de materiais com
-procedência, o agrupamento por acabamento, o comparador de dois eixos e o protocolo
-da sessão de extraibilidade.
+1. **Reunir os 10 projetos** com quantitativo profissional (#70) — **Concluído.**
+2. **Executar a sessão de extraibilidade** com essas plantas (#71) e preencher
+   [`EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md) — **Concluído.**
+3. **Decisão entre a Opção A e a Opção B** — **Decidida pela Opção A para o MVP Fase 1.**
+   Rodapé e valores derivados foram mapeados para a Fase 2 através das issues:
+   - **#94**: Motor de valores derivados para rodapé e perímetro com auditoria geométrica.
+   - **#95**: Motor determinístico de calibração de confiança para extração de ambientes.
+   - **#96**: Suporte a memoriais descritivos e pranchas de corte para pé-direito e acabamentos.
 
-O que falta não é código:
-
-1. **Reunir os 10 projetos** com quantitativo profissional (#70). Sem eles o
-   comparador não tem o que medir, e não existe linha de base.
-2. **Executar a sessão no AI Studio** com essas plantas (#71) e preencher
-   [`EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md).
-3. **Decidir entre a Opção A e a Opção B** — é o que destrava a expansão do schema
-   (#72) e define se existe a classe _valor derivado_.
-
-Só depois disso faz sentido recalibrar os índices por material (#73) e ampliar o
-schema, ambos medidos contra o dataset antes e depois.
+O caminho está destravado para a **Etapa 2 (#72)**: consolidar o schema estrito da Fase 1
+com base nas evidências comprovadas na Etapa 3.
 
 ## Escopo futuro
 

@@ -11,13 +11,13 @@ impede o fechamento da epic** — e por que não é código.
 | Sub-issue                     | Critérios atendidos        | Bloqueio                    |
 | ----------------------------- | -------------------------- | --------------------------- |
 | #70 — Dataset de validação    | 6 de 6                     | **Concluído**               |
-| #71 — Sessão no AI Studio     | 5 de 6                     | Aguarda Decisão A/B         |
-| #72 — Schema de extração      | 3 de 7                     | Depende da Decisão A/B      |
+| #71 — Sessão no AI Studio     | 6 de 6                     | **Concluído**               |
+| #72 — Schema de extração      | 3 de 7                     | Destravada pela #71         |
 | #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
 
-A **Etapa 1 (#70) está 100% concluída**: os 10 projetos reais com gabaritos, origens e pranchas
-arquitetônicas estão integrados em `dataset/projetos/` e a linha de base de leitura e composição
-foi oficialmente executada e aferida via `npm run validar:dataset`.
+A **Etapa 1 (#70) e a Etapa 3 (#71) estão 100% concluídas**: os 10 projetos reais com gabaritos, origens e pranchas
+arquitetônicas estão integrados, a linha de base foi aferida e a extraibilidade de campos foi comprovada empiricamente.
+A **Opção A** foi formalizada (foco estrito em 100% valores lidos na Fase 1), e as issues #94, #95 e #96 foram criadas para o roadmap da Fase 2.
 
 ## #70 — Etapa 1: Dataset de validação
 
@@ -56,7 +56,7 @@ Prováveis valores derivados:      0
 - [x] Os 10 PDFs testados com o prompt exploratório (`scripts/provar-extraibilidade.ts`)
 - [x] Tabela de extraibilidade preenchida para todos os campos candidatos
 - [x] Avaliação sobre a confiabilidade do nível de confiança autodeclarado (comprovado como ruído)
-- [ ] Decisão A ou B registrada, com justificativa (em alinhamento com o usuário)
+- [x] Decisão A ou B registrada, com justificativa (Opção A adotada; Issues #94, #95 e #96 abertas)
 - [x] Resultado documentado em `docs/EXTRAIBILIDADE.md` com dados empíricos reais
 - [x] Variações de prompt e schema de sonda testadas e registradas
 

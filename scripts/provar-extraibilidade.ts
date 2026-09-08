@@ -150,7 +150,7 @@ async function main() {
       console.log(`   ✅ Concluído em ${elapsed}s: ${parsed.ambientes?.length ?? 0} ambientes identificados.`);
       resultadosPorProjeto.push({
         pasta: entry.name,
-        nomeProjeto: gabarito.nome,
+        nomeProjeto: gabarito.projeto,
         probe: parsed,
         gabaritoAmbientesTotal: gabarito.ambientes.length,
         gabaritoAmbientesComArea: gabarito.ambientes.filter((a) => a.area_m2 !== null).length,
