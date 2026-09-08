@@ -107,3 +107,12 @@ Antes de qualquer merge para a `main`, abertura ou fechamento de Pull Requests, 
 4. **Build de Produção**: `npm run build` (compilação estrita do Next.js)
 5. **Varredura de Segredos**: `npm run security:bundle` (zero credenciais no bundle público)
 
+## Proteção da Branch Principal (`main`)
+
+A branch `main` é protegida via GitHub Ruleset:
+- **Exclusão bloqueada**: a branch não pode ser deletada.
+- **Force push bloqueado**: reescrita de histórico via `git push --force` é proibida.
+- **Status checks obrigatórios**: `lint-and-build`, `react-doctor`, `Varredura de segredos (gitleaks)` e `e2e` devem passar no CI antes de qualquer merge.
+- **Pull Request obrigatório**: alterações entram via PR com resolução de conversas/threads.
+
+
