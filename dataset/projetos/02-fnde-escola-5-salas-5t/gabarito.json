@@ -1,0 +1,107 @@
+{
+  "projeto": "Escola 5 Salas (5T) — FNDE (Projeto Padrão R00)",
+  "ambientes": [
+    {
+      "nome": "SALA DE AULA 1",
+      "area_m2": 68.13,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE AULA 2",
+      "area_m2": 68.2,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE AULA 3",
+      "area_m2": 68.2,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE AULA 4",
+      "area_m2": 68.22,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE AULA 5",
+      "area_m2": 68.11,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "BIBLIOTECA",
+      "area_m2": 91.72,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "REFEITÓRIO",
+      "area_m2": 211.19,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA MULTIUSO 1",
+      "area_m2": 61.24,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA MULTIUSO 2",
+      "area_m2": 61.3,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "SALA DE RECURSOS MULTIFUNCIONAIS",
+      "area_m2": 29.6,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "PÁTIO COBERTO",
+      "area_m2": 361.47,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 1",
+      "area_m2": 46.32,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 2",
+      "area_m2": 31.78,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 3",
+      "area_m2": 55.95,
+      "tipo_acabamento_informado": null
+    },
+    {
+      "nome": "CIRCULAÇÃO 4",
+      "area_m2": 187.42,
+      "tipo_acabamento_informado": null
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 1478.85,
+    "areaComPerdaM2": 1597.16,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 45x45",
+        "unidade": "m²",
+        "quantidade": 1597.16
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 7985.8
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 798.58
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0,
+    "consumo_argamassa_kg_m2": 0,
+    "consumo_rejunte_kg_m2": 0,
+    "observacao": "FNDE 5T. Índices de acabamentos a consultar no caderno de encargos FNDE / SINAPI."
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "projeto": "Complexo Escola Especial — Guatambu / SC",
+  "ambientes": [
+    {
+      "nome": "SALA DE AULA 01",
+      "area_m2": 48.0,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    },
+    {
+      "nome": "SALA DE AULA 02",
+      "area_m2": 48.0,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    },
+    {
+      "nome": "SALA DE AULA 03",
+      "area_m2": 48.0,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    },
+    {
+      "nome": "REFEITÓRIO",
+      "area_m2": 112.5,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    },
+    {
+      "nome": "ADMINISTRAÇÃO",
+      "area_m2": 64.0,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    },
+    {
+      "nome": "CIRCULAÇÃO",
+      "area_m2": 85.0,
+      "tipo_acabamento_informado": "Piso Cerâmico"
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 405.5,
+    "areaComPerdaM2": 437.94,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 60x60",
+        "unidade": "m²",
+        "quantidade": 437.94
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 2189.7
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 218.97
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Complexo Escola Especial Guatambú / SC - SINAPI."
+  }
+}

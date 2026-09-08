@@ -1,0 +1,67 @@
+{
+  "projeto": "Residência Unifamiliar Belmonte SC (Casa Popular)",
+  "ambientes": [
+    {
+      "nome": "Quarto 01",
+      "area_m2": 7.95,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Quarto 02",
+      "area_m2": 8.6,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Sala",
+      "area_m2": 6.32,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Cozinha",
+      "area_m2": 8.68,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Sanitário",
+      "area_m2": 2.96,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Circulação",
+      "area_m2": 2.9,
+      "tipo_acabamento_informado": "Cerâmica"
+    },
+    {
+      "nome": "Varanda",
+      "area_m2": 1.46,
+      "tipo_acabamento_informado": "Cerâmica"
+    }
+  ],
+  "resultado": {
+    "areaTotalM2": 38.87,
+    "areaComPerdaM2": 41.98,
+    "itens": [
+      {
+        "material": "Piso Cerâmico 45x45",
+        "unidade": "m²",
+        "quantidade": 41.98
+      },
+      {
+        "material": "Argamassa Colante ACIII",
+        "unidade": "kg",
+        "quantidade": 209.9
+      },
+      {
+        "material": "Rejunte",
+        "unidade": "kg",
+        "quantidade": 20.99
+      }
+    ]
+  },
+  "indices_do_profissional": {
+    "percentual_perda": 0.08,
+    "consumo_argamassa_kg_m2": 5.0,
+    "consumo_rejunte_kg_m2": 0.5,
+    "observacao": "Prefeitura Municipal de Belmonte - SC / SINAPI."
+  }
+}
