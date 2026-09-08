@@ -19,11 +19,15 @@ dns.setDefaultResultOrder("ipv4first");
 
 // Permite importar módulos que declaram "server-only" em scripts CLI fora do Next.js
 const originalRequire = Module.prototype.require;
-// @ts-expect-error monkey-patch require for standalone CLI scripts
-Module.prototype.require = function (id: string, ...args: unknown[]) {
+(
+  Module.prototype as unknown as {
+    require: (id: string, ...args: unknown[]) => unknown;
+  }
+).require = function (this: unknown, id: string, ...args: unknown[]) {
   if (id === "server-only") return {};
-  // @ts-expect-error delegate
-  return originalRequire.apply(this, [id, ...args]);
+  return (
+    originalRequire as (id: string, ...args: unknown[]) => unknown
+  ).apply(this, [id, ...args]);
 };
 
 try {
