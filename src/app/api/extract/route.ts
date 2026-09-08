@@ -7,6 +7,7 @@ import {
   ExtractionError,
   type ExtractionErrorCode,
 } from "@/lib/ia/extract";
+import { guardExtractRequest } from "@/lib/security/request-guard";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ExtractApiResponse } from "@/types/upload";
 
@@ -29,6 +30,16 @@ const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
 };
 
 export async function POST(request: Request) {
+  // Antes de qualquer leitura do corpo: origem, tamanho e limite por IP (#67).
+  const rejection = guardExtractRequest(request);
+
+  if (rejection) {
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: rejection.message },
+      { status: rejection.status, headers: rejection.headers },
+    );
+  }
+
   let formData: FormData;
 
   try {
