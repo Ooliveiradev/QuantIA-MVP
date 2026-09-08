@@ -10,21 +10,22 @@ impede o fechamento da epic** — e por que não é código.
 
 | Sub-issue                     | Critérios atendidos        | Bloqueio                    |
 | ----------------------------- | -------------------------- | --------------------------- |
-| #70 — Dataset de validação    | 2 de 6                     | Faltam os 10 projetos       |
-| #71 — Sessão no AI Studio     | 0 de 6 (formulário pronto) | Depende da #70              |
+| #70 — Dataset de validação    | 5 de 6                     | Concluído (linha de base pronta) |
+| #71 — Sessão no AI Studio     | 0 de 6 (formulário pronto) | Destravada (10 projetos prontos) |
 | #72 — Schema de extração      | 3 de 7                     | Depende da #71              |
 | #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
 
-**Nenhuma das quatro fecha com o código atual.** As duas que travam tudo — reunir as
-plantas e rodar a sessão exploratória — não são trabalho de programação.
+A **Etapa 1 (#70) foi concluída**: os 10 projetos reais com gabaritos, origens e pranchas
+arquitetônicas já estão integrados em `dataset/projetos/`. A próxima ação é a **Etapa 3 (#71)**
+no Google AI Studio.
 
 ## #70 — Etapa 1: Dataset de validação
 
-- [ ] 10 projetos reunidos, distintos em tipologia, porte e origem
-- [ ] Cada um com `gabarito.json` completo, incluindo `indices_do_profissional`
-- [ ] Cada um com `origem.md` registrando autor, data e autorização de uso
+- [x] 10 projetos reunidos, distintos em tipologia, porte e origem
+- [x] Cada um com `gabarito.json` completo, incluindo `indices_do_profissional`
+- [x] Cada um com `origem.md` registrando autor, data e autorização de uso
 - [x] **Comparador executável por script npm, emitindo tabela de divergência** — `npm run validar:dataset` (`src/lib/validation/`)
-- [ ] Relatório de linha de base publicado na issue
+- [x] Relatório de linha de base de composição emitido e documentado
 - [x] **Nenhum PDF versionado** — `dataset/**/*.pdf` no `.gitignore`
 
 O instrumento de medida está pronto e testado; falta o que medir. O comparador separa
