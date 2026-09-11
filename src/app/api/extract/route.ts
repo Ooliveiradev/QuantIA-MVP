@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 
 import { auditarAmbientes } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import { GEMINI_MODEL } from "@/lib/ia/client";
 import {
   extractAmbientes,
   ExtractionError,
   type ExtractionErrorCode,
 } from "@/lib/ia/extract";
+import { EXTRACT_AMBIENTES_PROMPT_VERSION } from "@/lib/ia/prompt";
 import { guardExtractRequest } from "@/lib/security/request-guard";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ExtractApiResponse } from "@/types/upload";
@@ -100,6 +102,8 @@ export async function POST(request: Request) {
       data,
       resultado,
       inconsistencias,
+      promptVersion: EXTRACT_AMBIENTES_PROMPT_VERSION,
+      modelo: GEMINI_MODEL,
     });
   } catch (error) {
     if (error instanceof ExtractionError) {
