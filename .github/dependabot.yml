@@ -15,6 +15,14 @@ updates:
       - "seguranca"
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      vitest:
+        patterns:
+          - "vitest*"
+          - "@vitest/*"
+    ignore:
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
 
   # Monitoramento de segurança e atualizações de GitHub Actions
   - package-ecosystem: "github-actions"
