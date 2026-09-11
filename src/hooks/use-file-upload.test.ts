@@ -92,6 +92,10 @@ describe("useFileUpload Hook", () => {
       expect(result.current.state.fileName).toBe("planta.pdf");
       expect(result.current.state.resultado.areaTotalM2).toBe(30);
       expect(result.current.state.inconsistencias).toEqual([]);
+      expect(result.current.state.extractionData).toEqual({
+        projeto: "Teste",
+        ambientes: [],
+      });
     }
   });
 

@@ -15,6 +15,14 @@ function UploadCard() {
         fileName={state.fileName}
         resultado={state.resultado}
         inconsistencias={state.inconsistencias}
+        contextoTecnico={{
+          projetoId: state.extractionData?.projeto ?? state.fileName,
+          promptVersion: state.promptVersion ?? "v3",
+          geminiModel: state.modelo ?? "gemini-flash-lite-latest",
+          extracaoJson: (state.extractionData as unknown as Record<string, unknown>) ?? null,
+          resultadoCalculo: (state.resultado as unknown as Record<string, unknown>) ?? null,
+          inconsistencias: state.inconsistencias,
+        }}
         onReset={reset}
       />
     );
