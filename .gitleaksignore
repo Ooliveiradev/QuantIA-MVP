@@ -1,0 +1,4 @@
+# QuantIA-MVP: supressoes de falsos positivos no historico do gitleaks
+# Chave dummy utilizada exclusivamente em teste unitario de sanitizacao
+b677928210d233195609d6d927b4579d20830273:src/lib/reporte/validation.test.ts:gcp-api-key:121
+b677928210d233195609d6d927b4579d20830273:src/lib/reporte/validation.test.ts:gcp-api-key:130

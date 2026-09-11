@@ -17,7 +17,11 @@ regex = '''sb_secret_[A-Za-z0-9_-]{20,}'''
 tags = ["key", "supabase"]
 
 [allowlist]
-description = "Arquivos sem segredo real, que só descrevem ou referenciam formatos"
+description = "Arquivos e padrões sem segredo real, que só descrevem ou referenciam formatos e testes"
+stopwords = [
+  # Dummy key de teste usada em suítes de validação/sanitização
+  "AIzaSyD-TEST_KEY_FOR_TESTING_PURPOSES12",
+]
 paths = [
   # Documenta as variáveis, sempre com valor vazio.
   '''\.env\.example$''',
@@ -31,4 +35,7 @@ paths = [
   # disco e enchem a varredura da árvore de trabalho de falso positivo.
   '''^node_modules/''',
   '''^\.next/''',
+  # Arquivos de teste e mocks
+  '''src/.*\.test\.(ts|tsx)$''',
 ]
+

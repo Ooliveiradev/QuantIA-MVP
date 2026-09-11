@@ -13,6 +13,8 @@ Este arquivo define os padrões operacionais obrigatórios para qualquer agente 
 2. **Privacidade e Repositório Limpo**:
    - Nenhum PDF arquitetônico deve ser versionado no Git (`dataset/**/*.pdf` permanece no `.gitignore`).
    - Nenhum segredo (como `GEMINI_API_KEY` ou chaves de banco) deve chegar ao código ou aos bundles públicos.
+3. **Padrão de Excelência e Barra de Qualidade**:
+   - Sempre optar pela melhor barra de qualidade de referência possível em qualquer tarefa, gauntlet loop, correção de CI ou refatoração, sem atalhos ou concessões.
 
 ---
 
