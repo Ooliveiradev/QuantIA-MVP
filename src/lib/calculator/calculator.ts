@@ -1,6 +1,7 @@
 import type { Ambiente } from "@/types/extraction";
 import type { ItemCalculo, ResultadoCalculo } from "@/types/calculo";
 import type { Material } from "@/types/material";
+import type { ScopeItemId } from "@/types/scope";
 import { resolverMaterialDoAcabamento } from "@/lib/calculator/acabamento";
 import {
   MATERIAIS,
@@ -9,14 +10,20 @@ import {
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
 
 /**
+ * Opções de parametrização do motor de cálculo de quantitativos.
+ */
+export interface OpcoesCalculo {
+  readonly scopeItemIds?: readonly ScopeItemId[];
+}
+
+/**
  * Motor de cálculo determinístico: transforma os ambientes extraídos da planta
  * em quantitativos de materiais. Código puro (sem I/O, sem chamadas de rede/IA),
  * para ser testável isoladamente e reutilizável fora do contexto da API.
  *
  * Os ambientes são agrupados pelo acabamento informado na planta (issue #72),
- * e cada grupo recebe a perda do seu próprio material (issue #73). Antes, uma
- * única soma colapsava tudo e aplicava 8% igualmente a porcelanato 90x90 e a
- * cerâmica pequena — que têm perdas de recorte muito diferentes.
+ * e cada grupo recebe a perda do seu próprio material (issue #73).
+ * Filtra os materiais retornados de acordo com o escopo selecionado pelo usuário (issue #131).
  */
 
 /** Ambiente cuja área foi de fato extraída da planta. */
@@ -30,17 +37,33 @@ interface GrupoDeAcabamento {
   areaComPerdaM2: number;
 }
 
-export function calcularQuantitativos(ambientes: Ambiente[]): ResultadoCalculo {
+export function calcularQuantitativos(
+  ambientes: Ambiente[],
+  opcoes?: OpcoesCalculo,
+): ResultadoCalculo {
   const grupos = agruparPorAcabamento(ambientesComArea(ambientes));
 
   const areaTotalM2 = somar(grupos, (grupo) => grupo.areaBrutaM2);
   const areaComPerdaM2 = somar(grupos, (grupo) => grupo.areaComPerdaM2);
 
-  const itens: ItemCalculo[] = [
-    ...calcularRevestimentos(grupos, ambientes.length),
-    calcularConsumoPorArea(MATERIAIS.ARGAMASSA_COLANTE_ACIII, areaComPerdaM2),
-    calcularConsumoPorArea(MATERIAIS.REJUNTE, areaComPerdaM2),
-  ];
+  const scope = opcoes?.scopeItemIds;
+  const deveIncluir = (id: ScopeItemId) => !scope || scope.includes(id);
+
+  const itens: ItemCalculo[] = [];
+
+  if (deveIncluir("piso")) {
+    itens.push(...calcularRevestimentos(grupos, ambientes.length));
+  }
+
+  if (deveIncluir("argamassa")) {
+    itens.push(
+      calcularConsumoPorArea(MATERIAIS.ARGAMASSA_COLANTE_ACIII, areaComPerdaM2),
+    );
+  }
+
+  if (deveIncluir("rejunte")) {
+    itens.push(calcularConsumoPorArea(MATERIAIS.REJUNTE, areaComPerdaM2));
+  }
 
   return { areaTotalM2, areaComPerdaM2, itens };
 }

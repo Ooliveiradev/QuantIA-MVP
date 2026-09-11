@@ -242,3 +242,33 @@ describe("memória de cálculo", () => {
     );
   });
 });
+
+describe("filtro de escopo (issue #131)", () => {
+  it("calcula apenas piso quando selecionado exclusivamente", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO, {
+      scopeItemIds: ["piso"],
+    });
+
+    expect(resultado.itens.length).toBe(1);
+    expect(resultado.itens[0].material).toBe(REVESTIMENTO_NAO_ESPECIFICADO.material);
+  });
+
+  it("calcula apenas insumos (argamassa e rejunte) sem piso", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO, {
+      scopeItemIds: ["argamassa", "rejunte"],
+    });
+
+    expect(resultado.itens.length).toBe(2);
+    expect(resultado.itens.some((i) => i.material === MATERIAIS.ARGAMASSA_COLANTE_ACIII.material)).toBe(true);
+    expect(resultado.itens.some((i) => i.material === MATERIAIS.REJUNTE.material)).toBe(true);
+  });
+
+  it("retorna lista vazia se nenhum item suportado estiver no escopo", () => {
+    const resultado = calcularQuantitativos(SALA_E_QUARTO, {
+      scopeItemIds: [],
+    });
+
+    expect(resultado.itens.length).toBe(0);
+  });
+});
+

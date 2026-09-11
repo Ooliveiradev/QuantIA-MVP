@@ -88,11 +88,27 @@ export async function POST(request: Request) {
     );
   }
 
+  const scopeRaw = formData.get("scope");
+  let scopeItemIds: import("@/types/scope").ScopeItemId[] | undefined;
+  if (typeof scopeRaw === "string" && scopeRaw.trim()) {
+    try {
+      const parsed = JSON.parse(scopeRaw);
+      if (Array.isArray(parsed)) {
+        scopeItemIds = parsed.filter(
+          (id): id is import("@/types/scope").ScopeItemId =>
+            typeof id === "string",
+        );
+      }
+    } catch {
+      // Ignora payload malformado e utiliza o escopo padrão
+    }
+  }
+
   try {
     const data = await extractAmbientes(pdfBuffer, {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
-    const resultado = calcularQuantitativos(data.ambientes);
+    const resultado = calcularQuantitativos(data.ambientes, { scopeItemIds });
     const inconsistencias = auditarAmbientes(data.ambientes);
 
     return NextResponse.json<ExtractApiResponse>({

@@ -4,6 +4,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { UploadError } from "./upload-error";
 import { UploadStageIndicator } from "./upload-stage-indicator";
+import { UploadCard } from "./upload-card";
+
+describe("UploadCard Component", () => {
+  afterEach(cleanup);
+
+  it("renderiza o indicador de escopo minimalista junto com a dropzone", () => {
+    render(<UploadCard />);
+    expect(screen.getByTestId("scope-indicator")).toBeDefined();
+    expect(screen.getByText("Escopo:")).toBeDefined();
+    expect(screen.getByText("Padrão Completo")).toBeDefined();
+    expect(screen.getByText(/Arraste sua planta baixa aqui/i)).toBeDefined();
+  });
+});
 
 describe("UploadError Component", () => {
   afterEach(cleanup);

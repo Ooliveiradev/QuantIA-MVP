@@ -1,13 +1,62 @@
 "use client";
 
+import { useState, useSyncExternalStore } from "react";
+
 import { ResultsDashboard } from "@/components/dashboard/results-dashboard";
 import { Dropzone } from "@/components/upload/dropzone";
+import { ScopeIndicator } from "@/components/upload/scope/scope-indicator";
+import { ScopeModal } from "@/components/upload/scope/scope-modal";
 import { UploadError } from "@/components/upload/upload-error";
 import { UploadStageIndicator } from "@/components/upload/upload-stage-indicator";
 import { useFileUpload } from "@/hooks/use-file-upload";
+import { DEFAULT_PRESET, TEMPLATE_PRESETS } from "@/lib/scope/presets";
+import {
+  carregarPresetsUsuario,
+  getPresetsSnapshot,
+  getServerPresetsSnapshot,
+  obterEscopoAtivoIdSalvo,
+  salvarEscopoAtivoId,
+  subscribeToPresets,
+} from "@/lib/scope/storage";
+import type { ActiveScope } from "@/types/scope";
 
 function UploadCard() {
   const { state, selectedFileName, selectFile, reset } = useFileUpload();
+  const userPresets = useSyncExternalStore(
+    subscribeToPresets,
+    getPresetsSnapshot,
+    getServerPresetsSnapshot,
+  );
+
+  const [activeScope, setActiveScope] = useState<ActiveScope>(() => {
+    const savedId = obterEscopoAtivoIdSalvo();
+    if (savedId) {
+      const all = [...TEMPLATE_PRESETS, ...carregarPresetsUsuario()];
+      const match = all.find((p) => p.id === savedId);
+      if (match) {
+        return {
+          id: match.id,
+          name: match.name,
+          itemIds: match.itemIds,
+          isCustom: !match.isBuiltIn,
+        };
+      }
+    }
+    return {
+      id: DEFAULT_PRESET.id,
+      name: DEFAULT_PRESET.name,
+      itemIds: DEFAULT_PRESET.itemIds,
+      isCustom: false,
+    };
+  });
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  function handleApplyScope(newScope: ActiveScope) {
+    setActiveScope(newScope);
+    if (newScope.id) {
+      salvarEscopoAtivoId(newScope.id);
+    }
+  }
 
   if (state.stage === "success") {
     return (
@@ -37,10 +86,23 @@ function UploadCard() {
         state.stage === "calculating" ? (
         <UploadStageIndicator stage={state.stage} />
       ) : (
-        <Dropzone
-          onFileSelected={selectFile}
-          selectedFileName={selectedFileName}
-        />
+        <>
+          <ScopeIndicator
+            activeScope={activeScope}
+            onOpenModal={() => setIsModalOpen(true)}
+          />
+          <Dropzone
+            onFileSelected={(file) => selectFile(file, activeScope.itemIds)}
+            selectedFileName={selectedFileName}
+          />
+          <ScopeModal
+            open={isModalOpen}
+            onOpenChange={setIsModalOpen}
+            activeScope={activeScope}
+            userPresets={userPresets}
+            onApplyScope={handleApplyScope}
+          />
+        </>
       )}
     </div>
   );
