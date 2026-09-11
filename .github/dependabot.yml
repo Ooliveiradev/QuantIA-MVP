@@ -23,6 +23,10 @@ updates:
     ignore:
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "vitest"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@vitest/*"
+        update-types: ["version-update:semver-major"]
 
   # Monitoramento de segurança e atualizações de GitHub Actions
   - package-ecosystem: "github-actions"
