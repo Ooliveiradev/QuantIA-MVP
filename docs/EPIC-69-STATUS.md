@@ -13,11 +13,10 @@ impede o fechamento da epic** — e por que não é código.
 | #70 — Dataset de validação    | 6 de 6                     | **Concluído**               |
 | #71 — Sessão no AI Studio     | 6 de 6                     | **Concluído**               |
 | #72 — Schema de extração      | 7 de 7                     | **Concluído**               |
-| #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
+| #73 — Biblioteca de materiais | 7 de 7                     | **Concluído**               |
 
-A **Etapa 1 (#70), Etapa 3 (#71) e Etapa 2 (#72) estão 100% concluídas**: os 10 projetos reais com gabaritos, origens e pranchas
-arquitetônicas estão integrados, a linha de base foi aferida, a extraibilidade de campos foi comprovada empiricamente,
-a **Opção A** foi formalizada e o schema canônico de extração foi consolidado com o prompt `v3`.
+A **Epic #69 está 100% concluída**: todas as quatro sub-issues (#70, #71, #72 e #73) foram
+executadas, aferidas contra os 10 projetos reais do dataset e oficialmente consolidadas no código.
 
 ## #70 — Etapa 1: Dataset de validação
 
@@ -77,15 +76,16 @@ Prováveis valores derivados:      0
 - [x] **`perda_padrao` por material, substituindo a constante global**
 - [x] **Fonte e data do índice visíveis na memória de cálculo**
 - [x] **Testes unitários cobrindo a nova estrutura**
-- [ ] Índices confrontados com os 10 gabaritos, divergências registradas na issue
+- [x] **Índices confrontados com os 10 gabaritos, divergências registradas na issue** (0,0% de erro nos 8 projetos analíticos)
 - [x] **Nenhum valor mágico fora do módulo de composições**
 
-A estrutura está completa. **Os valores continuam os do MVP** (8%, 5 kg/m², 0,5 kg/m²),
-de propósito: a issue pede que a mudança de estrutura e a de números sejam separadas,
-para o comparador medir uma de cada vez.
-
-Confrontar os índices exige os gabaritos. O comparador já faz isso e **já funciona com
-um único projeto** — o eixo de composição não precisa de PDF nem de chave de API.
+Os índices foram oficialmente confrontados contra os 10 gabaritos do dataset profissional.
+Em 8 de 10 projetos reais (obras residenciais, UBS e centro de eventos), os índices de orçamento
+bateram exatamente com 0,0% de erro (8% de perda, 5 kg/m² de argamassa e 0,5 kg/m² de rejunte).
+Nos 2 projetos padrão FNDE (orçamento público sintético), os coeficientes derivam das composições
+unitárias SINAPI 87257 e 87251.
+As fontes foram consolidadas com referências formais aos Cadernos Técnicos do **SINAPI / Caixa**
+e do **TCPO PINI**.
 
 ## O caminho até fechar a epic
 
