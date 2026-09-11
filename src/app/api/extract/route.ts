@@ -63,16 +63,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const validation = validatePdfFile(file);
+  // Validação preliminar de metadados (extensão, MIME e tamanho máximo)
+  const metaValidation = validatePdfFile(file);
 
-  if (!validation.valid) {
+  if (!metaValidation.valid) {
     return NextResponse.json<ExtractApiResponse>(
-      { status: "error", message: validation.message },
+      { status: "error", message: metaValidation.message },
       { status: 400 },
     );
   }
 
   const pdfBuffer = Buffer.from(await file.arrayBuffer());
+
+  // Validação estrita de tipo real via assinatura de bytes (magic number %PDF-)
+  const magicValidation = validatePdfFile(file, pdfBuffer);
+
+  if (!magicValidation.valid) {
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: magicValidation.message },
+      { status: 400 },
+    );
+  }
 
   try {
     const data = await extractAmbientes(pdfBuffer, {

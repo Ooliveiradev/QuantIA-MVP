@@ -5,7 +5,10 @@ vi.mock("server-only", () => ({}));
 process.env.GEMINI_API_KEY = "dummy-test-key";
 
 import { ExtractionError, type ExtractionErrorCode } from "@/lib/ia/extract";
-import type { ExtractApiErrorResponse, ExtractApiSuccessResponse } from "@/types/upload";
+import type {
+  ExtractApiErrorResponse,
+  ExtractApiSuccessResponse,
+} from "@/types/upload";
 
 // Mock do extractAmbientes para isolar a chamada externa ao Gemini
 vi.mock("@/lib/ia/extract", async (importOriginal) => {
@@ -21,15 +24,18 @@ import { extractAmbientes } from "@/lib/ia/extract";
 
 const mockedExtractAmbientes = vi.mocked(extractAmbientes);
 
-function createPdfRequest(options: {
-  fileName?: string;
-  mimeType?: string;
-  content?: string;
-  ip?: string;
-  omitFile?: boolean;
-  emptyBody?: boolean;
-} = {}): Request {
-  const ip = options.ip ?? `192.168.100.${Math.floor(Math.random() * 200) + 10}`;
+function createPdfRequest(
+  options: {
+    fileName?: string;
+    mimeType?: string;
+    content?: string;
+    ip?: string;
+    omitFile?: boolean;
+    emptyBody?: boolean;
+  } = {},
+): Request {
+  const ip =
+    options.ip ?? `192.168.100.${Math.floor(Math.random() * 200) + 10}`;
 
   if (options.emptyBody) {
     return new Request("http://localhost:3000/api/extract", {
@@ -99,6 +105,21 @@ describe("Route Handler: POST /api/extract", () => {
       expect(json.message).toBe("Envie um arquivo no formato PDF.");
     });
 
+    it("rejeita arquivo com extensão e MIME .pdf mas com conteúdo arbitrário sem magic number %PDF-", async () => {
+      const request = createPdfRequest({
+        fileName: "malicioso.pdf",
+        mimeType: "application/pdf",
+        content: "echo 'arquivo malicioso sem assinatura de pdf'",
+      });
+      const response = await POST(request);
+      const json = (await response.json()) as ExtractApiErrorResponse;
+
+      expect(response.status).toBe(400);
+      expect(json.status).toBe("error");
+      expect(json.message).toBe("Envie um arquivo no formato PDF.");
+      expect(mockedExtractAmbientes).not.toHaveBeenCalled();
+    });
+
     it("rejeita requisição quando o rate limit por IP é excedido", async () => {
       const ip = "10.0.0.99";
 
@@ -106,7 +127,9 @@ describe("Route Handler: POST /api/extract", () => {
       for (let i = 0; i < 10; i++) {
         mockedExtractAmbientes.mockResolvedValueOnce({
           projeto: "Projeto Rate",
-          ambientes: [{ nome: "Sala", area_m2: 20, tipo_acabamento_informado: null }],
+          ambientes: [
+            { nome: "Sala", area_m2: 20, tipo_acabamento_informado: null },
+          ],
         });
         const req = createPdfRequest({ ip });
         const res = await POST(req);
