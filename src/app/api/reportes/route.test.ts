@@ -6,16 +6,13 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mock.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "mock-service-role-key";
 
 // Mock do Supabase
-vi.mock("@/lib/supabase/server", () => ({
-  supabaseAdmin: {
+const { mockAdminClient, mockClient } = vi.hoisted(() => ({
+  mockAdminClient: {
     from: vi.fn(() => ({
       insert: vi.fn().mockResolvedValue({ error: null }),
     })),
   },
-}));
-
-vi.mock("@/lib/supabase/client", () => ({
-  supabase: {
+  mockClient: {
     auth: {
       getUser: vi.fn().mockImplementation((token: string) => {
         if (token === "valid-user-token") {
@@ -28,6 +25,16 @@ vi.mock("@/lib/supabase/client", () => ({
       }),
     },
   },
+}));
+
+vi.mock("@/lib/supabase/server", () => ({
+  supabaseAdmin: mockAdminClient,
+  getSupabaseAdmin: vi.fn(() => mockAdminClient),
+}));
+
+vi.mock("@/lib/supabase/client", () => ({
+  supabase: mockClient,
+  getSupabaseClient: vi.fn(() => mockClient),
 }));
 
 import { POST } from "./route";

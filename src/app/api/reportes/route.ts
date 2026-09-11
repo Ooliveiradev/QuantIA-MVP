@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 
 import {
   reporteSchema,
   sanitizeContextoTecnico,
 } from "@/lib/reporte/validation";
 import { guardReporteRequest } from "@/lib/security/reporte-guard";
-import { supabaseAdmin } from "@/lib/supabase/server";
-import { supabase } from "@/lib/supabase/client";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getSupabaseClient } from "@/lib/supabase/client";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ReporteApiResponse, ReporteInput } from "@/types/reporte";
 
@@ -78,7 +79,7 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
   // 2. Validação via Zod
   const validation = reporteSchema.safeParse(rawInput);
   if (!validation.success) {
-    const fieldErrors = validation.error.flatten().fieldErrors;
+    const fieldErrors = z.flattenError(validation.error).fieldErrors;
     const firstErrorMessage =
       validation.error.issues[0]?.message || "Dados de envio inválidos.";
 
@@ -124,9 +125,12 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
     const token = authHeader.slice(7).trim();
     if (token) {
       try {
-        const { data: authData } = await supabase.auth.getUser(token);
-        if (authData?.user?.id) {
-          userId = authData.user.id;
+        const client = getSupabaseClient();
+        if (client) {
+          const { data: authData } = await client.auth.getUser(token);
+          if (authData?.user?.id) {
+            userId = authData.user.id;
+          }
         }
       } catch {
         // Token inválido ou expirado: prossegue com userId null para não perder o relato do usuário
@@ -139,12 +143,9 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
 
   // 5. Persistência no Supabase
   try {
-    const hasSupabaseKeys =
-      process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (hasSupabaseKeys) {
-      const { error: insertError } = await supabaseAdmin.from("reportes").insert({
+    const admin = getSupabaseAdmin();
+    if (admin) {
+      const { error: insertError } = await admin.from("reportes").insert({
         id: reporteId,
         user_id: userId,
         tipo_problema: data.tipoProblema,

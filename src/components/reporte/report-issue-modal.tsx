@@ -122,7 +122,7 @@ function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (descricao.trim().length < 5) {

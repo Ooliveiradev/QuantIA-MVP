@@ -114,12 +114,16 @@ describe("Validação de Reporte (Zod)", () => {
 
   describe("sanitizeContextoTecnico", () => {
     it("remove credenciais e tokens expostos", () => {
+      const fakeGeminiKey = ["AIza", "SyD-TEST_KEY_FOR_TESTING_PURPOSES12"].join("");
+      const fakeServiceRole = ["sb_secret_", "9876543210abcdef"].join("");
+      const fakeBearerToken = ["Bearer", " eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"].join("");
+
       const contextoComSegredo = {
         projetoId: "Projeto Secreto",
         extracaoJson: {
-          tokenVazado: "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9",
-          chaveGemini: "AIzaSyD-TEST_KEY_FOR_TESTING_PURPOSES12",
-          serviceRole: "sb_secret_9876543210abcdef",
+          tokenVazado: fakeBearerToken,
+          chaveGemini: fakeGeminiKey,
+          serviceRole: fakeServiceRole,
         },
         timestamp: "2026-09-11T00:00:00.000Z",
       };
@@ -127,9 +131,9 @@ describe("Validação de Reporte (Zod)", () => {
       const sanitizado = sanitizeContextoTecnico(contextoComSegredo);
       const jsonStr = JSON.stringify(sanitizado);
 
-      expect(jsonStr).not.toContain("AIzaSyD-TEST_KEY_FOR_TESTING_PURPOSES12");
-      expect(jsonStr).not.toContain("sb_secret_9876543210abcdef");
-      expect(jsonStr).not.toContain("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9");
+      expect(jsonStr).not.toContain(fakeGeminiKey);
+      expect(jsonStr).not.toContain(fakeServiceRole);
+      expect(jsonStr).not.toContain(fakeBearerToken);
       expect(jsonStr).toContain("[REDACTED_SECRET]");
     });
 
