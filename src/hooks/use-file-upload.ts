@@ -48,7 +48,17 @@ function useFileUpload() {
       clearTimers();
       setSelectedFileName(file.name);
 
-      const validation = validatePdfFile(file);
+      let headerBytes: Uint8Array | undefined;
+      try {
+        if (typeof file.slice === "function") {
+          const slice = await file.slice(0, 5).arrayBuffer();
+          headerBytes = new Uint8Array(slice);
+        }
+      } catch {
+        // Fallback defensivo se o browser/ambiente de teste não expuser slice/arrayBuffer
+      }
+
+      const validation = validatePdfFile(file, headerBytes);
       if (!validation.valid) {
         setState({ stage: "error", message: validation.message });
         return;

@@ -41,6 +41,24 @@ describe("useFileUpload Hook", () => {
     });
   });
 
+  it("rejeita arquivo com extensão .pdf mas sem magic number %PDF- no cliente", async () => {
+    const { result } = renderHook(() => useFileUpload());
+
+    const file = new File(["not a real pdf content"], "falso.pdf", {
+      type: "application/pdf",
+    });
+
+    await act(async () => {
+      await result.current.selectFile(file);
+    });
+
+    expect(result.current.selectedFileName).toBe("falso.pdf");
+    expect(result.current.state).toEqual({
+      stage: "error",
+      message: "Envie um arquivo no formato PDF.",
+    });
+  });
+
   it("processa com sucesso arquivo válido e transiciona para 'success'", async () => {
     const mockSuccessResponse = {
       status: "ok",
@@ -61,7 +79,9 @@ describe("useFileUpload Hook", () => {
     });
 
     const { result } = renderHook(() => useFileUpload());
-    const file = new File(["%PDF-1.4 mock"], "planta.pdf", { type: "application/pdf" });
+    const file = new File(["%PDF-1.4 mock"], "planta.pdf", {
+      type: "application/pdf",
+    });
 
     await act(async () => {
       await result.current.selectFile(file);
@@ -85,7 +105,9 @@ describe("useFileUpload Hook", () => {
     });
 
     const { result } = renderHook(() => useFileUpload());
-    const file = new File(["%PDF-1.4 mock"], "planta.pdf", { type: "application/pdf" });
+    const file = new File(["%PDF-1.4 mock"], "planta.pdf", {
+      type: "application/pdf",
+    });
 
     await act(async () => {
       await result.current.selectFile(file);
@@ -98,10 +120,14 @@ describe("useFileUpload Hook", () => {
   });
 
   it("trata erro de rede e exibe mensagem informativa", async () => {
-    global.fetch = vi.fn().mockRejectedValueOnce(new Error("Network connection failure"));
+    global.fetch = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Network connection failure"));
 
     const { result } = renderHook(() => useFileUpload());
-    const file = new File(["%PDF-1.4 mock"], "planta.pdf", { type: "application/pdf" });
+    const file = new File(["%PDF-1.4 mock"], "planta.pdf", {
+      type: "application/pdf",
+    });
 
     await act(async () => {
       await result.current.selectFile(file);
