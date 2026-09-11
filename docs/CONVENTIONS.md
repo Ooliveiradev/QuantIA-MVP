@@ -95,13 +95,36 @@ Uma chave que entrou no histórico do git está comprometida — apagar o arquiv
 5. Revise o uso da chave antiga no painel do provedor, procurando consumo que não seja da aplicação.
 6. Registre o incidente na issue correspondente: quando vazou, por qual caminho e o que impede a repetição.
 
-Reescrever o histórico (`git filter-repo`) é opcional e só faz sentido depois da rotação — a chave já revogada não vale nada, e a reescrita quebra todos os clones existentes.
+## Estratégia de Testes e Cobertura
+
+O projeto adota uma pirâmide de testes completa, cobrindo desde a lógica pura determinística e validações de borda até testes de integração de API e testes ponta a ponta (E2E) no navegador real.
+
+### Como rodar cada tipo de teste
+
+| Tipo de Teste | Comando | Escopo e Finalidade |
+| :--- | :--- | :--- |
+| **Testes Unitários & Integração** | `npm test` | Executa a suíte rápida no Vitest (`*.test.ts`, `*.test.tsx`), cobrindo cálculo, auditor, segurança, rotas e componentes. |
+| **Modo Contínuo (Watch / TDD)** | `npm run test:watch` | Roda o Vitest em modo interativo observando alterações de arquivo para desenvolvimento guiado por testes. |
+| **Cobertura com Travas de CI** | `npm run test:coverage` | Computa a cobertura de código via `@vitest/coverage-v8` e valida se os limites mínimos de qualidade foram atendidos. Gera relatórios no terminal e em `coverage/`. |
+| **Testes End-to-End (E2E)** | `npm run test:e2e` | Executa fluxos de ponta a ponta via Playwright com Chromium simulando interação real do usuário no browser. |
+| **Validação contra Dataset Real** | `npm run validar:dataset` | Confronta o pipeline de extração e composição contra os 10 projetos reais do `dataset/` (`--sem-ia` para medir apenas composição). |
+
+### Travas de Cobertura Mínima no CI
+
+O job `lint-and-build` da esteira de CI executa `npm run test:coverage`. Se a cobertura regredir abaixo dos limites abaixo, o build falha automaticamente:
+
+- **Statements**: Mínimo de **80%**
+- **Lines**: Mínimo de **80%**
+- **Functions**: Mínimo de **80%**
+- **Branches**: Mínimo de **75%**
+
+Arquivos de teste (`*.test.ts`), definições de tipos (`src/types/**`), clients externos em isolamento (`src/lib/supabase/**`) e componentes primitivos gerados via CLI (`src/components/ui/**`) são excluídos da contagem de cobertura para focar no código de domínio e regras de negócio da aplicação.
 
 ## Verificações Obrigatórias Pré-Merge
 
 Antes de qualquer merge para a `main`, abertura ou fechamento de Pull Requests, devem ser executados e aprovados os seguintes comandos:
 
-1. **Testes Unitários**: `npm test` (100% de aprovação no Vitest)
+1. **Testes e Cobertura**: `npm run test:coverage` (100% de aprovação e métricas acima do teto de qualidade)
 2. **Linter**: `npm run lint` (zero erros no ESLint)
 3. **React Doctor**: `npm run doctor` (diagnóstico de saúde e padrões React)
 4. **Build de Produção**: `npm run build` (compilação estrita do Next.js)
