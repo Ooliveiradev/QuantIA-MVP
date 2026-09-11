@@ -97,7 +97,7 @@ A proteção contra vulnerabilidades em código-fonte e componentes terceirizado
 | Mecanismo                 | Configuração / Localização       | Execução                                                                   | Critério de Falha                                                                  |
 | ------------------------- | -------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | **CodeQL SAST**           | `.github/workflows/codeql.yml`   | Push na `main`, PRs e agendamento semanal (segundas às 06:00 UTC)          | Alertas de vulnerabilidade alta ou crítica no código JS/TS                         |
-| **Dependabot**            | `.github/dependabot.yml`         | Semanal (segundas às 07:00 BRT) para ecossistemas `npm` e `github-actions` | Abertura automática de PRs de atualização e alertas de segurança                   |
+| **Dependabot**            | `.github/dependabot.yml`         | Modo *Security-Only* (`open-pull-requests-limit: 0`)       | Abertura exclusiva de PRs para vulnerabilidades reais (CVE)                        |
 | **npm audit no CI**       | `.github/workflows/ci.yml`       | A cada push e pull request no job de CI                                    | `npm audit --audit-level=high` (rejeita falhas de severidade `high` ou `critical`) |
 | **Varredura de Segredos** | `.github/workflows/security.yml` | A cada push e pull request com `gitleaks` fixado na v8.24.3                | Qualquer chave, token ou credencial presente no git                                |
 
