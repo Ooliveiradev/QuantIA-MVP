@@ -18,6 +18,9 @@ tags = ["key", "supabase"]
 
 [allowlist]
 description = "Arquivos sem segredo real, que só descrevem ou referenciam formatos"
+stopwords = [
+  "AIzaSyD-TEST_KEY_FOR_TESTING_PURPOSES12",
+]
 paths = [
   # Documenta as variáveis, sempre com valor vazio.
   '''\.env\.example$''',
@@ -26,6 +29,8 @@ paths = [
   '''scripts/check-bundle-secrets\.mjs$''',
   # Hashes de integridade que disparam entropia alta sem serem credenciais.
   '''package-lock\.json$''',
+  # Testes de sanitização que validam redação de credenciais
+  '''src/lib/reporte/validation\.test\.ts$''',
   # Artefatos de dependência e de build. Não são versionados (estão no
   # .gitignore), então nada aqui pode ter sido commitado — mas existem em
   # disco e enchem a varredura da árvore de trabalho de falso positivo.

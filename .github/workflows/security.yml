@@ -31,9 +31,9 @@ jobs:
           gitleaks version
 
       - name: Varrer o histórico do git
-        run: gitleaks detect --config .gitleaks.toml --redact --no-banner --verbose
+        run: gitleaks detect --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --redact --no-banner --verbose
 
       - name: Varrer a árvore de trabalho
         # Pega o que ainda não foi commitado neste checkout, incluindo arquivos
         # não rastreados.
-        run: gitleaks detect --no-git --config .gitleaks.toml --redact --no-banner --verbose
+        run: gitleaks detect --no-git --config .gitleaks.toml --gitleaks-ignore-path .gitleaksignore --redact --no-banner --verbose

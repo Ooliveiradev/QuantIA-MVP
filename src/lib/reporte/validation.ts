@@ -32,13 +32,7 @@ export const reporteSchema = z
     contextoTecnico: contextoTecnicoSchema,
   })
   .refine(
-    (data) => {
-      // Se houver envio de planta, o consentimento explícito é estritamente obrigatório (LGPD)
-      if (data.incluiPlanta) {
-        return data.consentimentoPlanta === true;
-      }
-      return true;
-    },
+    (data) => !data.incluiPlanta || Boolean(data.consentimentoPlanta),
     {
       message:
         "O consentimento explícito para compartilhamento da planta arquitetônica é obrigatório.",
