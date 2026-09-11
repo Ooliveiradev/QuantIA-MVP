@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from "react";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
+import type { ExtractionResult } from "@/types/extraction";
 import type { ExtractApiResponse } from "@/types/upload";
 
 type UploadState =
@@ -16,6 +17,9 @@ type UploadState =
       fileSize: number;
       resultado: ResultadoCalculo;
       inconsistencias: Inconsistencia[];
+      extractionData?: ExtractionResult;
+      promptVersion?: string;
+      modelo?: string;
     }
   | { stage: "error"; message: string };
 
@@ -126,6 +130,9 @@ function useFileUpload() {
           fileSize: payload.fileSize,
           resultado: payload.resultado,
           inconsistencias: payload.inconsistencias,
+          extractionData: payload.data,
+          promptVersion: payload.promptVersion,
+          modelo: payload.modelo,
         });
       } catch {
         clearTimers();

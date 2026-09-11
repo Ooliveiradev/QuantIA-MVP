@@ -20,6 +20,8 @@ export type ExtractApiSuccessResponse = {
   resultado: ResultadoCalculo;
   /** Inconsistências encontradas pelo Agente Auditor (Epic #6). Lista vazia quando não há alertas. */
   inconsistencias: Inconsistencia[];
+  promptVersion?: string;
+  modelo?: string;
 };
 
 export type ExtractApiErrorResponse = {

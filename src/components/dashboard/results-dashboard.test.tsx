@@ -110,4 +110,26 @@ describe("ResultsDashboard Component", () => {
     expect(screen.getByText("1 ambiente precisa de atenção")).toBeDefined();
     expect(screen.getByText("Cozinha: sem área informada na planta.")).toBeDefined();
   });
+
+  it("exibe o botão e banner de reportar problemas em destaque", () => {
+    render(
+      <ResultsDashboard
+        fileName="planta-executiva.pdf"
+        resultado={RESULTADO_EXEMPLO}
+        inconsistencias={[]}
+        onReset={vi.fn()}
+      />,
+    );
+
+    const reportButtons = screen.getAllByRole("button", {
+      name: /reportar problema/i,
+    });
+    expect(reportButtons.length).toBeGreaterThanOrEqual(1);
+    expect(
+      screen.getByText(
+        /Identificou áreas divergentes, ambientes faltando ou incoerência nos materiais\?/i,
+      ),
+    ).toBeDefined();
+  });
 });
+
