@@ -111,7 +111,7 @@ describe("ResultsDashboard Component", () => {
     expect(screen.getByText("Cozinha: sem área informada na planta.")).toBeDefined();
   });
 
-  it("exibe o botão e banner de reportar problemas em destaque", () => {
+  it("mantém layout limpo sem banners intrusivos de reporte no dashboard", () => {
     render(
       <ResultsDashboard
         fileName="planta-executiva.pdf"
@@ -121,15 +121,11 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    const reportButtons = screen.getAllByRole("button", {
-      name: /reportar problema/i,
-    });
-    expect(reportButtons.length).toBeGreaterThanOrEqual(1);
     expect(
-      screen.getByText(
+      screen.queryByText(
         /Identificou áreas divergentes, ambientes faltando ou incoerência nos materiais\?/i,
       ),
-    ).toBeDefined();
+    ).toBeNull();
   });
 });
 
