@@ -1,3 +1,5 @@
+export type NivelConfianca = "alta" | "media" | "baixa";
+
 /**
  * Formato canônico do resultado da extração de ambientes a partir da planta (PDF).
  * Consumido tanto pelo Agente Extrator (`lib/ia`) quanto pelo Motor de Cálculo (`lib/calculator`).
@@ -7,8 +9,16 @@ export interface Ambiente {
   /** Área em m² informada na planta. `null` quando o ambiente foi identificado mas não tem área extraída. */
   area_m2: number | null;
   tipo_acabamento_informado: string | null;
+  /** Página (1-indexada) do PDF onde o ambiente ou prancha se encontra. */
+  pagina_origem?: number | null;
+  /** Pavimento ou bloco identificado na prancha (ex.: "Térreo", "Superior", "Mezanino"). */
+  pavimento?: string | null;
+  /** Nível de confiança determinístico do dado (calculado matematicamente pelo sistema). */
+  confianca?: NivelConfianca;
 }
 
 export interface ExtractionResult {
+  /** Nome ou título do projeto identificado no carimbo/selo principal da prancha. */
+  projeto?: string | null;
   ambientes: Ambiente[];
 }

@@ -14,7 +14,8 @@ vi.mock("./client", () => ({
   GEMINI_MODEL: "gemini-test",
 }));
 
-const { extractAmbientes, ExtractionError } = await import("./extract");
+const { extractAmbientes, ExtractionError, calcularConfiancaAmbiente } =
+  await import("./extract");
 
 function jsonResponse(body: unknown) {
   return { text: JSON.stringify(body) };
@@ -24,6 +25,8 @@ const AMBIENTE_VALIDO = {
   nome: "Sala",
   area_m2: 24,
   tipo_acabamento_informado: "Porcelanato",
+  pagina_origem: 1,
+  pavimento: "Térreo",
 };
 
 describe("extractAmbientes", () => {
@@ -37,14 +40,20 @@ describe("extractAmbientes", () => {
       .mockClear();
   });
 
-  it("retorna os ambientes extraídos quando a resposta é válida", async () => {
+  it("retorna os ambientes extraídos enriquecidos com confiança determinística quando a resposta é válida", async () => {
     generateContent.mockResolvedValue(
-      jsonResponse({ ambientes: [AMBIENTE_VALIDO] }),
+      jsonResponse({
+        projeto: "Casa Modelo",
+        ambientes: [AMBIENTE_VALIDO],
+      }),
     );
 
     const result = await extractAmbientes(Buffer.from("pdf"));
 
-    expect(result).toEqual({ ambientes: [AMBIENTE_VALIDO] });
+    expect(result).toEqual({
+      projeto: "Casa Modelo",
+      ambientes: [{ ...AMBIENTE_VALIDO, confianca: "alta" }],
+    });
   });
 
   it("lança TIMEOUT quando a chamada é abortada", async () => {
@@ -158,5 +167,45 @@ describe("extractAmbientes", () => {
     await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toBeInstanceOf(
       ExtractionError,
     );
+  });
+});
+
+describe("calcularConfiancaAmbiente", () => {
+  it("atribui confiança 'alta' para ambientes com nome legível e área numérica explícita", () => {
+    expect(
+      calcularConfiancaAmbiente({
+        nome: "Quarto 1",
+        area_m2: 12.5,
+        tipo_acabamento_informado: null,
+      }),
+    ).toBe("alta");
+  });
+
+  it("atribui confiança 'media' quando a área é null ou ausente", () => {
+    expect(
+      calcularConfiancaAmbiente({
+        nome: "Lavabo",
+        area_m2: null,
+        tipo_acabamento_informado: null,
+      }),
+    ).toBe("media");
+  });
+
+  it("atribui confiança 'baixa' para ambientes com nome sem identificação ou truncado", () => {
+    expect(
+      calcularConfiancaAmbiente({
+        nome: "Ambiente sem identificação",
+        area_m2: 10,
+        tipo_acabamento_informado: null,
+      }),
+    ).toBe("baixa");
+
+    expect(
+      calcularConfiancaAmbiente({
+        nome: "Não identificado",
+        area_m2: null,
+        tipo_acabamento_informado: null,
+      }),
+    ).toBe("baixa");
   });
 });

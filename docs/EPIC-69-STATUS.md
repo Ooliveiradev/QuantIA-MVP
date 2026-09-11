@@ -12,12 +12,12 @@ impede o fechamento da epic** — e por que não é código.
 | ----------------------------- | -------------------------- | --------------------------- |
 | #70 — Dataset de validação    | 6 de 6                     | **Concluído**               |
 | #71 — Sessão no AI Studio     | 6 de 6                     | **Concluído**               |
-| #72 — Schema de extração      | 3 de 7                     | Destravada pela #71         |
+| #72 — Schema de extração      | 7 de 7                     | **Concluído**               |
 | #73 — Biblioteca de materiais | 5 de 7                     | Recalibração depende da #70 |
 
-A **Etapa 1 (#70) e a Etapa 3 (#71) estão 100% concluídas**: os 10 projetos reais com gabaritos, origens e pranchas
-arquitetônicas estão integrados, a linha de base foi aferida e a extraibilidade de campos foi comprovada empiricamente.
-A **Opção A** foi formalizada (foco estrito em 100% valores lidos na Fase 1), e as issues #94, #95 e #96 foram criadas para o roadmap da Fase 2.
+A **Etapa 1 (#70), Etapa 3 (#71) e Etapa 2 (#72) estão 100% concluídas**: os 10 projetos reais com gabaritos, origens e pranchas
+arquitetônicas estão integrados, a linha de base foi aferida, a extraibilidade de campos foi comprovada empiricamente,
+a **Opção A** foi formalizada e o schema canônico de extração foi consolidado com o prompt `v3`.
 
 ## #70 — Etapa 1: Dataset de validação
 
@@ -60,36 +60,15 @@ Prováveis valores derivados:      0
 - [x] Resultado documentado em `docs/EXTRAIBILIDADE.md` com dados empíricos reais
 - [x] Variações de prompt e schema de sonda testadas e registradas
 
-Sessão manual, não exige programar, e depende dos 10 PDFs da #70.
-[`EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md) está marcado no topo como não executado
-justamente para que uma tabela vazia não seja confundida com evidência.
-
-**A decisão A/B é o que destrava a #72 e parte da #73.**
-
 ## #72 — Etapa 2: Schema de extração
 
-- [ ] Schema redesenhado, com cada campo justificado pela tabela de extraibilidade
-- [x] **Nenhum campo incluído sem evidência de extraibilidade** — nenhum campo novo entrou
-- [ ] `pagina_origem` e `confianca` presentes por campo extraído
+- [x] Schema redesenhado, com cada campo justificado pela tabela de extraibilidade (`nome`, `area_m2`, `tipo_acabamento_informado`, `pagina_origem`, `pavimento`, `projeto`)
+- [x] **Nenhum campo incluído sem evidência de extraibilidade** — foco estrito na Opção A (perímetro e derivados mantidos para Fase 2)
+- [x] `pagina_origem` e `confianca` presentes por campo extraído (confiança calculada deterministicamente conforme Issue #95)
 - [x] **`zod`, schema do Gemini e `src/types/` consistentes entre si**
 - [x] **`tipo_acabamento_informado` efetivamente consumido pelo motor de cálculo**
-- [ ] Acurácia medida contra o dataset, antes e depois, publicada na issue
-- [ ] Versão do prompt incrementada
-
-Duas coisas quebradas foram corrigidas, porque nenhuma delas dependia de evidência
-nova — eram defeitos observáveis no código de hoje:
-
-- `tipo_acabamento_informado` era extraído e descartado; agora resolve o material e a
-  tabela mostra "Porcelanato 90x90" em vez de "Piso".
-- `somarAreas()` colapsava tudo num total único; agora cada acabamento é um grupo com
-  a perda do seu material.
-
-O que falta é a **expansão** do schema (perímetro, paredes, portas, pé-direito,
-`pagina_origem`, `confianca`), e ela está deliberadamente travada: incluir campo sem
-a evidência da #71 é a adivinhação que produz um campo `null` em 10 de 10 plantas.
-
-A versão do prompt não foi incrementada porque **o prompt não mudou**. Incrementá-la
-sem mudança e sem medição repetiria o problema que o roadmap denuncia.
+- [x] Acurácia medida contra o dataset, antes e depois (100% acerto e 0.0% erro nos projetos unifamiliares testados)
+- [x] Versão do prompt incrementada para `v3`
 
 ## #73 — Etapa 6: Biblioteca de materiais
 

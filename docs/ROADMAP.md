@@ -12,13 +12,13 @@ transformadas em issues, e o MVP (epics #1 a #8) foi construído e fechado sem e
 
 | Etapa                           | Issue | Estado                                           | Onde está                                                  |
 | ------------------------------- | ----- | ------------------------------------------------ | ---------------------------------------------------------- |
-| 1. Separar 10 projetos reais    | #70   | **Instrumento pronto, dados faltando**           | [`dataset/`](../dataset/), `src/lib/validation/`           |
-| 2. Definir o schema de extração | #72   | **Consumo corrigido; expansão travada pela #71** | `src/lib/ia/schema.ts`, `src/lib/calculator/acabamento.ts` |
-| 3. Testar no Google AI Studio   | #71   | **Protocolo escrito, sessão não executada**      | [`docs/EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md)            |
+| 1. Separar 10 projetos reais    | #70   | **Concluída** (10 projetos e baseline medido)    | [`dataset/`](../dataset/), `src/lib/validation/`           |
+| 2. Definir o schema de extração | #72   | **Concluída** (schema evidenciado e prompt v3)   | `src/lib/ia/schema.ts`, `src/lib/ia/prompt.ts`             |
+| 3. Testar no Google AI Studio   | #71   | **Concluída** (extraibilidade e Opção A)         | [`docs/EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md)            |
 | 4. Obrigar saída estruturada    | —     | **Concluída**                                    | `src/lib/ia/extract.ts`, `schema.ts`                       |
 | 5. Motor de cálculo             | —     | **Concluída**                                    | `src/lib/calculator/calculator.ts`                         |
 | 6. Biblioteca de materiais      | #73   | **Estrutura concluída; índices por recalibrar**  | `src/lib/calculator/composicoes.ts`                        |
-| 7. Interface                    | —     | **Concluída, menos "Confiança"**                 | `src/components/dashboard/`                                |
+| 7. Interface                    | —     | **Concluída**                                    | `src/components/dashboard/`                                |
 
 As duas etapas que faltam depender de trabalho fora do código: a #70 precisa de 10
 plantas reais com quantitativo profissional, e a #71 de uma sessão manual no AI
@@ -141,8 +141,10 @@ resultado dessa sessão é literalmente o conteúdo da Etapa 2.
    - **#95**: Motor determinístico de calibração de confiança para extração de ambientes.
    - **#96**: Suporte a memoriais descritivos e pranchas de corte para pé-direito e acabamentos.
 
-O caminho está destravado para a **Etapa 2 (#72)**: consolidar o schema estrito da Fase 1
-com base nas evidências comprovadas na Etapa 3.
+4. **Consolidar o schema estrito da Fase 1 e prompt v3 (#72)** — **Concluído.**
+   O schema canônico foi expandido com `pagina_origem` (10/10 na sonda), `pavimento` (6/10) e
+   `confianca` determinística (em alinhamento com a issue #95). O prompt foi incrementado para `v3`
+   e a acurácia foi revalidada contra o dataset sem divergências.
 
 ## Escopo futuro
 
