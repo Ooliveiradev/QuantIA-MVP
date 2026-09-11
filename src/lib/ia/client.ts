@@ -6,11 +6,12 @@ const apiKey = process.env.GEMINI_API_KEY!;
 export const geminiClient = new GoogleGenAI({ apiKey });
 
 /**
- * Modelo usado na extração. Configurável por ambiente de propósito: o Google
- * descontinua modelos sem aviso prévio para contas novas, e quando isso
- * aconteceu com `gemini-2.5-flash` foi preciso alterar código e refazer deploy
- * para voltar a funcionar (issue #75). Com a variável, a troca é operacional.
+ * Modelo usado na extração. Configurável por ambiente:
+ * Adotamos por padrão um modelo lite (`gemini-flash-lite-latest`) que não consome
+ * tokens de raciocínio (thoughtsTokenCount = 0), reduzindo a latência de 56s para ~8s
+ * e eliminando o risco de TIMEOUT na rota HTTP (issue #78).
+ * A variável de ambiente GEMINI_MODEL permite customização operacional sem novo deploy.
  */
 // `||` e não `??`: o .env.example traz a chave vazia, e "" não pode virar nome de modelo.
 export const GEMINI_MODEL =
-  process.env.GEMINI_MODEL?.trim() || "gemini-3.6-flash";
+  process.env.GEMINI_MODEL?.trim() || "gemini-flash-lite-latest";

@@ -56,7 +56,7 @@ describe("extractAmbientes", () => {
     });
   });
 
-  it("lança TIMEOUT quando a chamada é abortada", async () => {
+  it("lança TIMEOUT com mensagem orientativa ao usuário quando abortada", async () => {
     generateContent.mockImplementation(
       ({ config }: { config: { abortSignal: AbortSignal } }) =>
         new Promise((_resolve, reject) => {
@@ -71,31 +71,99 @@ describe("extractAmbientes", () => {
     ).rejects.toMatchObject({
       name: "ExtractionError",
       code: "TIMEOUT",
+      message: expect.stringContaining("apenas a prancha da planta baixa"),
     });
   });
 
-  it("lança RATE_LIMITED quando o Gemini responde 429", async () => {
+  it("recupera com sucesso na 2ª tentativa se a 1ª falhar com 503 transitório", async () => {
+    generateContent
+      .mockRejectedValueOnce(
+        new ApiError({ message: "The model is overloaded", status: 503 }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          projeto: "Recuperado",
+          ambientes: [AMBIENTE_VALIDO],
+        }),
+      );
+
+    const result = await extractAmbientes(Buffer.from("pdf"), {
+      initialRetryDelayMs: 1,
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(result.projeto).toBe("Recuperado");
+  });
+
+  it("recupera com sucesso na 2ª tentativa se a 1ª falhar com 429 transitório", async () => {
+    generateContent
+      .mockRejectedValueOnce(
+        new ApiError({ message: "Too Many Requests", status: 429 }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          projeto: "Recuperado 429",
+          ambientes: [AMBIENTE_VALIDO],
+        }),
+      );
+
+    const result = await extractAmbientes(Buffer.from("pdf"), {
+      initialRetryDelayMs: 1,
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(2);
+    expect(result.projeto).toBe("Recuperado 429");
+  });
+
+  it("não faz retry em 404 (MODEL_NOT_FOUND) e falha na primeira tentativa", async () => {
+    generateContent.mockRejectedValue(
+      new ApiError({ message: "Model not found", status: 404 }),
+    );
+
+    await expect(
+      extractAmbientes(Buffer.from("pdf"), {
+        maxRetries: 3,
+        initialRetryDelayMs: 1,
+      }),
+    ).rejects.toMatchObject({
+      code: "MODEL_NOT_FOUND",
+    });
+
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
+  it("esgota tentativas em 429 e lança RATE_LIMITED", async () => {
     generateContent.mockRejectedValue(
       new ApiError({ message: "Too Many Requests", status: 429 }),
     );
 
-    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+    await expect(
+      extractAmbientes(Buffer.from("pdf"), {
+        maxRetries: 2,
+        initialRetryDelayMs: 1,
+      }),
+    ).rejects.toMatchObject({
       code: "RATE_LIMITED",
     });
+
+    expect(generateContent).toHaveBeenCalledTimes(2);
   });
 
-  it("lança MODEL_NOT_FOUND quando o Gemini responde 404 (modelo descontinuado)", async () => {
+  it("esgota tentativas em 503 e lança UPSTREAM_ERROR", async () => {
     generateContent.mockRejectedValue(
-      new ApiError({
-        message:
-          "This model models/gemini-2.5-flash is no longer available to new users.",
-        status: 404,
-      }),
+      new ApiError({ message: "Service Unavailable", status: 503 }),
     );
 
-    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
-      code: "MODEL_NOT_FOUND",
+    await expect(
+      extractAmbientes(Buffer.from("pdf"), {
+        maxRetries: 2,
+        initialRetryDelayMs: 1,
+      }),
+    ).rejects.toMatchObject({
+      code: "UPSTREAM_ERROR",
     });
+
+    expect(generateContent).toHaveBeenCalledTimes(2);
   });
 
   it("registra a mensagem original do SDK, redigindo a chave da API", async () => {
@@ -106,7 +174,9 @@ describe("extractAmbientes", () => {
       }),
     );
 
-    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toThrow();
+    await expect(
+      extractAmbientes(Buffer.from("pdf"), { initialRetryDelayMs: 1 }),
+    ).rejects.toThrow();
 
     expect(console.error).toHaveBeenCalledWith(
       "[ia/extract] falha ao consultar o Gemini",
@@ -124,7 +194,12 @@ describe("extractAmbientes", () => {
   it("lança UPSTREAM_ERROR para falhas genéricas de rede/indisponibilidade", async () => {
     generateContent.mockRejectedValue(new Error("network down"));
 
-    await expect(extractAmbientes(Buffer.from("pdf"))).rejects.toMatchObject({
+    await expect(
+      extractAmbientes(Buffer.from("pdf"), {
+        maxRetries: 1,
+        initialRetryDelayMs: 1,
+      }),
+    ).rejects.toMatchObject({
       code: "UPSTREAM_ERROR",
     });
   });
