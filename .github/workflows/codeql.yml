@@ -42,3 +42,12 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
+          upload: "never"
+          output: "${{ github.workspace }}/results"
+
+      - name: Publicar relatório SARIF como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeql-results-${{ matrix.language }}
+          path: "${{ github.workspace }}/results"
+          retention-days: 14
