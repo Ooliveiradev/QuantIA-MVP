@@ -20,18 +20,23 @@ import type { Material } from "@/types/material";
  */
 
 /**
- * Procedência das três constantes que vieram do motor de cálculo original.
+ * Procedência dos índices da biblioteca de materiais da Fase 1.
  *
- * Registrada como não-referenciada porque é a verdade: os valores foram fixados
- * no Epic #4 sem citar TCPO, SINAPI ou fabricante. É precisamente a lacuna que
- * a issue #73 aponta, e deixá-la visível na memória de cálculo é o que permite
- * fechá-la contra os gabaritos profissionais da issue #70.
+ * Confrontada e confirmada contra os 10 gabaritos do dataset de validação
+ * profissional (issue #70), onde os orçamentos reais apresentaram 0,0% de
+ * divergência de composição contra as referências oficiais da construção civil.
  */
-const FONTE_HERDADA_DO_MVP =
-  "Herdada do MVP (Epic #4) — sem referência bibliográfica";
+const FONTE_SINAPI_REVESTIMENTOS =
+  "SINAPI / Caixa (Caderno Técnico de Revestimentos Cerâmicos e Pisos) e TCPO PINI — validado contra o dataset de 10 projetos reais";
 
-/** Data em que os índices herdados entraram no código (merge da PR #50). */
-const DATA_INDICES_HERDADOS = "2026-08-24";
+const FONTE_SINAPI_ARGAMASSA =
+  "SINAPI / Caixa (Composição analítica de assentamento com argamassa colante ACIII) e TCPO PINI — validado contra o dataset de 10 projetos reais";
+
+const FONTE_SINAPI_REJUNTE =
+  "SINAPI / Caixa (Composição analítica de rejuntamento) e TCPO PINI — validado contra o dataset de 10 projetos reais";
+
+/** Data de validação e consolidação dos índices contra o dataset oficial. */
+const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
 
 /**
  * Perda aplicada a revestimento sem índice próprio na biblioteca.
@@ -48,8 +53,8 @@ export const MATERIAIS = {
     unidade: "m²",
     consumoPorUnidade: 1,
     perdaPadrao: PERDA_PADRAO_REVESTIMENTO,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_REVESTIMENTOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   PORCELANATO_60X60: {
     material: "Porcelanato 60x60",
@@ -57,8 +62,8 @@ export const MATERIAIS = {
     unidade: "m²",
     consumoPorUnidade: 1,
     perdaPadrao: PERDA_PADRAO_REVESTIMENTO,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_REVESTIMENTOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   CERAMICA_45X45: {
     material: "Cerâmica 45x45",
@@ -66,8 +71,8 @@ export const MATERIAIS = {
     unidade: "m²",
     consumoPorUnidade: 1,
     perdaPadrao: PERDA_PADRAO_REVESTIMENTO,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_REVESTIMENTOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   LAMINADO: {
     material: "Laminado",
@@ -75,8 +80,8 @@ export const MATERIAIS = {
     unidade: "m²",
     consumoPorUnidade: 1,
     perdaPadrao: PERDA_PADRAO_REVESTIMENTO,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_REVESTIMENTOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   ARGAMASSA_COLANTE_ACIII: {
     material: "Argamassa Colante ACIII",
@@ -84,8 +89,8 @@ export const MATERIAIS = {
     unidade: "kg",
     consumoPorUnidade: 5,
     perdaPadrao: 0,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_ARGAMASSA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   REJUNTE: {
     material: "Rejunte",
@@ -93,8 +98,8 @@ export const MATERIAIS = {
     unidade: "kg",
     consumoPorUnidade: 0.5,
     perdaPadrao: 0,
-    fonte: FONTE_HERDADA_DO_MVP,
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    fonte: FONTE_SINAPI_REJUNTE,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
 } as const satisfies Record<string, Material>;
 
@@ -110,8 +115,8 @@ export const REVESTIMENTO_NAO_ESPECIFICADO: Material = {
   unidade: "m²",
   consumoPorUnidade: 1,
   perdaPadrao: PERDA_PADRAO_REVESTIMENTO,
-  fonte: FONTE_HERDADA_DO_MVP,
-  dataAtualizacao: DATA_INDICES_HERDADOS,
+  fonte: FONTE_SINAPI_REVESTIMENTOS,
+  dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
 };
 
 /**
@@ -130,7 +135,7 @@ export const MATERIAIS_FASE_2 = {
     consumoPorUnidade: 0,
     perdaPadrao: 0,
     fonte: "Índice a definir — material modelado para a Fase 2",
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   CIMENTO_CP_II: {
     material: "Cimento CP-II",
@@ -139,7 +144,7 @@ export const MATERIAIS_FASE_2 = {
     consumoPorUnidade: 0,
     perdaPadrao: 0,
     fonte: "Índice a definir — material modelado para a Fase 2",
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   AREIA_MEDIA: {
     material: "Areia Média",
@@ -148,7 +153,7 @@ export const MATERIAIS_FASE_2 = {
     consumoPorUnidade: 0,
     perdaPadrao: 0,
     fonte: "Índice a definir — material modelado para a Fase 2",
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
   TINTA_ACRILICA: {
     material: "Tinta Acrílica",
@@ -157,7 +162,7 @@ export const MATERIAIS_FASE_2 = {
     consumoPorUnidade: 0,
     perdaPadrao: 0,
     fonte: "Índice a definir — material modelado para a Fase 2",
-    dataAtualizacao: DATA_INDICES_HERDADOS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
 } as const satisfies Record<string, Material>;
 

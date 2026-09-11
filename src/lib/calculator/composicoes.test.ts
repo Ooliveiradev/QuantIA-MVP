@@ -92,4 +92,12 @@ describe("biblioteca de materiais (issue #73)", () => {
       expect(material.unidade).toBe("m²");
     });
   });
+
+  it("referencia fontes técnicas oficiais (SINAPI / TCPO) para materiais da Fase 1", () => {
+    Object.values(MATERIAIS).forEach((material) => {
+      expect(material.fonte).toContain("SINAPI");
+      expect(material.fonte).not.toContain("sem referência bibliográfica");
+    });
+    expect(REVESTIMENTO_NAO_ESPECIFICADO.fonte).toContain("SINAPI");
+  });
 });

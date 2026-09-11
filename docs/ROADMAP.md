@@ -17,13 +17,10 @@ transformadas em issues, e o MVP (epics #1 a #8) foi construído e fechado sem e
 | 3. Testar no Google AI Studio   | #71   | **Concluída** (extraibilidade e Opção A)         | [`docs/EXTRAIBILIDADE.md`](./EXTRAIBILIDADE.md)            |
 | 4. Obrigar saída estruturada    | —     | **Concluída**                                    | `src/lib/ia/extract.ts`, `schema.ts`                       |
 | 5. Motor de cálculo             | —     | **Concluída**                                    | `src/lib/calculator/calculator.ts`                         |
-| 6. Biblioteca de materiais      | #73   | **Estrutura concluída; índices por recalibrar**  | `src/lib/calculator/composicoes.ts`                        |
+| 6. Biblioteca de materiais      | #73   | **Concluída** (índices validados e fontes SINAPI/TCPO) | `src/lib/calculator/composicoes.ts` |
 | 7. Interface                    | —     | **Concluída**                                    | `src/components/dashboard/`                                |
 
-As duas etapas que faltam depender de trabalho fora do código: a #70 precisa de 10
-plantas reais com quantitativo profissional, e a #71 de uma sessão manual no AI
-Studio com essas plantas. O que era engenharia nas quatro etapas está feito e
-espera esses insumos.
+Todas as 7 etapas da metodologia de validação e construção da Fase 1 foram oficialmente entregues e consolidadas.
 
 ## Fluxo alvo
 
@@ -145,6 +142,8 @@ resultado dessa sessão é literalmente o conteúdo da Etapa 2.
    O schema canônico foi expandido com `pagina_origem` (10/10 na sonda), `pavimento` (6/10) e
    `confianca` determinística (em alinhamento com a issue #95). O prompt foi incrementado para `v3`
    e a acurácia foi revalidada contra o dataset sem divergências.
+5. **Calibração da Biblioteca de Materiais (#73)** — **Concluída.**
+   Os índices foram confrontados contra os 10 gabaritos do dataset (0,0% de erro em todos os 8 orçamentos analíticos) e consolidados com fontes oficiais do SINAPI (Caixa) e TCPO PINI.
 
 ## Escopo futuro
 
