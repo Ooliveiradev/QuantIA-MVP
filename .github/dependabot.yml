@@ -1,52 +1,29 @@
 version: 2
 updates:
-  # Monitoramento de segurança e atualizações semanais de dependências npm
+  # Desativa atualizações rotineiras agendadas (open-pull-requests-limit: 0) para eliminar
+  # o ruído de bumps de versão semanais desnecessários.
+  # Alertas de vulnerabilidade e correções de segurança (Dependabot Security Updates para CVEs)
+  # permanecem 100% ativos e atuarão exclusivamente quando houver falha de segurança real.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "07:00"
-      timezone: "America/Sao_Paulo"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
       - "npm"
       - "seguranca"
     commit-message:
       prefix: "chore(deps)"
-    groups:
-      npm-dependencies:
-        patterns:
-          - "*"
-    ignore:
-      - dependency-name: "eslint"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "vitest"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@vitest/*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
 
-  # Monitoramento de segurança e atualizações de GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-      day: "monday"
-      time: "07:00"
-      timezone: "America/Sao_Paulo"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 0
     labels:
       - "dependencies"
       - "github-actions"
       - "infra"
     commit-message:
       prefix: "chore(actions)"
-    groups:
-      actions-dependencies:
-        patterns:
-          - "*"
