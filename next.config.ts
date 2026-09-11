@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-import { buildSecurityHeaders } from "./src/lib/security/headers";
+import { buildSecurityHeaders } from "@/lib/security/headers";
 
 const isDevelopment = process.env.NODE_ENV === "development";
 

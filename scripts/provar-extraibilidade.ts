@@ -1,29 +1,11 @@
-import dns from "node:dns";
+import "./bootstrap";
+
 import { access, readdir, readFile } from "node:fs/promises";
-import Module from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { createPartFromBase64, createUserContent, GoogleGenAI, Type, type Schema } from "@google/genai";
 import { lerGabarito } from "@/lib/validation/gabarito";
 import { normalizarTexto } from "@/lib/texto";
-
-dns.setDefaultResultOrder("ipv4first");
-
-const originalRequire = Module.prototype.require;
-(
-  Module.prototype as unknown as {
-    require: (id: string, ...args: unknown[]) => unknown;
-  }
-).require = function (this: unknown, id: string, ...args: unknown[]) {
-  if (id === "server-only") return {};
-  return (
-    originalRequire as (id: string, ...args: unknown[]) => unknown
-  ).apply(this, [id, ...args]);
-};
-
-try {
-  (process as unknown as { loadEnvFile?: (path: string) => void }).loadEnvFile?.(".env.local");
-} catch {}
 
 const apiKey = process.env.GEMINI_API_KEY!;
 const modelName = process.env.GEMINI_MODEL?.trim() || "gemini-flash-lite-latest";

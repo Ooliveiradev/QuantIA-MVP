@@ -1,3 +1,5 @@
+import "./bootstrap";
+
 import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -10,31 +12,6 @@ import {
 } from "@/lib/validation/comparador";
 import { lerGabarito } from "@/lib/validation/gabarito";
 import { formatarRelatorio } from "@/lib/validation/relatorio";
-
-import dns from "node:dns";
-import Module from "node:module";
-
-// Garante resolução IPv4 prioritária no Node.js no Windows (evita timeout IPv6 no Gemini)
-dns.setDefaultResultOrder("ipv4first");
-
-// Permite importar módulos que declaram "server-only" em scripts CLI fora do Next.js
-const originalRequire = Module.prototype.require;
-(
-  Module.prototype as unknown as {
-    require: (id: string, ...args: unknown[]) => unknown;
-  }
-).require = function (this: unknown, id: string, ...args: unknown[]) {
-  if (id === "server-only") return {};
-  return (
-    originalRequire as (id: string, ...args: unknown[]) => unknown
-  ).apply(this, [id, ...args]);
-};
-
-try {
-  (process as unknown as { loadEnvFile?: (path: string) => void }).loadEnvFile?.(".env.local");
-} catch {
-  // Ignora se .env.local não existir
-}
 
 /**
  * Roda os projetos do dataset pelo pipeline e imprime a tabela de divergência

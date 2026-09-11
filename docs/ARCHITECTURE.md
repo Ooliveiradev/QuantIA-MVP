@@ -1,6 +1,6 @@
 # Arquitetura do QuantIA
 
-Este documento complementa o [README](../README.md) e as [convenções de código](CONVENTIONS.md): descreve o fluxo de dados ponta a ponta (upload → extração → cálculo → renderização) e as decisões de arquitetura por trás dele. Para o contexto de produto (problema, roadmap, critérios de aceite), veja o PRD no README.
+Este documento complementa o [README](../README.md) e as [convenções de código](CONVENTIONS.md): descreve o fluxo de dados ponta a ponta (upload → extração → cálculo → renderização) e as decisões de arquitetura por trás dele. Para o contexto de produto (problema, roadmap, requisitos funcionais e não funcionais), veja o [PRD](PRD.md). Para a modelagem visual completa do sistema (casos de uso, classes de domínio, ER com RLS, sequência e componentes), consulte a [Modelagem UML](UML.md).
 
 ## Premissa arquitetural
 
