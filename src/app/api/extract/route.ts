@@ -15,7 +15,8 @@ import type { ExtractApiResponse } from "@/types/upload";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const GEMINI_TIMEOUT_MS = 55_000;
+// 50s deixa 10s de margem de segurança antes do encerramento forçado da plataforma em 60s (issue #78).
+const GEMINI_TIMEOUT_MS = 50_000;
 
 const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
   EMPTY_RESPONSE: 502,
