@@ -48,7 +48,7 @@ function useFileUpload() {
   }, [clearTimers]);
 
   const selectFile = useCallback(
-    async (file: File) => {
+    async (file: File, scopeItemIds?: readonly import("@/types/scope").ScopeItemId[]) => {
       clearTimers();
       setSelectedFileName(file.name);
 
@@ -86,6 +86,9 @@ function useFileUpload() {
       try {
         const formData = new FormData();
         formData.append("file", file);
+        if (scopeItemIds && scopeItemIds.length > 0) {
+          formData.append("scope", JSON.stringify(scopeItemIds));
+        }
 
         const response = await fetch("/api/extract", {
           method: "POST",

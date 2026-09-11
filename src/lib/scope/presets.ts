@@ -1,0 +1,122 @@
+import type { ScopeItemDefinition, ScopeItemId, ScopePreset } from "@/types/scope";
+
+export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
+  {
+    id: "piso",
+    name: "Piso Cerâmico / Porcelanato",
+    category: "pisos",
+    categoryLabel: "Pisos & Pavimentação",
+    unit: "m²",
+    description: "Área de piso por ambiente com perda diferenciada por acabamento.",
+  },
+  {
+    id: "argamassa",
+    name: "Argamassa Colante ACIII",
+    category: "pisos",
+    categoryLabel: "Pisos & Pavimentação",
+    unit: "kg",
+    description: "Consumo de 5 kg/m² segundo SINAPI / TCPO PINI.",
+  },
+  {
+    id: "rejunte",
+    name: "Rejunte Cimentício",
+    category: "pisos",
+    categoryLabel: "Pisos & Pavimentação",
+    unit: "kg",
+    description: "Consumo de 0,5 kg/m² segundo SINAPI / TCPO PINI.",
+  },
+  {
+    id: "rodape",
+    name: "Rodapé Linear",
+    category: "rodapes",
+    categoryLabel: "Rodapés & Acabamentos",
+    unit: "m",
+    description: "Perímetro dos ambientes com dedução matemática de vãos de portas.",
+    badge: "Fase 2",
+  },
+  {
+    id: "emboco_reboco",
+    name: "Emboço e Reboco Interno",
+    category: "paredes",
+    categoryLabel: "Paredes & Revestimentos",
+    unit: "m²",
+    description: "Área de paredes (perímetro × pé-direito) deduzindo portas e janelas.",
+    badge: "Fase 2",
+  },
+  {
+    id: "pintura",
+    name: "Selador e Pintura Acrílica (2 demãos)",
+    category: "paredes",
+    categoryLabel: "Paredes & Revestimentos",
+    unit: "m²",
+    description: "Pintura em paredes internas com fundo preparador e duas demãos.",
+    badge: "Fase 2",
+  },
+];
+
+export const TEMPLATE_PRESETS: readonly ScopePreset[] = [
+  {
+    id: "padrao-completo",
+    name: "Padrão Completo",
+    description: "Quantifica pisos, argamassa, rejunte, rodapés e acabamentos de paredes.",
+    itemIds: ["piso", "argamassa", "rejunte", "rodape", "emboco_reboco", "pintura"],
+    isBuiltIn: true,
+  },
+  {
+    id: "pisos-rodapes",
+    name: "Pisos & Rodapés",
+    description: "Foco exclusivo no pacote de assentamento de pisos e rodapés.",
+    itemIds: ["piso", "argamassa", "rejunte", "rodape"],
+    isBuiltIn: true,
+  },
+  {
+    id: "paredes-pintura",
+    name: "Paredes & Pintura",
+    description: "Reboco interno e pintura acrílica em duas demãos.",
+    itemIds: ["emboco_reboco", "pintura"],
+    isBuiltIn: true,
+  },
+  {
+    id: "revestimentos-basicos",
+    name: "Apenas Revestimento Cerâmico",
+    description: "Piso cerâmico, argamassa colante e rejunte cimentício.",
+    itemIds: ["piso", "argamassa", "rejunte"],
+    isBuiltIn: true,
+  },
+];
+
+export const DEFAULT_PRESET: ScopePreset = TEMPLATE_PRESETS[0];
+
+export const ALL_SCOPE_ITEM_IDS: readonly ScopeItemId[] = SCOPE_ITEMS.map(
+  (item) => item.id,
+);
+
+/**
+ * Agrupa os itens de escopo por categoria para renderização na interface.
+ */
+export function agruparItensPorCategoria(): Map<string, ScopeItemDefinition[]> {
+  const grupos = new Map<string, ScopeItemDefinition[]>();
+  for (const item of SCOPE_ITEMS) {
+    const list = grupos.get(item.categoryLabel) ?? [];
+    list.push(item);
+    grupos.set(item.categoryLabel, list);
+  }
+  return grupos;
+}
+
+/**
+ * Encontra preset com a mesma lista de itens selecionados, se existir.
+ */
+export function encontrarPresetCorrespondente(
+  itemIds: readonly ScopeItemId[],
+  presets: readonly ScopePreset[],
+): ScopePreset | null {
+  const sortedTarget = [...itemIds].sort().join(",");
+  for (const preset of presets) {
+    const sortedPreset = [...preset.itemIds].sort().join(",");
+    if (sortedTarget === sortedPreset) {
+      return preset;
+    }
+  }
+  return null;
+}
