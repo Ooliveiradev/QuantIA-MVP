@@ -14,6 +14,8 @@ import {
 } from "@/components/dashboard/project-parameters-bar";
 import { auditarAmbientes } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import { ExportMenu } from "@/components/dashboard/export-menu";
+import type { DadosExportacao } from "@/lib/export/types";
 import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
 import type { Ambiente } from "@/types/extraction";
@@ -37,9 +39,19 @@ const PREMISSAS_PADRAO: PremissasObra = {
   peDireitoM: 2.7,
 };
 
+function formatarDataSegura(iso?: string): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "—";
+  const dia = String(d.getUTCDate()).padStart(2, "0");
+  const mes = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const ano = d.getUTCFullYear();
+  return `${dia}/${mes}/${ano}`;
+}
+
 /**
  * Layout do dashboard de resultados: visão geral, tabela de ambientes auditados
- * com edição inline, parâmetros de obra e tabela quantitativa de materiais (Marco 1).
+ * com edição inline, parâmetros de obra, exportação comercial (Marco 2) e quantitativos.
  */
 function ResultsDashboard({
   fileName,
@@ -47,6 +59,7 @@ function ResultsDashboard({
   inconsistencias: inconsistenciasIniciais,
   ambientes: ambientesIniciais = [],
   scopeItemIds,
+  contextoTecnico,
   onReset,
 }: ResultsDashboardProps) {
   const [ambientes, setAmbientes] = useState<Ambiente[]>(ambientesIniciais);
@@ -100,10 +113,71 @@ function ResultsDashboard({
     scopeItemIds,
   ]);
 
+  const dadosExportacao: DadosExportacao = useMemo(
+    () => ({
+      fileName,
+      dataProcessamento: contextoTecnico?.timestamp,
+      modeloIa: contextoTecnico?.geminiModel ?? undefined,
+      versaoPrompt: contextoTecnico?.promptVersion ?? undefined,
+      premissas,
+      resultado,
+      ambientes,
+      inconsistencias,
+    }),
+    [
+      ambientes,
+      contextoTecnico?.geminiModel,
+      contextoTecnico?.timestamp,
+      contextoTecnico?.promptVersion,
+      fileName,
+      inconsistencias,
+      premissas,
+      resultado,
+    ],
+  );
+
   return (
     <div className="flex w-full flex-col gap-6">
-      {/* Barra de título do arquivo */}
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+      {/* Cabeçalho Executivo de Impressão (visível apenas na impressão/PDF) */}
+      <div className="hidden print:block border-b-2 border-primary pb-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground">
+              QUANTIA — Relatório Executivo de Quantitativos
+            </h1>
+            <p className="text-xs text-muted-foreground mt-1">
+              Extração arquitetônica e quantificação determinística de materiais
+            </p>
+          </div>
+          <div className="text-right text-xs text-muted-foreground">
+            <p className="font-semibold text-foreground">
+              Prancha: {fileName.replace(/\.pdf$/i, "")}
+            </p>
+            <p>Emissão: {formatarDataSegura(contextoTecnico?.timestamp)}</p>
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-4 gap-2 text-xs border-t border-border pt-2 text-muted-foreground">
+          <div>
+            <span className="font-semibold text-foreground">Área Bruta:</span>{" "}
+            {resultado.areaTotalM2.toFixed(2)} m²
+          </div>
+          <div>
+            <span className="font-semibold text-foreground">Área c/ Perda:</span>{" "}
+            {resultado.areaComPerdaM2.toFixed(2)} m²
+          </div>
+          <div>
+            <span className="font-semibold text-foreground">Perda Global:</span>{" "}
+            {premissas.margemPerdaPercentual}%
+          </div>
+          <div>
+            <span className="font-semibold text-foreground">Pé-direito:</span>{" "}
+            {premissas.peDireitoM} m
+          </div>
+        </div>
+      </div>
+
+      {/* Barra de título do arquivo (oculta na impressão) */}
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center print:hidden">
         <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
           <Icon name="task_alt" size={18} className="shrink-0 text-foreground" />
           <span className="truncate text-foreground font-medium">{fileName}</span>
@@ -111,19 +185,24 @@ function ResultsDashboard({
             processado com sucesso
           </span>
         </div>
-        <Button variant="outline" size="sm" onClick={onReset}>
-          <Icon name="upload_file" size={16} className="mr-1.5" />
-          Enviar outro arquivo
-        </Button>
+        <div className="flex items-center gap-2">
+          <ExportMenu dados={dadosExportacao} />
+          <Button variant="outline" size="sm" onClick={onReset}>
+            <Icon name="upload_file" size={16} className="mr-1.5" />
+            Enviar outro arquivo
+          </Button>
+        </div>
       </div>
 
-      {/* Premissas de obra configuráveis (Issue #132) */}
-      <ProjectParametersBar
-        premissas={premissas}
-        onChange={handlePremissasChange}
-        onReset={handleResetPremissas}
-        isCustomizado={isCustomizado}
-      />
+      {/* Premissas de obra configuráveis (oculta na impressão) */}
+      <div className="print:hidden">
+        <ProjectParametersBar
+          premissas={premissas}
+          onChange={handlePremissasChange}
+          onReset={handleResetPremissas}
+          isCustomizado={isCustomizado}
+        />
+      </div>
 
       {/* Alertas do auditor */}
       <AuditorWarning inconsistencias={inconsistencias} />
@@ -131,8 +210,8 @@ function ResultsDashboard({
       {/* Card de visão geral */}
       <OverviewCard areaTotalM2={resultado.areaTotalM2} />
 
-      {/* Seletor de Modo de Exibição */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-2">
+      {/* Seletor de Modo de Exibição (oculto na impressão) */}
+      <div className="flex items-center justify-between border-b border-border/80 pb-2 print:hidden">
         <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
           <button
             type="button"
@@ -173,9 +252,9 @@ function ResultsDashboard({
         </div>
       </div>
 
-      {/* Seção 1: Ambientes Extraídos & Edição Inline (RF-05 e RF-14) */}
+      {/* Seção 1: Ambientes Extraídos & Edição Inline */}
       {(modoVisualizacao === "todos" || modoVisualizacao === "ambientes") && (
-        <Card>
+        <Card className="print:border-none print:shadow-none">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <div>
@@ -199,9 +278,9 @@ function ResultsDashboard({
         </Card>
       )}
 
-      {/* Seção 2: Quantitativo de Materiais com Confiança (RF-13 e Issue #83) */}
+      {/* Seção 2: Quantitativo de Materiais com Confiança */}
       {(modoVisualizacao === "todos" || modoVisualizacao === "materiais") && (
-        <Card>
+        <Card className="print:border-none print:shadow-none">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Icon name="inventory_2" size={20} className="text-primary" />

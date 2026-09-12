@@ -346,4 +346,63 @@ describe("premissas de obra configuráveis (issue #132)", () => {
   });
 });
 
+describe("memória de cálculo estruturada e auditável (issue #84)", () => {
+  it("gera estrutura tipada com ambientes de origem, páginas e composição SINAPI", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala de Estar",
+        area_m2: 24,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+      {
+        nome: "Suíte Master",
+        area_m2: 16,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 2,
+        confianca: "alta",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes);
+    const itemPiso = resultado.itens.find((i) => i.material.includes("Porcelanato"));
+    expect(itemPiso?.memoriaEstruturada).toBeDefined();
+
+    const mem = itemPiso!.memoriaEstruturada!;
+    expect(mem.origem.ambientes).toEqual(["Sala de Estar", "Suíte Master"]);
+    expect(mem.origem.paginas).toEqual([1, 2]);
+    expect(mem.origem.classeDado).toBe("lido");
+    expect(mem.grandezaBase).toBe(40);
+    expect(mem.unidadeBase).toBe("m²");
+    expect(mem.perdaAplicadaPercentual).toBe(8);
+    expect(mem.grandezaComPerda).toBe(43.2);
+    expect(mem.composicao?.fonte).toContain("SINAPI");
+    expect(mem.textoFormatado).toBe(itemPiso?.memoria);
+  });
+
+  it("registra estrutura correta para insumos proporcionais à área", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Cozinha",
+        area_m2: 10,
+        tipo_acabamento_informado: "Cerâmica 45x45",
+        pagina_origem: 3,
+        confianca: "alta",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes);
+    const itemArgamassa = resultado.itens.find((i) => i.material.includes("Argamassa"));
+    expect(itemArgamassa?.memoriaEstruturada).toBeDefined();
+
+    const mem = itemArgamassa!.memoriaEstruturada!;
+    expect(mem.origem.ambientes).toEqual(["Cozinha"]);
+    expect(mem.origem.paginas).toEqual([3]);
+    expect(mem.origem.classeDado).toBe("derivado");
+    expect(mem.composicao?.consumoPorUnidade).toBe(5);
+    expect(mem.composicao?.unidadeConsumo).toBe("kg/m²");
+  });
+});
+
 
