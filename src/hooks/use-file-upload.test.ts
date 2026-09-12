@@ -160,4 +160,57 @@ describe("useFileUpload Hook", () => {
     expect(result.current.state).toEqual({ stage: "idle" });
     expect(result.current.selectedFileName).toBeNull();
   });
+
+  it("carrega projeto de amostra com 1 clique e transiciona para 'success'", () => {
+    const { result } = renderHook(() => useFileUpload());
+    const sampleMock = {
+      id: "teste-amostra",
+      titulo: "Casa Amostra",
+      descricao: "Descricao teste",
+      tipo: "casa" as const,
+      areaAproximadaM2: 80,
+      fileName: "amostra.pdf",
+      ambientes: [
+        {
+          nome: "Sala",
+          area_m2: 30,
+          tipo_acabamento_informado: "Porcelanato 90x90",
+        },
+      ],
+    };
+
+    act(() => {
+      result.current.loadSampleProject(sampleMock);
+    });
+
+    expect(result.current.state.stage).toBe("success");
+    if (result.current.state.stage === "success") {
+      expect(result.current.state.fileName).toBe("amostra.pdf");
+      expect(result.current.state.resultado.areaTotalM2).toBe(30);
+    }
+  });
+
+  it("carrega item do histórico e transiciona para 'success'", () => {
+    const { result } = renderHook(() => useFileUpload());
+    const itemHistoricoMock = {
+      id: "hist_123",
+      fileName: "salvo.pdf",
+      timestamp: "2026-09-11T20:00:00.000Z",
+      areaTotalM2: 50,
+      ambientesCount: 2,
+      resultado: { areaTotalM2: 50, areaComPerdaM2: 54, itens: [] },
+      ambientes: [],
+      inconsistencias: [],
+    };
+
+    act(() => {
+      result.current.loadHistoryProject(itemHistoricoMock);
+    });
+
+    expect(result.current.state.stage).toBe("success");
+    if (result.current.state.stage === "success") {
+      expect(result.current.state.fileName).toBe("salvo.pdf");
+      expect(result.current.state.resultado.areaTotalM2).toBe(50);
+    }
+  });
 });

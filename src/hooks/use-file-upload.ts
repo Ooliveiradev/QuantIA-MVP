@@ -3,9 +3,14 @@
 import { useCallback, useRef, useState } from "react";
 
 import { validatePdfFile } from "@/lib/upload/validation";
+import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import { auditarAmbientes } from "@/lib/auditor/auditor";
+import { salvarNoHistorico, type HistoricoItem } from "@/lib/history/storage";
+import type { ProjetoAmostra } from "@/lib/samples/projects";
 import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
 import type { ExtractionResult } from "@/types/extraction";
+import type { ScopeItemId } from "@/types/scope";
 import type { ExtractApiResponse } from "@/types/upload";
 
 type UploadState =
@@ -127,6 +132,15 @@ function useFileUpload() {
           return;
         }
 
+        salvarNoHistorico({
+          fileName: payload.fileName,
+          areaTotalM2: payload.resultado.areaTotalM2,
+          ambientesCount: payload.data.ambientes.length,
+          resultado: payload.resultado,
+          ambientes: payload.data.ambientes,
+          inconsistencias: payload.inconsistencias,
+        });
+
         setState({
           stage: "success",
           fileName: payload.fileName,
@@ -145,7 +159,74 @@ function useFileUpload() {
     [clearTimers],
   );
 
-  return { state, selectedFileName, selectFile, reset };
+  const loadSampleProject = useCallback(
+    (sample: ProjetoAmostra, scopeItemIds?: readonly ScopeItemId[]) => {
+      clearTimers();
+      setSelectedFileName(sample.fileName);
+      const resultado = calcularQuantitativos(sample.ambientes, { scopeItemIds });
+      const inconsistencias = auditarAmbientes(sample.ambientes);
+
+      const extractionData: ExtractionResult = {
+        projeto: sample.titulo,
+        ambientes: sample.ambientes,
+      };
+
+      salvarNoHistorico({
+        fileName: sample.fileName,
+        areaTotalM2: resultado.areaTotalM2,
+        ambientesCount: sample.ambientes.length,
+        resultado,
+        ambientes: sample.ambientes,
+        inconsistencias,
+        isSample: true,
+      });
+
+      setState({
+        stage: "success",
+        fileName: sample.fileName,
+        fileSize: 1024 * 50,
+        resultado,
+        inconsistencias,
+        extractionData,
+        promptVersion: "v1.2-amostra",
+        modelo: "Amostra Pré-auditada",
+      });
+    },
+    [clearTimers],
+  );
+
+  const loadHistoryProject = useCallback(
+    (item: HistoricoItem) => {
+      clearTimers();
+      setSelectedFileName(item.fileName);
+
+      const extractionData: ExtractionResult = {
+        projeto: item.fileName,
+        ambientes: item.ambientes,
+      };
+
+      setState({
+        stage: "success",
+        fileName: item.fileName,
+        fileSize: 1024 * 50,
+        resultado: item.resultado,
+        inconsistencias: item.inconsistencias,
+        extractionData,
+        promptVersion: "v1.2-historico",
+        modelo: "Histórico Local",
+      });
+    },
+    [clearTimers],
+  );
+
+  return {
+    state,
+    selectedFileName,
+    selectFile,
+    loadSampleProject,
+    loadHistoryProject,
+    reset,
+  };
 }
 
 export { useFileUpload };

@@ -6,6 +6,8 @@ import { ResultsDashboard } from "@/components/dashboard/results-dashboard";
 import { Dropzone } from "@/components/upload/dropzone";
 import { ScopeIndicator } from "@/components/upload/scope/scope-indicator";
 import { ScopeModal } from "@/components/upload/scope/scope-modal";
+import { SampleProjectsBanner } from "@/components/upload/sample-projects-banner";
+import { RecentHistoryList } from "@/components/upload/recent-history-list";
 import { UploadError } from "@/components/upload/upload-error";
 import { UploadStageIndicator } from "@/components/upload/upload-stage-indicator";
 import { useFileUpload } from "@/hooks/use-file-upload";
@@ -18,14 +20,35 @@ import {
   salvarEscopoAtivoId,
   subscribeToPresets,
 } from "@/lib/scope/storage";
+import {
+  getHistoricoSnapshot,
+  getServerHistoricoSnapshot,
+  limparHistorico,
+  removerDoHistorico,
+  subscribeToHistorico,
+} from "@/lib/history/storage";
 import type { ActiveScope } from "@/types/scope";
 
 function UploadCard() {
-  const { state, selectedFileName, selectFile, reset } = useFileUpload();
+  const {
+    state,
+    selectedFileName,
+    selectFile,
+    loadSampleProject,
+    loadHistoryProject,
+    reset,
+  } = useFileUpload();
+
   const userPresets = useSyncExternalStore(
     subscribeToPresets,
     getPresetsSnapshot,
     getServerPresetsSnapshot,
+  );
+
+  const historico = useSyncExternalStore(
+    subscribeToHistorico,
+    getHistoricoSnapshot,
+    getServerHistoricoSnapshot,
   );
 
   const [activeScope, setActiveScope] = useState<ActiveScope>(() => {
@@ -96,6 +119,17 @@ function UploadCard() {
           <Dropzone
             onFileSelected={(file) => selectFile(file, activeScope.itemIds)}
             selectedFileName={selectedFileName}
+          />
+          <SampleProjectsBanner
+            onSelectSample={(sample) =>
+              loadSampleProject(sample, activeScope.itemIds)
+            }
+          />
+          <RecentHistoryList
+            itens={historico}
+            onSelectHistory={(item) => loadHistoryProject(item)}
+            onRemoveHistory={(id) => removerDoHistorico(id)}
+            onClearHistory={() => limparHistorico()}
           />
           <ScopeModal
             open={isModalOpen}
