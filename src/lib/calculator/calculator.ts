@@ -1,5 +1,9 @@
 import type { Ambiente, NivelConfianca } from "@/types/extraction";
-import type { ItemCalculo, ResultadoCalculo } from "@/types/calculo";
+import type {
+  ItemCalculo,
+  MemoriaCalculoEstruturada,
+  ResultadoCalculo,
+} from "@/types/calculo";
 import type { Material } from "@/types/material";
 import type { ScopeItemId } from "@/types/scope";
 import { resolverMaterialDoAcabamento } from "@/lib/calculator/acabamento";
@@ -62,10 +66,9 @@ export function calcularQuantitativos(
   const scope = opcoes?.scopeItemIds;
   const deveIncluir = (id: ScopeItemId) => !scope || scope.includes(id);
 
+  const validos = ambientesComArea(ambientes);
   const confiancaGlobal = combinarConfiancas(
-    ambientesComArea(ambientes).map(
-      (a) => a.confianca ?? calcularConfiancaAmbiente(a),
-    ),
+    validos.map((a) => a.confianca ?? calcularConfiancaAmbiente(a)),
   );
 
   const itens: ItemCalculo[] = [];
@@ -80,6 +83,7 @@ export function calcularQuantitativos(
         MATERIAIS.ARGAMASSA_COLANTE_ACIII,
         areaComPerdaM2,
         confiancaGlobal,
+        validos,
       ),
     );
   }
@@ -90,6 +94,7 @@ export function calcularQuantitativos(
         MATERIAIS.REJUNTE,
         areaComPerdaM2,
         confiancaGlobal,
+        validos,
       ),
     );
   }
@@ -178,11 +183,42 @@ function calcularRevestimentos(
       (a) => a.confianca ?? calcularConfiancaAmbiente(a),
     );
 
+    const textoFormatado = memoriaDoRevestimento(grupo);
+    const paginas = Array.from(
+      new Set(
+        grupo.ambientes
+          .map((a) => a.pagina_origem)
+          .filter(
+            (p): p is number => typeof p === "number" && Number.isFinite(p),
+          ),
+      ),
+    ).sort((a, b) => a - b);
+
+    const memoriaEstruturada: MemoriaCalculoEstruturada = {
+      origem: {
+        ambientes: grupo.ambientes.map((a) => a.nome),
+        paginas: paginas.length > 0 ? paginas : [1],
+        classeDado: "lido",
+      },
+      grandezaBase: grupo.areaBrutaM2,
+      unidadeBase: "m²",
+      perdaAplicadaPercentual: arredondar4Casas(grupo.perdaEfetiva * 100),
+      grandezaComPerda: grupo.areaComPerdaM2,
+      composicao: {
+        fonte: grupo.material.fonte,
+        consumoPorUnidade: grupo.material.consumoPorUnidade,
+        unidadeConsumo: grupo.material.unidade,
+        dataVigencia: grupo.material.dataAtualizacao,
+      },
+      textoFormatado,
+    };
+
     return {
       material: grupo.material.material,
       unidade: grupo.material.unidade,
       quantidade: grupo.areaComPerdaM2,
-      memoria: memoriaDoRevestimento(grupo),
+      memoria: textoFormatado,
+      memoriaEstruturada,
       confianca: combinarConfiancas(confiancas),
     };
   });
@@ -193,12 +229,25 @@ function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
     totalDeAmbientes === 0
       ? "Nenhum ambiente informado."
       : "Nenhum ambiente com área informada.";
+  const textoFormatado = `${causa} Área total = 0m² de ${REVESTIMENTO_NAO_ESPECIFICADO.material}.`;
 
   return {
     material: REVESTIMENTO_NAO_ESPECIFICADO.material,
     unidade: REVESTIMENTO_NAO_ESPECIFICADO.unidade,
     quantidade: 0,
-    memoria: `${causa} Área total = 0m² de ${REVESTIMENTO_NAO_ESPECIFICADO.material}.`,
+    memoria: textoFormatado,
+    memoriaEstruturada: {
+      origem: {
+        ambientes: [],
+        paginas: [],
+        classeDado: "lido",
+      },
+      grandezaBase: 0,
+      unidadeBase: "m²",
+      perdaAplicadaPercentual: 0,
+      grandezaComPerda: 0,
+      textoFormatado,
+    },
     confianca: "baixa",
   };
 }
@@ -237,23 +286,54 @@ function calcularConsumoPorArea(
   material: Material,
   areaComPerdaM2: number,
   confianca?: NivelConfianca,
+  ambientes: readonly AmbienteComArea[] = [],
 ): ItemCalculo {
   const quantidade = arredondar4Casas(
     areaComPerdaM2 * material.consumoPorUnidade,
   );
   const { unidade, consumoPorUnidade } = material;
 
-  const memoria =
+  const textoFormatado =
     `Área com perda (${formatarNumeroPtBr(areaComPerdaM2)}m²) × ` +
     `${formatarNumeroPtBr(consumoPorUnidade)}${unidade}/m² = ` +
     `${formatarNumeroPtBr(quantidade)}${unidade} de ${material.material}. ` +
     procedencia(material);
 
+  const paginas = Array.from(
+    new Set(
+      ambientes
+        .map((a) => a.pagina_origem)
+        .filter(
+          (p): p is number => typeof p === "number" && Number.isFinite(p),
+        ),
+    ),
+  ).sort((a, b) => a - b);
+
+  const memoriaEstruturada: MemoriaCalculoEstruturada = {
+    origem: {
+      ambientes: ambientes.map((a) => a.nome),
+      paginas: paginas.length > 0 ? paginas : [1],
+      classeDado: "derivado",
+    },
+    grandezaBase: areaComPerdaM2,
+    unidadeBase: "m²",
+    perdaAplicadaPercentual: 0,
+    grandezaComPerda: quantidade,
+    composicao: {
+      fonte: material.fonte,
+      consumoPorUnidade: material.consumoPorUnidade,
+      unidadeConsumo: `${material.unidade}/m²`,
+      dataVigencia: material.dataAtualizacao,
+    },
+    textoFormatado,
+  };
+
   return {
     material: material.material,
     unidade,
     quantidade,
-    memoria,
+    memoria: textoFormatado,
+    memoriaEstruturada,
     confianca: confianca ?? "alta",
   };
 }
