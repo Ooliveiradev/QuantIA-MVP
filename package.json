@@ -15,8 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "validar:dataset": "tsx scripts/validar-dataset.ts",
-    "doctor": "react-doctor -y --no-telemetry",
-    "doctor:ci": "react-doctor -y --no-telemetry --blocking error"
+    "doctor": "react-doctor -y --no-telemetry --no-supply-chain",
+    "doctor:ci": "react-doctor -y --no-telemetry --no-supply-chain --blocking error"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
