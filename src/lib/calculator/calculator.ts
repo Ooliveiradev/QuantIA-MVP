@@ -1,4 +1,4 @@
-import type { Ambiente } from "@/types/extraction";
+import type { Ambiente, NivelConfianca } from "@/types/extraction";
 import type { ItemCalculo, ResultadoCalculo } from "@/types/calculo";
 import type { Material } from "@/types/material";
 import type { ScopeItemId } from "@/types/scope";
@@ -8,12 +8,20 @@ import {
   REVESTIMENTO_NAO_ESPECIFICADO,
 } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
+import {
+  calcularConfiancaAmbiente,
+  combinarConfiancas,
+} from "@/lib/auditor/confianca";
 
 /**
  * Opções de parametrização do motor de cálculo de quantitativos.
  */
 export interface OpcoesCalculo {
   readonly scopeItemIds?: readonly ScopeItemId[];
+  /** Margem de perda global configurável (ex: 0.10 para 10%), sobrescrevendo a perda padrão (Issue #132). */
+  readonly margemPerdaGlobal?: number;
+  /** Pé-direito padrão em metros (default: 2.70m) (Issue #132). */
+  readonly peDireitoM?: number;
 }
 
 /**
@@ -24,6 +32,7 @@ export interface OpcoesCalculo {
  * Os ambientes são agrupados pelo acabamento informado na planta (issue #72),
  * e cada grupo recebe a perda do seu próprio material (issue #73).
  * Filtra os materiais retornados de acordo com o escopo selecionado pelo usuário (issue #131).
+ * Propaga a confiança determinística de forma ponta a ponta (issue #83).
  */
 
 /** Ambiente cuja área foi de fato extraída da planta. */
@@ -35,19 +44,29 @@ interface GrupoDeAcabamento {
   ambientes: AmbienteComArea[];
   areaBrutaM2: number;
   areaComPerdaM2: number;
+  perdaEfetiva: number;
 }
 
 export function calcularQuantitativos(
   ambientes: Ambiente[],
   opcoes?: OpcoesCalculo,
 ): ResultadoCalculo {
-  const grupos = agruparPorAcabamento(ambientesComArea(ambientes));
+  const grupos = agruparPorAcabamento(
+    ambientesComArea(ambientes),
+    opcoes?.margemPerdaGlobal,
+  );
 
   const areaTotalM2 = somar(grupos, (grupo) => grupo.areaBrutaM2);
   const areaComPerdaM2 = somar(grupos, (grupo) => grupo.areaComPerdaM2);
 
   const scope = opcoes?.scopeItemIds;
   const deveIncluir = (id: ScopeItemId) => !scope || scope.includes(id);
+
+  const confiancaGlobal = combinarConfiancas(
+    ambientesComArea(ambientes).map(
+      (a) => a.confianca ?? calcularConfiancaAmbiente(a),
+    ),
+  );
 
   const itens: ItemCalculo[] = [];
 
@@ -57,12 +76,22 @@ export function calcularQuantitativos(
 
   if (deveIncluir("argamassa")) {
     itens.push(
-      calcularConsumoPorArea(MATERIAIS.ARGAMASSA_COLANTE_ACIII, areaComPerdaM2),
+      calcularConsumoPorArea(
+        MATERIAIS.ARGAMASSA_COLANTE_ACIII,
+        areaComPerdaM2,
+        confiancaGlobal,
+      ),
     );
   }
 
   if (deveIncluir("rejunte")) {
-    itens.push(calcularConsumoPorArea(MATERIAIS.REJUNTE, areaComPerdaM2));
+    itens.push(
+      calcularConsumoPorArea(
+        MATERIAIS.REJUNTE,
+        areaComPerdaM2,
+        confiancaGlobal,
+      ),
+    );
   }
 
   return { areaTotalM2, areaComPerdaM2, itens };
@@ -85,6 +114,7 @@ function ambientesComArea(ambientes: Ambiente[]): AmbienteComArea[] {
  */
 function agruparPorAcabamento(
   ambientes: AmbienteComArea[],
+  margemPerdaGlobal?: number,
 ): GrupoDeAcabamento[] {
   const grupos = new Map<string, GrupoDeAcabamento>();
 
@@ -92,11 +122,17 @@ function agruparPorAcabamento(
     const material = resolverMaterialDoAcabamento(
       ambiente.tipo_acabamento_informado,
     );
+    const perdaEfetiva =
+      margemPerdaGlobal !== undefined
+        ? margemPerdaGlobal
+        : material.perdaPadrao;
+
     const grupo = grupos.get(material.material) ?? {
       material,
       ambientes: [],
       areaBrutaM2: 0,
       areaComPerdaM2: 0,
+      perdaEfetiva,
     };
 
     grupo.ambientes.push(ambiente);
@@ -105,14 +141,23 @@ function agruparPorAcabamento(
   }
 
   for (const grupo of grupos.values()) {
-    grupo.areaComPerdaM2 = grupo.areaBrutaM2 * (1 + grupo.material.perdaPadrao);
+    grupo.areaBrutaM2 = arredondar4Casas(grupo.areaBrutaM2);
+    grupo.areaComPerdaM2 = arredondar4Casas(
+      grupo.areaBrutaM2 * (1 + grupo.perdaEfetiva),
+    );
   }
 
   return [...grupos.values()];
 }
 
+function arredondar4Casas(valor: number): number {
+  return Math.round((valor + Number.EPSILON) * 10_000) / 10_000;
+}
+
 function somar<T>(itens: readonly T[], valor: (item: T) => number): number {
-  return itens.reduce((total, item) => total + valor(item), 0);
+  return arredondar4Casas(
+    itens.reduce((total, item) => total + valor(item), 0),
+  );
 }
 
 /**
@@ -128,12 +173,19 @@ function calcularRevestimentos(
     return [revestimentoVazio(totalDeAmbientes)];
   }
 
-  return grupos.map((grupo) => ({
-    material: grupo.material.material,
-    unidade: grupo.material.unidade,
-    quantidade: grupo.areaComPerdaM2,
-    memoria: memoriaDoRevestimento(grupo),
-  }));
+  return grupos.map((grupo) => {
+    const confiancas = grupo.ambientes.map(
+      (a) => a.confianca ?? calcularConfiancaAmbiente(a),
+    );
+
+    return {
+      material: grupo.material.material,
+      unidade: grupo.material.unidade,
+      quantidade: grupo.areaComPerdaM2,
+      memoria: memoriaDoRevestimento(grupo),
+      confianca: combinarConfiancas(confiancas),
+    };
+  });
 }
 
 function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
@@ -147,12 +199,14 @@ function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
     unidade: REVESTIMENTO_NAO_ESPECIFICADO.unidade,
     quantidade: 0,
     memoria: `${causa} Área total = 0m² de ${REVESTIMENTO_NAO_ESPECIFICADO.material}.`,
+    confianca: "baixa",
   };
 }
 
 function memoriaDoRevestimento(grupo: GrupoDeAcabamento): string {
-  const { material, ambientes, areaBrutaM2, areaComPerdaM2 } = grupo;
-  const percentualPerda = material.perdaPadrao * 100;
+  const { material, ambientes, areaBrutaM2, areaComPerdaM2, perdaEfetiva } =
+    grupo;
+  const percentualPerda = perdaEfetiva * 100;
   const parcelas = ambientes
     .map(
       (ambiente) =>
@@ -160,10 +214,15 @@ function memoriaDoRevestimento(grupo: GrupoDeAcabamento): string {
     )
     .join(" + ");
 
+  const avisoCustomizada =
+    perdaEfetiva !== material.perdaPadrao
+      ? " (premissa de obra configurada)"
+      : "";
+
   return (
     `Soma das áreas de ${material.material} (${parcelas}) = ` +
     `${formatarNumeroPtBr(areaBrutaM2)}m². ` +
-    `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ` +
+    `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda${avisoCustomizada} = ` +
     `${formatarNumeroPtBr(areaComPerdaM2)}m² de ${material.material}. ` +
     procedencia(material)
   );
@@ -177,8 +236,11 @@ function memoriaDoRevestimento(grupo: GrupoDeAcabamento): string {
 function calcularConsumoPorArea(
   material: Material,
   areaComPerdaM2: number,
+  confianca?: NivelConfianca,
 ): ItemCalculo {
-  const quantidade = areaComPerdaM2 * material.consumoPorUnidade;
+  const quantidade = arredondar4Casas(
+    areaComPerdaM2 * material.consumoPorUnidade,
+  );
   const { unidade, consumoPorUnidade } = material;
 
   const memoria =
@@ -187,7 +249,13 @@ function calcularConsumoPorArea(
     `${formatarNumeroPtBr(quantidade)}${unidade} de ${material.material}. ` +
     procedencia(material);
 
-  return { material: material.material, unidade, quantidade, memoria };
+  return {
+    material: material.material,
+    unidade,
+    quantidade,
+    memoria,
+    confianca: confianca ?? "alta",
+  };
 }
 
 /**

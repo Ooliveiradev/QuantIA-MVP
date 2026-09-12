@@ -40,6 +40,7 @@ describe("MaterialsTable Component", () => {
       screen.getByRole("columnheader", { name: "Quantidade Total" }),
     ).toBeDefined();
     expect(screen.getByRole("columnheader", { name: "Unidade" })).toBeDefined();
+    expect(screen.getByRole("columnheader", { name: "Confiança" })).toBeDefined();
   });
 
   it("renderiza todos os materiais e suas respectivas quantidades formatadas", () => {

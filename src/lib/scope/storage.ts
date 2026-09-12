@@ -138,11 +138,13 @@ export function getPresetsSnapshot(): ScopePreset[] {
   return cachedPresets;
 }
 
+const EMPTY_PRESETS: ScopePreset[] = [];
+
 /**
  * Snapshot do lado do servidor para useSyncExternalStore.
  */
 export function getServerPresetsSnapshot(): ScopePreset[] {
-  return [];
+  return EMPTY_PRESETS;
 }
 
 /**

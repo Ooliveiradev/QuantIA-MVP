@@ -15,6 +15,7 @@ export const ambienteSchema = z.object({
   pagina_origem: z.number().int().positive().nullable().optional(),
   pavimento: z.string().nullable().optional(),
   confianca: nivelConfiancaSchema.optional(),
+  justificativaConfianca: z.string().optional(),
 }) satisfies z.ZodType<Ambiente>;
 
 export const extractionResultSchema = z.object({
