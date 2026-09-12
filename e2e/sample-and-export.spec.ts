@@ -1,0 +1,58 @@
+import { expect, test } from "@playwright/test";
+
+test("fluxo de amostra com 1 clique, parametrização e menu de exportação", async ({
+  page,
+}) => {
+  await page.goto("/");
+
+  // 1. Verifica presença do banner de amostras com 1 clique (Marco 3)
+  await expect(page.getByText(/Sem prancha no momento\?/i)).toBeVisible();
+  const btnAmostra = page.getByText("Residência Unifamiliar (120m²)");
+  await expect(btnAmostra).toBeVisible();
+
+  // 2. Clica na amostra e verifica renderização imediata do dashboard
+  await btnAmostra.click();
+
+  await expect(page.getByText(/processado com sucesso/i)).toBeVisible();
+  await expect(page.getByText("Planta Baixa - Residência Unifamiliar (Gabarito).pdf")).toBeVisible();
+
+  // Verifica tabelas carregadas
+  await expect(
+    page.getByText("Quantitativo de materiais", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("cell", { name: "Porcelanato 90x90", exact: true }),
+  ).toBeVisible();
+
+  // 3. Testa menu de exportação comercial (Marco 2)
+  const btnExportar = page.getByRole("button", {
+    name: /opções de exportação/i,
+  });
+  await expect(btnExportar).toBeVisible();
+  await btnExportar.click();
+
+  await expect(page.getByRole("menuitem", { name: /planilha excel/i })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /tabela universal/i })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /imprimir \/ salvar pdf/i })).toBeVisible();
+
+  // Fecha o menu clicando no botão novamente
+  await btnExportar.click();
+
+  // 4. Testa parametrização de premissas de obra (Marco 1)
+  await page.getByRole("button", { name: /ajustar premissas/i }).click();
+
+  const inputPerda = page.getByLabel("Margem de Perda Global (%)");
+  await expect(inputPerda).toBeVisible();
+  await inputPerda.fill("12");
+
+  // Verifica que o badge de premissa configurada aparece
+  await expect(page.getByText("Personalizado")).toBeVisible();
+
+  // 5. Volta para a tela inicial e verifica que o item está no histórico recente (Marco 3)
+  await page.getByRole("button", { name: /enviar outro arquivo/i }).click();
+
+  await expect(page.getByText(/orçamentos recentes na sessão/i)).toBeVisible();
+  await expect(
+    page.getByText("Planta Baixa - Residência Unifamiliar (Gabarito).pdf"),
+  ).toBeVisible();
+});
