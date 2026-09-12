@@ -74,9 +74,13 @@ export function salvarNoHistorico(
   item: Omit<HistoricoItem, "id" | "timestamp">,
 ): HistoricoItem {
   const atual = getHistoricoSnapshot();
+  const suffix =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
   const novoItem: HistoricoItem = {
     ...item,
-    id: `hist_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: `hist_${suffix}`,
     timestamp: new Date().toISOString(),
   };
 
