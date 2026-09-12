@@ -83,7 +83,7 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    expect(screen.getByText("Quantitativo de materiais")).toBeDefined();
+    expect(screen.getByText(/Quantitativo de Materiais/i)).toBeDefined();
     expect(screen.getByText("Porcelanato 90x90")).toBeDefined();
     expect(screen.getByText("Argamassa Colante ACIII")).toBeDefined();
   });
@@ -126,6 +126,74 @@ describe("ResultsDashboard Component", () => {
         /Identificou áreas divergentes, ambientes faltando ou incoerência nos materiais\?/i,
       ),
     ).toBeNull();
+  });
+
+  it("renderiza ambientes auditados e recalcula materiais ao editar a área (RF-14)", () => {
+    const ambientesIniciais = [
+      {
+        nome: "Quarto 1",
+        area_m2: 10,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 1,
+        confianca: "alta" as const,
+      },
+    ];
+
+    render(
+      <ResultsDashboard
+        fileName="planta-executiva.pdf"
+        resultado={RESULTADO_EXEMPLO}
+        inconsistencias={[]}
+        ambientes={ambientesIniciais}
+        onReset={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
+    expect(screen.getByDisplayValue("Quarto 1")).toBeDefined();
+
+    // Edita a área de 10 para 20
+    const inputArea = screen.getByLabelText("Área de Quarto 1");
+    fireEvent.change(inputArea, { target: { value: "20" } });
+
+    // A área total calculada reativamente no OverviewCard deve subir para 20,00 m²
+    expect(screen.getByText("20,00")).toBeDefined();
+  });
+
+  it("permite alternar entre os modos de exibição (Visão Completa, Ambientes, Materiais)", () => {
+    const ambientesIniciais = [
+      {
+        nome: "Sala",
+        area_m2: 30,
+        tipo_acabamento_informado: null,
+        pagina_origem: 1,
+        confianca: "alta" as const,
+      },
+    ];
+
+    render(
+      <ResultsDashboard
+        fileName="planta-executiva.pdf"
+        resultado={RESULTADO_EXEMPLO}
+        inconsistencias={[]}
+        ambientes={ambientesIniciais}
+        onReset={vi.fn()}
+      />,
+    );
+
+    // No modo completo, ambos os cards estão visíveis
+    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
+    expect(screen.getByText(/Quantitativo de Materiais/i)).toBeDefined();
+
+    // Clica para ver apenas Materiais
+    fireEvent.click(screen.getByRole("button", { name: /Materiais \(\d+\)/i }));
+    expect(screen.queryByText(/Ambientes Auditados na Prancha/i)).toBeNull();
+    expect(screen.getByText(/Quantitativo de Materiais/i)).toBeDefined();
+
+    // Clica para ver apenas Ambientes
+    fireEvent.click(screen.getByRole("button", { name: /Ambientes \(1\)/i }));
+    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
+    expect(screen.queryByText(/Quantitativo de Materiais/i)).toBeNull();
   });
 });
 

@@ -7,43 +7,13 @@ import {
 import { geminiClient, GEMINI_MODEL } from "./client";
 import { EXTRACT_AMBIENTES_PROMPT } from "./prompt";
 import { GEMINI_RESPONSE_SCHEMA, extractionResultSchema } from "./schema";
-import type {
-  Ambiente,
-  ExtractionResult,
-  NivelConfianca,
-} from "@/types/extraction";
+import type { ExtractionResult } from "@/types/extraction";
+import {
+  avaliarConfiancaAmbiente,
+  calcularConfiancaAmbiente,
+} from "@/lib/auditor/confianca";
 
-/**
- * Calcula o nível de confiança determinístico do ambiente extraído.
- *
- * Em conformidade com a auditoria de extraibilidade (docs/EXTRAIBILIDADE.md)
- * e Issue #95, a autoavaliação da IA é desconsiderada por ser hiperconfiante (ruído).
- * A pontuação é atribuída matematicamente com base em regras objetivas:
- * - "alta": ambiente com nome e área numérica explícita lida na prancha (area_m2 > 0).
- * - "media": ambiente identificado pelo nome, porém com área ausente (area_m2 === null),
- *   demandando revisão e atenção do orçamentista.
- * - "baixa": ambiente com nome não identificado ou anômalo.
- */
-export function calcularConfiancaAmbiente(
-  ambiente: Omit<Ambiente, "confianca">,
-): NivelConfianca {
-  const nomeLimpo = ambiente.nome?.trim().toLowerCase() ?? "";
-  const semNomeValido =
-    !nomeLimpo ||
-    nomeLimpo.includes("sem identificação") ||
-    nomeLimpo.includes("não identificado") ||
-    nomeLimpo.includes("desconhecido");
-
-  if (semNomeValido) {
-    return "baixa";
-  }
-
-  if (ambiente.area_m2 === null || ambiente.area_m2 <= 0) {
-    return "media";
-  }
-
-  return "alta";
-}
+export { avaliarConfiancaAmbiente, calcularConfiancaAmbiente };
 
 export type ExtractionErrorCode =
   | "EMPTY_RESPONSE"
@@ -201,10 +171,15 @@ function processarRespostaGemini(
     );
   }
 
-  const ambientesComConfianca = result.data.ambientes.map((ambiente) => ({
-    ...ambiente,
-    confianca: ambiente.confianca ?? calcularConfiancaAmbiente(ambiente),
-  }));
+  const ambientesComConfianca = result.data.ambientes.map((ambiente) => {
+    const avaliacao = avaliarConfiancaAmbiente(ambiente);
+    return {
+      ...ambiente,
+      confianca: ambiente.confianca ?? avaliacao.nivel,
+      justificativaConfianca:
+        ambiente.justificativaConfianca ?? avaliacao.justificativa,
+    };
+  });
 
   return {
     ...result.data,

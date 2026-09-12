@@ -52,7 +52,14 @@ describe("extractAmbientes", () => {
 
     expect(result).toEqual({
       projeto: "Casa Modelo",
-      ambientes: [{ ...AMBIENTE_VALIDO, confianca: "alta" }],
+      ambientes: [
+        {
+          ...AMBIENTE_VALIDO,
+          confianca: "alta",
+          justificativaConfianca:
+            "Área e nome identificados explicitamente na prancha (Pág. 1).",
+        },
+      ],
     });
   });
 

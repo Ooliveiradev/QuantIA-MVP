@@ -65,7 +65,7 @@ O QuantIA resolve esse gargalo combinando **Inteligência Artificial Multimodal*
 
 ## 🎨 Identidade Visual, UI/UX & Design System
 
-Esta seção serve como diretriz canônica para o desenvolvimento visual da interface, servindo de base para prototipação em Figma, geração de telas via IA e estilização via Tailwind CSS v4.
+Esta seção resume os princípios visuais da interface. Para o guia técnico e aprofundado com tokens, regras cromáticas e tipografia, consulte [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md), e para o manual oficial de marca e logotipo consulte [`docs/MANUAL-IDENTIDADE-VISUAL.md`](docs/MANUAL-IDENTIDADE-VISUAL.md).
 
 ### 🏛️ Conceito e Proposta Estética: _"Precision Engineering CAD meets Modern SaaS"_
 
@@ -442,6 +442,8 @@ Para aprofundar nos detalhes de negócio, arquitetura e engenharia do projeto:
 - 📊 **[Dossiê de Confiabilidade e Métricas Reais](docs/CONFIABILIDADE-E-METRICAS.md)**: Auditoria sobre o dataset e viés de hiperconfiança da IA.
 - 🔍 **[Relatório de Extraibilidade de Plantas](docs/EXTRAIBILIDADE.md)**: O que a visão computacional realmente enxerga na prancha.
 - 🔒 **[Dossiê de Segurança e Blindagem](docs/SECURITY.md)**: Defesas de CSP, Rate Limiting e integridade de bundle.
+- 🎨 **[Diretrizes de Identidade Visual e Design System](docs/DESIGN-SYSTEM.md)**: Manifesto estético, tokens cromáticos funcionais, tipografia e iconografia canônica.
+- 📐 **[Manual Completo de Identidade Visual e Logotipo](docs/MANUAL-IDENTIDADE-VISUAL.md)**: Anatomia do símbolo (Bounding Box & Eixos de precisão), assinatura nominal e lockups.
 - 📂 **[Dataset de Validação](dataset/README.md)**: Metodologia dos 10 projetos reais e gabaritos de engenharia.
 
 ---

@@ -272,3 +272,78 @@ describe("filtro de escopo (issue #131)", () => {
   });
 });
 
+describe("propagação de confiança ponta a ponta (issue #83)", () => {
+  it("propaga confiança alta quando todos os ambientes têm confiança alta", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala",
+        area_m2: 20,
+        tipo_acabamento_informado: "Porcelanato",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+      {
+        nome: "Quarto",
+        area_m2: 15,
+        tipo_acabamento_informado: "Porcelanato",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes);
+    const itemPiso = resultado.itens.find((i) => i.material.includes("Porcelanato"));
+    const itemArgamassa = resultado.itens.find((i) => i.material.includes("Argamassa"));
+
+    expect(itemPiso?.confianca).toBe("alta");
+    expect(itemArgamassa?.confianca).toBe("alta");
+  });
+
+  it("propaga confiança conservadora (baixa ou media) se algum ambiente tiver incerteza", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala",
+        area_m2: 20,
+        tipo_acabamento_informado: "Porcelanato",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+      {
+        nome: "Quarto com dúvida",
+        area_m2: 15,
+        tipo_acabamento_informado: "Porcelanato",
+        pagina_origem: 1,
+        confianca: "media",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes);
+    const itemPiso = resultado.itens.find((i) => i.material.includes("Porcelanato"));
+    expect(itemPiso?.confianca).toBe("media");
+  });
+});
+
+describe("premissas de obra configuráveis (issue #132)", () => {
+  it("aplica margemPerdaGlobal customizada sobre o revestimento e reflete na memória", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala",
+        area_m2: 100,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+    ];
+
+    // Margem customizada de 15% (0.15) em vez da perda padrão do material (8%)
+    const resultado = calcularQuantitativos(ambientes, {
+      margemPerdaGlobal: 0.15,
+    });
+
+    const itemPiso = resultado.itens.find((i) => i.material.includes("Porcelanato"));
+    expect(itemPiso?.quantidade).toBe(115); // 100 * 1.15
+    expect(itemPiso?.memoria).toContain("+ 15% de perda (premissa de obra configurada)");
+  });
+});
+
+

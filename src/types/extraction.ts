@@ -15,6 +15,8 @@ export interface Ambiente {
   pavimento?: string | null;
   /** Nível de confiança determinístico do dado (calculado matematicamente pelo sistema). */
   confianca?: NivelConfianca;
+  /** Justificativa técnica e auditável da classificação de confiança. */
+  justificativaConfianca?: string;
 }
 
 export interface ExtractionResult {

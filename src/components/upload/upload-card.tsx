@@ -64,6 +64,8 @@ function UploadCard() {
         fileName={state.fileName}
         resultado={state.resultado}
         inconsistencias={state.inconsistencias}
+        ambientes={state.extractionData?.ambientes}
+        scopeItemIds={activeScope.itemIds}
         contextoTecnico={{
           projetoId: state.extractionData?.projeto ?? state.fileName,
           promptVersion: state.promptVersion ?? "v3",

@@ -18,9 +18,36 @@ type MaterialsTableProps = {
   itens: ItemCalculo[];
 };
 
+function renderBadgeConfianca(confianca?: import("@/types/extraction").NivelConfianca) {
+  switch (confianca) {
+    case "baixa":
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+          Atenção
+        </span>
+      );
+    case "media":
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          Média
+        </span>
+      );
+    case "alta":
+    default:
+      return (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Alta
+        </span>
+      );
+  }
+}
+
 /**
  * Tabela quantitativa de materiais com linha expansível exibindo a memória
- * de cálculo (Epic #5, issues #34 e #35).
+ * de cálculo e indicador de confiança ponta a ponta (Epic #5, issues #34, #35 e #83).
  */
 function MaterialsTable({ itens }: MaterialsTableProps) {
   const [linhaExpandidaIndex, setLinhaExpandidaIndex] = useState<
@@ -34,6 +61,7 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
           <TableHead>Material</TableHead>
           <TableHead className="text-right">Quantidade Total</TableHead>
           <TableHead>Unidade</TableHead>
+          <TableHead>Confiança</TableHead>
           <TableHead className="w-10">
             <span className="sr-only">Memória de cálculo</span>
           </TableHead>
@@ -71,6 +99,9 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                   {item.unidade}
                 </TableCell>
                 <TableCell>
+                  {renderBadgeConfianca(item.confianca)}
+                </TableCell>
+                <TableCell>
                   <Icon
                     name={expandida ? "expand_less" : "expand_more"}
                     size={20}
@@ -81,7 +112,7 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
               {expandida ? (
                 <TableRow id={painelId} className="hover:bg-transparent">
                   <TableCell
-                    colSpan={4}
+                    colSpan={5}
                     className="whitespace-normal bg-muted/30 text-sm text-muted-foreground"
                   >
                     <span className="font-medium text-foreground">
