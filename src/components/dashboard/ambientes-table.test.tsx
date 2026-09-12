@@ -52,18 +52,10 @@ describe("AmbientesTable Component (RF-05, RF-06 e RF-14)", () => {
     expect(ambientesAtualizados[1].confianca).toBe("alta");
   });
 
-  it("permite alterar o acabamento e o pavimento", () => {
-    const handleChange = vi.fn();
-    render(
-      <AmbientesTable ambientes={AMBIENTES_TESTE} onChange={handleChange} />,
-    );
+  it("renderiza o pavimento como tag discreta quando informado", () => {
+    render(<AmbientesTable ambientes={AMBIENTES_TESTE} onChange={vi.fn()} />);
 
-    const inputAcabamento = screen.getByLabelText("Acabamento de Despensa");
-    fireEvent.change(inputAcabamento, { target: { value: "Cerâmica 45x45" } });
-
-    expect(handleChange).toHaveBeenCalled();
-    const ambientesAtualizados = handleChange.mock.calls[0][0] as Ambiente[];
-    expect(ambientesAtualizados[1].tipo_acabamento_informado).toBe("Cerâmica 45x45");
+    expect(screen.getAllByText("Térreo")[0]).toBeDefined();
   });
 
   it("permite adicionar um novo cômodo manualmente", () => {

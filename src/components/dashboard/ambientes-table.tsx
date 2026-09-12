@@ -168,12 +168,10 @@ export function AmbientesTable({ ambientes, onChange }: AmbientesTableProps) {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[30%]">Ambiente</TableHead>
-              <TableHead className="w-[15%]">Pavimento</TableHead>
-              <TableHead className="w-[10%]">Prancha</TableHead>
-              <TableHead className="w-[20%]">Acabamento</TableHead>
-              <TableHead className="w-[15%] text-right">Área (m²)</TableHead>
-              <TableHead className="w-[10%] text-center">Confiança</TableHead>
+              <TableHead className="w-[50%]">Ambiente</TableHead>
+              <TableHead className="w-[15%]">Prancha</TableHead>
+              <TableHead className="w-[20%] text-right">Área (m²)</TableHead>
+              <TableHead className="w-[15%] text-center">Confiança</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">Ações</span>
               </TableHead>
@@ -183,7 +181,7 @@ export function AmbientesTable({ ambientes, onChange }: AmbientesTableProps) {
             {ambientesFiltrados.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={7}
+                  colSpan={5}
                   className="py-6 text-center text-sm text-muted-foreground"
                 >
                   Nenhum ambiente encontrado com o filtro aplicado.
@@ -198,53 +196,26 @@ export function AmbientesTable({ ambientes, onChange }: AmbientesTableProps) {
                 return (
                   <TableRow key={indexReal} className="group hover:bg-muted/40 transition-colors">
                     <TableCell className="py-2">
-                      <input
-                        type="text"
-                        value={ambiente.nome}
-                        aria-label={`Nome do ambiente ${ambiente.nome}`}
-                        onChange={(e) =>
-                          handleUpdateAmbiente(indexReal, "nome", e.target.value)
-                        }
-                        className="w-full rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-foreground hover:border-input focus:border-input focus:bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
-                    </TableCell>
-
-                    <TableCell className="py-2">
-                      <input
-                        type="text"
-                        value={ambiente.pavimento ?? ""}
-                        placeholder="—"
-                        aria-label={`Pavimento de ${ambiente.nome}`}
-                        onChange={(e) =>
-                          handleUpdateAmbiente(
-                            indexReal,
-                            "pavimento",
-                            e.target.value.trim() ? e.target.value : null,
-                          )
-                        }
-                        className="w-full rounded border border-transparent bg-transparent px-2 py-1 text-xs text-muted-foreground hover:border-input focus:border-input focus:bg-background focus:text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={ambiente.nome}
+                          aria-label={`Nome do ambiente ${ambiente.nome}`}
+                          onChange={(e) =>
+                            handleUpdateAmbiente(indexReal, "nome", e.target.value)
+                          }
+                          className="flex-1 rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-foreground hover:border-input focus:border-input focus:bg-background focus:outline-none focus:ring-1 focus:ring-ring"
+                        />
+                        {ambiente.pavimento && (
+                          <span className="shrink-0 rounded bg-muted/80 px-2 py-0.5 text-[11px] font-normal text-muted-foreground">
+                            {ambiente.pavimento}
+                          </span>
+                        )}
+                      </div>
                     </TableCell>
 
                     <TableCell className="py-2 text-xs text-muted-foreground whitespace-nowrap">
                       {ambiente.pagina_origem ? `Pág. ${ambiente.pagina_origem}` : "—"}
-                    </TableCell>
-
-                    <TableCell className="py-2">
-                      <input
-                        type="text"
-                        value={ambiente.tipo_acabamento_informado ?? ""}
-                        placeholder="Não informado (Padrão)"
-                        aria-label={`Acabamento de ${ambiente.nome}`}
-                        onChange={(e) =>
-                          handleUpdateAmbiente(
-                            indexReal,
-                            "tipo_acabamento_informado",
-                            e.target.value.trim() ? e.target.value : null,
-                          )
-                        }
-                        className="w-full rounded border border-transparent bg-transparent px-2 py-1 text-xs text-foreground placeholder:text-muted-foreground/60 hover:border-input focus:border-input focus:bg-background focus:outline-none focus:ring-1 focus:ring-ring"
-                      />
                     </TableCell>
 
                     <TableCell className="py-2 text-right">
