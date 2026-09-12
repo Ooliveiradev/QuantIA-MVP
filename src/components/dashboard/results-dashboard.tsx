@@ -282,7 +282,7 @@ function ResultsDashboard({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Icon name="inventory_2" size={20} className="text-primary" />
-              Quantitativo de Materiais
+              <span>Quantitativo de materiais</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-0">
