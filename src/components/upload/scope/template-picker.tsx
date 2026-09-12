@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { Icon } from "@/components/ui/icon";
 import { TEMPLATE_PRESETS } from "@/lib/scope/presets";
 import type { ScopeItemId, ScopePreset } from "@/types/scope";
@@ -8,7 +9,7 @@ interface TemplatePickerProps {
   selectedItemIds: readonly ScopeItemId[];
   userPresets: readonly ScopePreset[];
   onSelectTemplate: (preset: ScopePreset) => void;
-  onDeleteUserPreset: (presetId: string, event: React.MouseEvent) => void;
+  onDeleteUserPreset: (presetId: string, event: MouseEvent) => void;
 }
 
 export function TemplatePicker({
