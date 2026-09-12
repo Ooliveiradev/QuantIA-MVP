@@ -1,5 +1,6 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -82,7 +83,7 @@ export function ScopeModal({
     setSelectedItemIds([...preset.itemIds]);
   }
 
-  function handleDeleteUserPreset(presetId: string, event: React.MouseEvent) {
+  function handleDeleteUserPreset(presetId: string, event: MouseEvent) {
     event.stopPropagation();
     excluirPresetUsuario(presetId);
     onRefreshPresets?.();
