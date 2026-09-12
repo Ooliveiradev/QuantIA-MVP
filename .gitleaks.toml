@@ -20,6 +20,7 @@ description = "Arquivos e padrões sem segredo real, que só descrevem ou refere
 stopwords = [
   # Dummy key de teste usada em suítes de validação/sanitização
   "AIzaSyD-TEST_KEY_FOR_TESTING_PURPOSES12",
+  "quantia_historico_projetos_v1",
 ]
 paths = [
   # Documenta as variáveis, sempre com valor vazio.
