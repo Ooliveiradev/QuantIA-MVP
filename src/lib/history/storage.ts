@@ -43,8 +43,10 @@ export function getHistoricoSnapshot(): HistoricoItem[] {
   return memorySnapshot;
 }
 
+const EMPTY_HISTORICO: HistoricoItem[] = [];
+
 export function getServerHistoricoSnapshot(): HistoricoItem[] {
-  return [];
+  return EMPTY_HISTORICO;
 }
 
 function lerHistoricoDoStorage(): HistoricoItem[] {

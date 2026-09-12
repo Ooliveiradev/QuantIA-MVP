@@ -49,7 +49,7 @@ export function ExportMenu({ dados }: ExportMenuProps) {
 
   return (
     <div className="relative inline-block text-left">
-      <div className="flex items-center gap-2">
+      <div className="relative z-50 flex items-center gap-2">
         <Button
           variant="outline"
           size="sm"

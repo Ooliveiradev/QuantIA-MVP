@@ -150,7 +150,9 @@ function ResultsDashboard({
             </p>
           </div>
           <div className="text-right text-xs text-muted-foreground">
-            <p className="font-semibold text-foreground">Arquivo: {fileName}</p>
+            <p className="font-semibold text-foreground">
+              Prancha: {fileName.replace(/\.pdf$/i, "")}
+            </p>
             <p>Emissão: {formatarDataSegura(contextoTecnico?.timestamp)}</p>
           </div>
         </div>
@@ -282,7 +284,7 @@ function ResultsDashboard({
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Icon name="inventory_2" size={20} className="text-primary" />
-              Quantitativo de Materiais
+              <span>Quantitativo de materiais</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="px-0">
