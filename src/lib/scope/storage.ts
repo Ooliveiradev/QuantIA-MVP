@@ -53,7 +53,11 @@ export function salvarPresetUsuario(
   }
 
   const existing = carregarPresetsUsuario();
-  const id = `user-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const suffix =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  const id = `user-${suffix}`;
   const newPreset: ScopePreset = {
     id,
     name: trimmedName,
