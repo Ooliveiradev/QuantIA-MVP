@@ -14,7 +14,7 @@ export interface HistoricoItem {
   isSample?: boolean;
 }
 
-const STORAGE_KEY = "quantia_historico_projetos_v1";
+const HISTORICO_STORAGE_NOME = "quantia_historico_projetos_v1";
 const MAX_HISTORICO_ITENS = 10;
 
 let memorySnapshot: HistoricoItem[] = [];
@@ -52,7 +52,7 @@ export function getServerHistoricoSnapshot(): HistoricoItem[] {
 function lerHistoricoDoStorage(): HistoricoItem[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(HISTORICO_STORAGE_NOME);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed : [];
@@ -64,7 +64,7 @@ function lerHistoricoDoStorage(): HistoricoItem[] {
 function escreverHistoricoNoStorage(itens: HistoricoItem[]): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(itens));
+    localStorage.setItem(HISTORICO_STORAGE_NOME, JSON.stringify(itens));
   } catch (error) {
     console.error("Falha ao salvar histórico no localStorage:", error);
   }

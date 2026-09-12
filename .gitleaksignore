@@ -3,3 +3,7 @@
 b677928210d233195609d6d927b4579d20830273:src/lib/reporte/validation.test.ts:gcp-api-key:121
 
 b677928210d233195609d6d927b4579d20830273:src/lib/reporte/validation.test.ts:gcp-api-key:130
+
+# Falso positivo de chave LocalStorage do histórico de projetos
+143a17a24d54d75e51d4d1b52996e6293ee9d132:src/lib/history/storage.ts:generic-api-key:17
+
