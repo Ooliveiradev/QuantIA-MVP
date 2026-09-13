@@ -1,4 +1,4 @@
-import { auditarAmbientes } from "@/lib/auditor/auditor";
+import { auditarCadeia } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import type { Ambiente } from "@/types/extraction";
 import type {
@@ -23,6 +23,8 @@ export const AMBIENTES_EXTRAIDOS: Ambiente[] = [
   { nome: "Banheiro", area_m2: null, tipo_acabamento_informado: null },
 ];
 
+const resultadoCalculado = calcularQuantitativos(AMBIENTES_EXTRAIDOS);
+
 /**
  * O quantitativo e as inconsistências saem do motor real, não de números
  * copiados à mão: assim o fixture não dessincroniza quando um índice da
@@ -33,8 +35,11 @@ export const SUCCESS_RESPONSE: ExtractApiSuccessResponse = {
   fileName: "planta-baixa.pdf",
   fileSize: FAKE_PDF_BYTES.byteLength,
   data: { ambientes: AMBIENTES_EXTRAIDOS },
-  resultado: calcularQuantitativos(AMBIENTES_EXTRAIDOS),
-  inconsistencias: auditarAmbientes(AMBIENTES_EXTRAIDOS),
+  resultado: resultadoCalculado,
+  inconsistencias: auditarCadeia({
+    ambientes: AMBIENTES_EXTRAIDOS,
+    resultado: resultadoCalculado,
+  }),
 };
 
 export const BLANK_PDF_ERROR_RESPONSE: ExtractApiErrorResponse = {
