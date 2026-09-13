@@ -1,4 +1,4 @@
-import type { Ambiente } from "@/types/extraction";
+import type { Ambiente, Esquadria } from "@/types/extraction";
 
 export interface ProjetoAmostra {
   id: string;
@@ -7,6 +7,8 @@ export interface ProjetoAmostra {
   tipo: "casa" | "apartamento";
   areaAproximadaM2: number;
   fileName: string;
+  peDireitoM?: number;
+  esquadrias?: Esquadria[];
   ambientes: Ambiente[];
 }
 
@@ -18,6 +20,15 @@ export const PROJETOS_AMOSTRA: ProjetoAmostra[] = [
     tipo: "casa",
     areaAproximadaM2: 120,
     fileName: "Planta Baixa - Residência Unifamiliar (Gabarito).pdf",
+    peDireitoM: 2.8,
+    esquadrias: [
+      { codigo: "P1", tipo: "porta", largura_m: 0.9, altura_m: 2.1, quantidade: 2 },
+      { codigo: "P2", tipo: "porta", largura_m: 0.8, altura_m: 2.1, quantidade: 5 },
+      { codigo: "P3", tipo: "porta", largura_m: 0.7, altura_m: 2.1, quantidade: 3 },
+      { codigo: "J1", tipo: "janela", largura_m: 2.0, altura_m: 1.2, peitoril_m: 1.0, quantidade: 2 },
+      { codigo: "J2", tipo: "janela", largura_m: 1.5, altura_m: 1.2, peitoril_m: 1.0, quantidade: 3 },
+      { codigo: "J3", tipo: "janela", largura_m: 0.6, altura_m: 0.6, peitoril_m: 1.6, quantidade: 3 },
+    ],
     ambientes: [
       {
         nome: "Sala de Estar e Jantar",
@@ -127,6 +138,14 @@ export const PROJETOS_AMOSTRA: ProjetoAmostra[] = [
     tipo: "apartamento",
     areaAproximadaM2: 68,
     fileName: "Planta Executiva - Apto Tipo 2Q (Amostra).pdf",
+    peDireitoM: 2.6,
+    esquadrias: [
+      { codigo: "P1", tipo: "porta", largura_m: 0.8, altura_m: 2.1, quantidade: 4 },
+      { codigo: "P2", tipo: "porta", largura_m: 0.7, altura_m: 2.1, quantidade: 2 },
+      { codigo: "J1", tipo: "janela", largura_m: 1.8, altura_m: 1.2, peitoril_m: 1.0, quantidade: 1 },
+      { codigo: "J2", tipo: "janela", largura_m: 1.2, altura_m: 1.2, peitoril_m: 1.0, quantidade: 2 },
+      { codigo: "J3", tipo: "janela", largura_m: 0.6, altura_m: 0.6, peitoril_m: 1.6, quantidade: 2 },
+    ],
     ambientes: [
       {
         nome: "Living e Jantar Integrados",

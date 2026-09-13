@@ -88,6 +88,8 @@ function UploadCard() {
         resultado={state.resultado}
         inconsistencias={state.inconsistencias}
         ambientes={state.extractionData?.ambientes}
+        esquadrias={state.extractionData?.esquadrias}
+        peDireitoExtraido={state.extractionData?.pe_direito_m}
         scopeItemIds={activeScope.itemIds}
         contextoTecnico={{
           projetoId: state.extractionData?.projeto ?? state.fileName,

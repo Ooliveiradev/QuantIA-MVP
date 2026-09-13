@@ -35,7 +35,7 @@ describe("biblioteca de materiais (issue #73)", () => {
     });
   });
 
-  it("cadastra os materiais de piso e acabamento da Fase 1", () => {
+  it("cadastra os materiais de piso, rodapés e paredes da Fase 1 e 2", () => {
     expect(Object.values(MATERIAIS).map((m) => m.material)).toEqual([
       "Porcelanato 90x90",
       "Porcelanato 60x60",
@@ -44,6 +44,8 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Argamassa Colante ACIII",
       "Rejunte",
       "Rodapé Linear",
+      "Emboço e Reboco Interno",
+      "Pintura Acrílica Interna (2 demãos)",
     ]);
   });
 
@@ -52,7 +54,6 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Bloco Cerâmico",
       "Cimento CP-II",
       "Areia Média",
-      "Tinta Acrílica",
     ]);
 
     Object.values(MATERIAIS_FASE_2).forEach((material) => {
@@ -67,11 +68,13 @@ describe("biblioteca de materiais (issue #73)", () => {
     expect(new Set(nomes).size).toBe(nomes.length);
   });
 
-  it("aplica perda apenas a revestimentos e rodapés lineares", () => {
+  it("aplica perda apenas a revestimentos, rodapés, emboço e pintura", () => {
     TODOS.forEach((material) => {
       if (
         material.categoria === "revestimento" ||
-        material.categoria === "rodape"
+        material.categoria === "rodape" ||
+        material.categoria === "parede" ||
+        material.categoria === "tinta"
       )
         return;
       // Argamassa e rejunte são calculados sobre a área que já saiu com perda;

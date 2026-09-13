@@ -16,6 +16,7 @@ export type CategoriaMaterial =
   | "argamassa"
   | "rejunte"
   | "rodape"
+  | "parede"
   | "alvenaria"
   | "aglomerante"
   | "agregado"

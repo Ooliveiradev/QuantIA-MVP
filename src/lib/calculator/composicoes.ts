@@ -38,11 +38,23 @@ const FONTE_SINAPI_REJUNTE =
 const FONTE_SINAPI_RODAPE =
   "SINAPI / Caixa (Composição analítica 88495: Assentamento de rodapé linear cerâmico/porcelanato) e TCPO PINI";
 
+const FONTE_SINAPI_EMBOCO =
+  "SINAPI / Caixa (Composição analítica 87529: Emboço/massa única para paredes internas) e TCPO PINI";
+
+const FONTE_SINAPI_PINTURA =
+  "SINAPI / Caixa (Composição analítica 88489: Aplicação de pintura acrílica em paredes internas, 2 demãos) e TCPO PINI";
+
 /** Data de validação e consolidação dos índices contra o dataset oficial. */
 const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
 
 /** Perda padrão de 5% aplicada ao rodapé linear (cortes e emendas) segundo SINAPI. */
 export const PERDA_PADRAO_RODAPE = 0.05;
+
+/** Perda padrão de 8% para emboço e reboco interno segundo SINAPI/TCPO. */
+export const PERDA_PADRAO_EMBOCO = 0.08;
+
+/** Perda padrão de 5% para pintura acrílica em paredes internas segundo SINAPI/TCPO. */
+export const PERDA_PADRAO_PINTURA = 0.05;
 
 /**
  * Perda aplicada a revestimento sem índice próprio na biblioteca.
@@ -116,6 +128,24 @@ export const MATERIAIS = {
     fonte: FONTE_SINAPI_RODAPE,
     dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
+  EMBOCO_REBOCO_INTERNO: {
+    material: "Emboço e Reboco Interno",
+    categoria: "parede",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: PERDA_PADRAO_EMBOCO,
+    fonte: FONTE_SINAPI_EMBOCO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  PINTURA_ACRILICA: {
+    material: "Pintura Acrílica Interna (2 demãos)",
+    categoria: "tinta",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: PERDA_PADRAO_PINTURA,
+    fonte: FONTE_SINAPI_PINTURA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
 } as const satisfies Record<string, Material>;
 
 /**
@@ -165,15 +195,6 @@ export const MATERIAIS_FASE_2 = {
     material: "Areia Média",
     categoria: "agregado",
     unidade: "m³",
-    consumoPorUnidade: 0,
-    perdaPadrao: 0,
-    fonte: "Índice a definir — material modelado para a Fase 2",
-    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
-  },
-  TINTA_ACRILICA: {
-    material: "Tinta Acrílica",
-    categoria: "tinta",
-    unidade: "L",
     consumoPorUnidade: 0,
     perdaPadrao: 0,
     fonte: "Índice a definir — material modelado para a Fase 2",

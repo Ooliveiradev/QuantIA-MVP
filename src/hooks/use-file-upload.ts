@@ -163,12 +163,18 @@ function useFileUpload() {
     (sample: ProjetoAmostra, scopeItemIds?: readonly ScopeItemId[]) => {
       clearTimers();
       setSelectedFileName(sample.fileName);
-      const resultado = calcularQuantitativos(sample.ambientes, { scopeItemIds });
+      const resultado = calcularQuantitativos(sample.ambientes, {
+        scopeItemIds,
+        peDireitoM: sample.peDireitoM,
+        esquadrias: sample.esquadrias,
+      });
       const inconsistencias = auditarAmbientes(sample.ambientes);
 
       const extractionData: ExtractionResult = {
         projeto: sample.titulo,
         ambientes: sample.ambientes,
+        pe_direito_m: sample.peDireitoM,
+        esquadrias: sample.esquadrias,
       };
 
       salvarNoHistorico({

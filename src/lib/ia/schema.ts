@@ -1,6 +1,11 @@
 import { Type, type Schema } from "@google/genai";
 import { z } from "zod";
-import type { Ambiente, ExtractionResult, NivelConfianca } from "@/types/extraction";
+import type {
+  Ambiente,
+  Esquadria,
+  ExtractionResult,
+  NivelConfianca,
+} from "@/types/extraction";
 
 export const nivelConfiancaSchema = z.enum([
   "alta",
@@ -18,9 +23,25 @@ export const ambienteSchema = z.object({
   justificativaConfianca: z.string().optional(),
 }) satisfies z.ZodType<Ambiente>;
 
+export const esquadriaSchema = z.object({
+  codigo: z.string().min(1),
+  tipo: z
+    .string()
+    .transform((v) =>
+      v.toLowerCase().includes("janela") ? ("janela" as const) : ("porta" as const),
+    ),
+  largura_m: z.number().positive(),
+  altura_m: z.number().positive(),
+  peitoril_m: z.number().nullable().optional(),
+  quantidade: z.number().int().positive().optional(),
+  ambiente: z.string().nullable().optional(),
+}) satisfies z.ZodType<Esquadria>;
+
 export const extractionResultSchema = z.object({
   projeto: z.string().nullable().optional(),
+  pe_direito_m: z.number().positive().nullable().optional(),
   ambientes: z.array(ambienteSchema),
+  esquadrias: z.array(esquadriaSchema).optional(),
 }) satisfies z.ZodType<ExtractionResult>;
 
 /**
@@ -36,6 +57,7 @@ export const GEMINI_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
     projeto: { type: Type.STRING, nullable: true },
+    pe_direito_m: { type: Type.NUMBER, nullable: true },
     ambientes: {
       type: Type.ARRAY,
       items: {
@@ -63,7 +85,22 @@ export const GEMINI_RESPONSE_SCHEMA: Schema = {
         ],
       },
     },
+    esquadrias: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          codigo: { type: Type.STRING },
+          tipo: { type: Type.STRING },
+          largura_m: { type: Type.NUMBER },
+          altura_m: { type: Type.NUMBER },
+          peitoril_m: { type: Type.NUMBER, nullable: true },
+          quantidade: { type: Type.INTEGER, nullable: true },
+        },
+        required: ["codigo", "tipo", "largura_m", "altura_m"],
+      },
+    },
   },
   required: ["ambientes"],
-  propertyOrdering: ["projeto", "ambientes"],
+  propertyOrdering: ["projeto", "pe_direito_m", "ambientes", "esquadrias"],
 };

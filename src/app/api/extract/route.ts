@@ -108,7 +108,11 @@ export async function POST(request: Request) {
     const data = await extractAmbientes(pdfBuffer, {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
-    const resultado = calcularQuantitativos(data.ambientes, { scopeItemIds });
+    const resultado = calcularQuantitativos(data.ambientes, {
+      scopeItemIds,
+      esquadrias: data.esquadrias,
+      peDireitoM: data.pe_direito_m ?? undefined,
+    });
     const inconsistencias = auditarAmbientes(data.ambientes);
 
     return NextResponse.json<ExtractApiResponse>({
