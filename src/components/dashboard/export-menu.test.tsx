@@ -38,7 +38,9 @@ describe("ExportMenu", () => {
 
     render(<ExportMenu dados={DADOS_MOCK} />);
 
-    const trigger = screen.getByRole("button", { name: /opções de exportação/i });
+    const trigger = screen.getByRole("button", {
+      name: /opções de exportação/i,
+    });
     fireEvent.click(trigger);
 
     const btnCsv = screen.getByRole("menuitem", { name: /tabela universal/i });
@@ -56,10 +58,35 @@ describe("ExportMenu", () => {
 
     render(<ExportMenu dados={DADOS_MOCK} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /opções de exportação/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /opções de exportação/i }),
+    );
     const btnExcel = screen.getByRole("menuitem", { name: /planilha excel/i });
     fireEvent.click(btnExcel);
 
     expect(spyExcel).toHaveBeenCalledWith(DADOS_MOCK);
+  });
+
+  it("dispara exportação para JSON estruturado ao clicar na respectiva opção (Issue #139)", () => {
+    const spyDownload = vi
+      .spyOn(downloadHelper, "baixarBlobNoNavegador")
+      .mockImplementation(() => {});
+
+    render(<ExportMenu dados={DADOS_MOCK} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /opções de exportação/i }),
+    );
+    const btnJson = screen.getByRole("menuitem", {
+      name: /relatório estruturado/i,
+    });
+    expect(btnJson).toBeDefined();
+    fireEvent.click(btnJson);
+
+    expect(spyDownload).toHaveBeenCalledWith(
+      expect.stringContaining('"fileName": "Planta Teste.pdf"'),
+      expect.stringMatching(/\.json$/),
+      "application/json;charset=utf-8;",
+    );
   });
 });

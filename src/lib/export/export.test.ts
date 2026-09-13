@@ -34,7 +34,8 @@ const DADOS_EXEMPLO: DadosExportacao = {
         material: "Porcelanato 90x90",
         unidade: "m²",
         quantidade: 55,
-        memoria: "Soma das áreas (Sala 30m² + Quarto 20m²) = 50m² + 10% perda = 55m².",
+        memoria:
+          "Soma das áreas (Sala 30m² + Quarto 20m²) = 50m² + 10% perda = 55m².",
         confianca: "alta",
         memoriaEstruturada: {
           origem: {
@@ -52,7 +53,8 @@ const DADOS_EXEMPLO: DadosExportacao = {
             unidadeConsumo: "m²",
             dataVigencia: "2026-08",
           },
-          textoFormatado: "Soma das áreas (Sala 30m² + Quarto 20m²) = 50m² + 10% perda = 55m².",
+          textoFormatado:
+            "Soma das áreas (Sala 30m² + Quarto 20m²) = 50m² + 10% perda = 55m².",
         },
       },
     ],
@@ -88,13 +90,20 @@ const DADOS_EXEMPLO: DadosExportacao = {
 
 describe("sanitizador de nome de arquivo (Issue #89)", () => {
   it("remove caracteres especiais e adiciona a extensão solicitada", () => {
-    const nome = sanitizarNomeArquivo("Planta: Baixa / Pavimento *01*.pdf", "xlsx");
+    const nome = sanitizarNomeArquivo(
+      "Planta: Baixa / Pavimento *01*.pdf",
+      "xlsx",
+    );
     expect(nome).toContain("Planta_Baixa_Pavimento_01");
     expect(nome.endsWith(".xlsx")).toBe(true);
 
     const nomeCsv = sanitizarNomeArquivo("Projeto Sem Extensao", "csv");
     expect(nomeCsv).toContain("Projeto_Sem_Extensao");
     expect(nomeCsv.endsWith(".csv")).toBe(true);
+
+    const nomeJson = sanitizarNomeArquivo("Projeto Teste", "json");
+    expect(nomeJson).toContain("Projeto_Teste");
+    expect(nomeJson.endsWith(".json")).toBe(true);
   });
 
   it("garante fallback caso o nome seja vazio ou contenha apenas inválidos", () => {
@@ -128,7 +137,7 @@ describe("gerador de CSV universal (Issue #89)", () => {
 
   it("formata itens com diferentes níveis de confiança e campos opcionais ausentes", () => {
     const dadosVariados: DadosExportacao = {
-      fileName: "Planta; com \"aspas\" e\nquebras.pdf",
+      fileName: 'Planta; com "aspas" e\nquebras.pdf',
       premissas: { margemPerdaPercentual: 5, peDireitoM: 2.6 },
       resultado: {
         areaTotalM2: 100,
@@ -188,17 +197,22 @@ describe("montador de estrutura Excel (Issue #89)", () => {
     ]);
     expect(sheets.length).toBe(5);
 
-    // Verifica presença de metadados na aba Resumo
+    // Verifica presença de metadados e fórmulas na aba Resumo
     const resumo = sheets[0];
     const textoResumo = JSON.stringify(resumo);
     expect(textoResumo).toContain("Planta Baixa_Pavimento 01 (Final).pdf");
     expect(textoResumo).toContain("Gemini 2.5 Flash");
+    expect(textoResumo).toContain("Formula");
+    expect(textoResumo).toContain("=SUM('Ambientes Auditados'!D2:D3)");
+    expect(textoResumo).toContain("=B13*(1+B9)");
 
-    // Verifica dados na aba Materiais
+    // Verifica dados e linha de resumo na aba Materiais
     const materiais = sheets[1];
     const textoMateriais = JSON.stringify(materiais);
     expect(textoMateriais).toContain("Porcelanato 90x90");
     expect(textoMateriais).toContain("SINAPI 87879");
+    expect(textoMateriais).toContain("Total de Itens Orçados");
+    expect(textoMateriais).toContain("=COUNTA(A2:A2)");
 
     // Verifica dados na aba Ambientes
     const ambientes = sheets[3];

@@ -3,7 +3,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
-import { exportarParaExcel, sanitizarNomeArquivo } from "@/lib/export/excel-exporter";
+import {
+  exportarParaExcel,
+  sanitizarNomeArquivo,
+} from "@/lib/export/excel-exporter";
 import { gerarRelatorioCsv } from "@/lib/export/csv-exporter";
 import { baixarBlobNoNavegador } from "@/lib/export/download";
 import type { DadosExportacao } from "@/lib/export/types";
@@ -32,9 +35,29 @@ export function ExportMenu({ dados }: ExportMenuProps) {
     try {
       const conteudoCsv = gerarRelatorioCsv(dados);
       const nomeArquivo = sanitizarNomeArquivo(dados.fileName, "csv");
-      baixarBlobNoNavegador(conteudoCsv, nomeArquivo, "text/csv;charset=utf-8;");
+      baixarBlobNoNavegador(
+        conteudoCsv,
+        nomeArquivo,
+        "text/csv;charset=utf-8;",
+      );
     } catch (error) {
       console.error("Falha ao exportar para CSV:", error);
+    } finally {
+      setIsOpen(false);
+    }
+  }
+
+  function handleExportarJson() {
+    try {
+      const conteudoJson = JSON.stringify(dados, null, 2);
+      const nomeArquivo = sanitizarNomeArquivo(dados.fileName, "json");
+      baixarBlobNoNavegador(
+        conteudoJson,
+        nomeArquivo,
+        "application/json;charset=utf-8;",
+      );
+    } catch (error) {
+      console.error("Falha ao exportar para JSON:", error);
     } finally {
       setIsOpen(false);
     }
@@ -123,6 +146,25 @@ export function ExportMenu({ dados }: ExportMenuProps) {
                 <span className="font-medium">Tabela Universal (.csv)</span>
                 <span className="text-[10px] text-muted-foreground">
                   Compatível com Excel, Sheets e ERPs
+                </span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportarJson}
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors"
+              role="menuitem"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded bg-purple-500/10 text-purple-600 dark:text-purple-400">
+                <Icon name="data_object" size={16} />
+              </span>
+              <div className="flex flex-col text-left">
+                <span className="font-medium">
+                  Relatório Estruturado (.json)
+                </span>
+                <span className="text-[10px] text-muted-foreground">
+                  Interoperabilidade direta com ERPs e orçamentos
                 </span>
               </div>
             </button>

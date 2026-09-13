@@ -12,6 +12,24 @@ const ITENS_EXEMPLO: ItemCalculo[] = [
     unidade: "m²",
     memoria:
       "Soma das áreas (Sala 24,00 m² + Quarto 12,00 m²) = 36,00 m². + 8,00% de perda (SINAPI / Caixa) = 38,88 m².",
+    memoriaEstruturada: {
+      origem: {
+        ambientes: ["Sala", "Quarto"],
+        paginas: [1],
+        classeDado: "lido",
+      },
+      grandezaBase: 36,
+      unidadeBase: "m²",
+      perdaAplicadaPercentual: 8,
+      grandezaComPerda: 38.88,
+      composicao: {
+        fonte: "SINAPI / Caixa",
+        codigo: "87879",
+        dataVigencia: "2026-08",
+      },
+      textoFormatado:
+        "Soma das áreas (Sala 24,00 m² + Quarto 12,00 m²) = 36,00 m². + 8,00% de perda (SINAPI / Caixa) = 38,88 m².",
+    },
   },
   {
     material: "Argamassa Colante ACIII",
@@ -35,12 +53,16 @@ describe("MaterialsTable Component", () => {
   it("renderiza os cabeçalhos padrão da tabela quantitativa", () => {
     render(<MaterialsTable itens={ITENS_EXEMPLO} />);
 
-    expect(screen.getByRole("columnheader", { name: "Material" })).toBeDefined();
+    expect(
+      screen.getByRole("columnheader", { name: "Material" }),
+    ).toBeDefined();
     expect(
       screen.getByRole("columnheader", { name: "Quantidade Total" }),
     ).toBeDefined();
     expect(screen.getByRole("columnheader", { name: "Unidade" })).toBeDefined();
-    expect(screen.getByRole("columnheader", { name: "Confiança" })).toBeDefined();
+    expect(
+      screen.getByRole("columnheader", { name: "Confiança" }),
+    ).toBeDefined();
   });
 
   it("renderiza todos os materiais e suas respectivas quantidades formatadas", () => {
@@ -75,7 +97,9 @@ describe("MaterialsTable Component", () => {
     fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("false");
     expect(
-      screen.queryByText(/Soma das áreas \(Sala 24,00 m² \+ Quarto 12,00 m²\)/i),
+      screen.queryByText(
+        /Soma das áreas \(Sala 24,00 m² \+ Quarto 12,00 m²\)/i,
+      ),
     ).toBeNull();
   });
 
@@ -88,7 +112,9 @@ describe("MaterialsTable Component", () => {
     // Pressionar Enter
     fireEvent.keyDown(row, { key: "Enter" });
     expect(row.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText(/38,88 m² com perda × consumo de 5,00 kg\/m²/i)).toBeDefined();
+    expect(
+      screen.getByText(/38,88 m² com perda × consumo de 5,00 kg\/m²/i),
+    ).toBeDefined();
 
     // Pressionar Espaço para recolher
     fireEvent.keyDown(row, { key: " " });
@@ -99,5 +125,24 @@ describe("MaterialsTable Component", () => {
     const { container } = render(<MaterialsTable itens={[]} />);
     expect(container.querySelector("table")).toBeDefined();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+
+  it("renderiza os 4 cards da memória de cálculo estruturada quando disponível (Issue #139)", () => {
+    render(<MaterialsTable itens={ITENS_EXEMPLO} />);
+
+    const rows = screen.getAllByRole("button");
+    fireEvent.click(rows[0]); // Porcelanato com memoriaEstruturada
+
+    expect(screen.getByText("Origem dos Dados")).toBeDefined();
+    expect(screen.getByText("Lido da Prancha")).toBeDefined();
+    expect(screen.getByText("Grandeza Base & Perda")).toBeDefined();
+    expect(screen.getByText("Composição Normativa")).toBeDefined();
+    expect(
+      screen.getByText("Fórmula e Cadeia de Cálculo Auditável:"),
+    ).toBeDefined();
+    expect(screen.getByText("SINAPI / Caixa")).toBeDefined();
+    expect(screen.getByText("36,00 m²")).toBeDefined();
+    expect(screen.getByText("38,88 m²")).toBeDefined();
+    expect(screen.getByText("+8,0%")).toBeDefined();
   });
 });
