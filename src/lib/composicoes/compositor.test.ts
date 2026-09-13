@@ -142,4 +142,184 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     expect(agua).toBeDefined();
     expect(agua?.quantidade).toBeCloseTo(25 * 1.05, 2);
   });
+
+  it("calcula revestimento cerâmico de parede quando o escopo incluir revestimento_parede", () => {
+    const ambientes = [
+      criarAmbiente("Banheiro", 4),
+      criarAmbiente("Sala", 20),
+    ];
+    const grandezas = quantificarGrandezas(ambientes, { peDireitoM: 2.5 });
+
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds: ["revestimento_parede"],
+        peDireitoM: 2.5,
+      },
+      ambientes,
+    );
+
+    expect(resultado.itens).toHaveLength(3);
+    const azulejo = resultado.itens.find((i) =>
+      i.material.includes("Revestimento Cerâmico de Parede"),
+    );
+    expect(azulejo).toBeDefined();
+    expect(azulejo?.unidade).toBe("m²");
+    // P = 8m * 2.5m = 20m² (líquido)
+    expect(azulejo?.quantidadeProjeto).toBe(20);
+    expect(azulejo?.quantidadeCompra).toBe(21);
+
+    const argamassa = resultado.itens.find((i) =>
+      i.material.includes("Argamassa Colante AC-II"),
+    );
+    expect(argamassa).toBeDefined();
+    expect(argamassa?.quantidadeProjeto).toBe(120);
+
+    const rejunte = resultado.itens.find((i) =>
+      i.material.includes("Rejunte Cimentício para Parede"),
+    );
+    expect(rejunte).toBeDefined();
+    expect(rejunte?.quantidadeProjeto).toBe(8);
+  });
+
+  it("evita dupla contagem e sobrepreço: pintura acrílica incide apenas no Quarto e azulejo no Banheiro", () => {
+    const ambientes = [
+      criarAmbiente("Quarto", 16), // P = 16m * 2.5m = 40.00m² paredes
+      criarAmbiente("Banheiro", 4), // P = 8m * 2.5m = 20.00m² paredes
+    ];
+    const grandezas = quantificarGrandezas(ambientes, { peDireitoM: 2.5 });
+
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds: ["revestimento_parede", "pintura"],
+        peDireitoM: 2.5,
+      },
+      ambientes,
+    );
+
+    // 1. Azulejo incide no Banheiro
+    const azulejo = resultado.itens.find((i) =>
+      i.material.includes("Revestimento Cerâmico de Parede"),
+    );
+    expect(azulejo).toBeDefined();
+    expect(azulejo?.quantidadeProjeto).toBe(20);
+    expect(azulejo?.quantidadeCompra).toBe(21);
+    expect(azulejo?.memoria).toContain("Banheiro");
+    expect(azulejo?.memoria).not.toContain("Quarto");
+
+    // 2. Pintura acrílica incide EXCLUSIVAMENTE no Quarto (evita sobrepreço de pintura sobre azulejo)
+    const pintura = resultado.itens.find((i) =>
+      i.material.includes("Pintura Acrílica Interna"),
+    );
+    expect(pintura).toBeDefined();
+    // Paredes do Quarto: 40.00m² líquido, com 5% de perda = 42.00m²
+    expect(pintura?.quantidadeProjeto).toBe(40);
+    expect(pintura?.quantidadeCompra).toBe(42);
+    expect(pintura?.memoria).toContain("40,00m² de área líquida de pintura");
+    // Garante que o Banheiro não inflou a área líquida de pintura (que seria 60m² se houvesse dupla contagem)
+    expect(pintura?.quantidadeProjeto).not.toBe(60);
+  });
+
+  it("quantifica impermeabilização polimérica quando o escopo incluir impermeabilizacao", () => {
+    const ambientes = [
+      criarAmbiente("Banheiro Social", 4),
+      criarAmbiente("Sala", 20),
+    ];
+    const grandezas = quantificarGrandezas(ambientes);
+
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds: ["impermeabilizacao"],
+      },
+      ambientes,
+    );
+
+    expect(resultado.itens).toHaveLength(1);
+    const imper = resultado.itens[0];
+    expect(imper.material).toBe(
+      "Impermeabilização com Argamassa Polimérica (Piso, Rodapés e Box)",
+    );
+    expect(imper.quantidadeProjeto).toBe(8.88);
+    expect(imper.quantidadeCompra).toBe(9.32);
+    expect(imper.memoria).toContain("Banheiro Social");
+    expect(imper.memoria).not.toContain("Sala");
+  });
+
+  it("quantifica fachada (chapisco, emboço hidrófugo, pintura externa) e aplica anti-sobrepreço no emboço interno", () => {
+    const ambientes = [
+      criarAmbiente("Varanda Gourmet", 16),
+      criarAmbiente("Sala de Estar", 25),
+    ];
+    const grandezas = quantificarGrandezas(ambientes);
+
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds: ["fachada", "emboco_reboco"],
+      },
+      ambientes,
+    );
+
+    // 1. Deve gerar os 3 itens de fachada para a Varanda Gourmet
+    const chapisco = resultado.itens.find((i) =>
+      i.material.includes("Chapisco Convencional"),
+    );
+    const embocoHidrofugo = resultado.itens.find((i) =>
+      i.material.includes("Emboço para Fachada Externa"),
+    );
+    const pinturaExt = resultado.itens.find((i) =>
+      i.material.includes("Pintura Acrílica Externa"),
+    );
+
+    expect(chapisco).toBeDefined();
+    expect(embocoHidrofugo).toBeDefined();
+    expect(pinturaExt).toBeDefined();
+    expect(chapisco?.memoria).toContain("Varanda Gourmet");
+    expect(chapisco?.memoria).not.toContain("Sala de Estar");
+
+    // 2. Emboço e Reboco Interno deve incidir EXCLUSIVAMENTE na Sala de Estar (evita sobrepreço de reboco duplo)
+    const embocoInterno = resultado.itens.find((i) =>
+      i.material === MATERIAIS.EMBOCO_REBOCO_INTERNO.material,
+    );
+    expect(embocoInterno).toBeDefined();
+    expect(embocoInterno?.quantidadeProjeto).toBe(54); // Apenas Sala de Estar (54m² bruto), Varanda (48m²) não foi duplicada
+    expect(embocoInterno?.memoriaEstruturada?.origem.ambientes).toEqual([
+      "Sala de Estar",
+    ]);
+  });
+
+  it("quantifica pacote completo de alvenaria (serviço, blocos e argamassa volumétrica) quando o escopo incluir alvenaria", () => {
+    const ambientes = [criarAmbiente("Sala", 25)];
+    const grandezas = quantificarGrandezas(ambientes);
+
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds: ["alvenaria"],
+      },
+      ambientes,
+    );
+
+    expect(resultado.itens).toHaveLength(3);
+
+    const alvenaria = resultado.itens.find((i) =>
+      i.material.includes("Alvenaria de Vedação"),
+    );
+    const blocos = resultado.itens.find((i) =>
+      i.material.includes("Bloco Cerâmico Furado"),
+    );
+    const argamassa = resultado.itens.find((i) =>
+      i.material.includes("Argamassa de Assentamento"),
+    );
+
+    expect(alvenaria).toBeDefined();
+    expect(blocos).toBeDefined();
+    expect(argamassa).toBeDefined();
+
+    expect(alvenaria?.unidade).toBe("m²");
+    expect(blocos?.unidade).toBe("un");
+    expect(argamassa?.unidade).toBe("m³");
+  });
 });

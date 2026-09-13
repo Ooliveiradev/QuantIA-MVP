@@ -154,6 +154,14 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
                 {formatarNumeroPtBr(grandezaBase)} {unidadeBase}
               </span>
             </div>
+            {item.quantidadeProjeto !== undefined ? (
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Qtd. Projeto (Líq.):</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  {formatarNumeroPtBr(item.quantidadeProjeto)} {item.unidade}
+                </span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Margem de Perda:</span>
               <span className="font-medium text-foreground tabular-nums">
@@ -241,7 +249,12 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
       <TableHeader>
         <TableRow>
           <TableHead>Material</TableHead>
-          <TableHead className="text-right">Quantidade Total</TableHead>
+          <TableHead className="text-right" title="Quantidade líquida de projeto sem perdas (padrão SINAPI)">
+            Qtd. Projeto
+          </TableHead>
+          <TableHead className="text-right" title="Quantidade com perda para compras / canteiro">
+            Quantidade Total
+          </TableHead>
           <TableHead>Unidade</TableHead>
           <TableHead>Confiança</TableHead>
           <TableHead className="w-10">
@@ -282,7 +295,14 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                     ) : null}
                   </div>
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-right tabular-nums text-muted-foreground font-mono text-xs sm:text-sm">
+                  {item.quantidadeProjeto !== undefined
+                    ? formatarNumeroPtBr(item.quantidadeProjeto)
+                    : item.memoriaEstruturada?.grandezaBase !== undefined
+                      ? formatarNumeroPtBr(item.memoriaEstruturada.grandezaBase)
+                      : "—"}
+                </TableCell>
+                <TableCell className="text-right tabular-nums font-semibold">
                   {formatarNumeroPtBr(item.quantidade)}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
@@ -300,7 +320,7 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
               {expandida ? (
                 <TableRow id={painelId} className="hover:bg-transparent">
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="whitespace-normal bg-muted/20 p-2 sm:p-3"
                   >
                     <PainelMemoriaCalculo item={item} />

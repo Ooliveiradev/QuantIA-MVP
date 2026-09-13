@@ -148,8 +148,16 @@ export function montarEstruturaPlanilhas(
         align: "right",
       },
     ],
-    // Linha 11
-    [],
+    // Linha 11: Regime Orçamentário
+    [
+      { value: "Regime Orçamentário", fontWeight: "bold" },
+      {
+        value:
+          dados.premissas.modoCalculo === "sinapi_oficial"
+            ? "SINAPI Oficial (Líquido sem perdas)"
+            : "Compra / Canteiro de Obras",
+      },
+    ],
     // Linha 12
     [
       {
@@ -169,7 +177,7 @@ export function montarEstruturaPlanilhas(
       { value: "Área Total Bruta (m²)", fontWeight: "bold" },
       totalAmbientes > 0
         ? {
-            type: "Formula",
+            type: "Formula" as const,
             value: `=SUM('Ambientes Auditados'!D2:D${totalAmbientes + 1})`,
             format: "0.00",
             align: "right",
@@ -185,7 +193,7 @@ export function montarEstruturaPlanilhas(
     [
       { value: "Área Total com Perda (m²)", fontWeight: "bold" },
       {
-        type: "Formula",
+        type: "Formula" as const,
         value: "=B13*(1+B9)",
         format: "0.00",
         align: "right",
@@ -251,8 +259,9 @@ export function montarEstruturaPlanilhas(
       { titulo: "Material", align: "left" },
       { titulo: "Categoria", align: "center" },
       { titulo: "Unidade", align: "center" },
-      { titulo: "Quantidade", align: "right" },
+      { titulo: "Qtd. Projeto (Líq.)", align: "right" },
       { titulo: "Perda (%)", align: "right" },
+      { titulo: "Qtd. Compra (Comercial)", align: "right" },
       { titulo: "Confiança", align: "center" },
       { titulo: "Fonte Normativa", align: "left" },
       { titulo: "Vigência", align: "center" },
@@ -271,20 +280,25 @@ export function montarEstruturaPlanilhas(
           : "Baixa"
       : "Alta";
 
+    const qtdProjeto =
+      item.quantidadeProjeto ??
+      (mem ? mem.grandezaBase : item.quantidade);
+
     const celulas = [
       { value: item.material, align: "left" as const },
       {
         value:
           item.material.toLowerCase().includes("piso") ||
           item.material.toLowerCase().includes("porcelanato") ||
-          item.material.toLowerCase().includes("cerâmica")
+          item.material.toLowerCase().includes("cerâmica") ||
+          item.material.toLowerCase().includes("azulejo")
             ? "Revestimento"
             : "Insumo",
         align: "center" as const,
       },
       { value: item.unidade, align: "center" as const },
       {
-        value: item.quantidade,
+        value: qtdProjeto,
         type: Number,
         format: "0.00",
         align: "right" as const,
@@ -293,6 +307,12 @@ export function montarEstruturaPlanilhas(
         value: perdaVal,
         type: Number,
         format: "0.0%",
+        align: "right" as const,
+      },
+      {
+        type: "Formula" as const,
+        value: `=D${idx + 2}*(1+E${idx + 2})`,
+        format: "0.00",
         align: "right" as const,
       },
       { value: confianca, align: "center" as const },
@@ -312,13 +332,14 @@ export function montarEstruturaPlanilhas(
       { value: "Total de Itens Orçados", align: "left" },
       { value: "" },
       { value: "" },
+      { value: "" },
+      { value: "" },
       {
-        type: "Formula",
+        type: "Formula" as const,
         value: `=COUNTA(A2:A${totalItens + 1})`,
         format: "0",
         align: "right",
       },
-      { value: "" },
       { value: "" },
       { value: "" },
       { value: "" },
@@ -336,7 +357,8 @@ export function montarEstruturaPlanilhas(
   const memoriaHeader = criarCabecalhoTabela(
     [
       { titulo: "Material", align: "left" },
-      { titulo: "Quantidade", align: "right" },
+      { titulo: "Qtd. Projeto (Líq.)", align: "right" },
+      { titulo: "Qtd. Compra (Comercial)", align: "right" },
       { titulo: "Unidade", align: "center" },
       { titulo: "Ambientes de Origem", align: "left" },
       { titulo: "Pranchas/Páginas", align: "center" },
@@ -349,9 +371,18 @@ export function montarEstruturaPlanilhas(
     const mem = item.memoriaEstruturada;
     const ambientes = mem?.origem.ambientes.join(", ") || "Todos";
     const paginas = mem?.origem.paginas.join(", ") || "-";
+    const qtdProjeto =
+      item.quantidadeProjeto ??
+      (mem ? mem.grandezaBase : item.quantidade);
 
     const celulas = [
       { value: item.material, align: "left" as const },
+      {
+        value: qtdProjeto,
+        type: Number,
+        format: "0.00",
+        align: "right" as const,
+      },
       {
         value: item.quantidade,
         type: Number,
@@ -361,7 +392,11 @@ export function montarEstruturaPlanilhas(
       { value: item.unidade, align: "center" as const },
       { value: ambientes, align: "left" as const },
       { value: paginas, align: "center" as const },
-      { value: item.memoria, align: "left" as const, wrap: true },
+      {
+        value: mem?.textoFormatado || item.memoria,
+        align: "left" as const,
+        wrap: true,
+      },
     ];
 
     return criarLinhaDado(celulas, idx, tema);

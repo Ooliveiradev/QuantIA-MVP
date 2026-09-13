@@ -17,11 +17,16 @@ export {
   estimarPerimetroBruto,
   estimarVaoPorta,
   calcularPerimetroLiquidoAmbiente,
+  calcularComprimentoSoleiras,
+  calcularComprimentoPeitoris,
   type DetalhePerimetroAmbiente,
 } from "@/lib/quantificador/geometria";
 import {
   arredondar2Casas,
   calcularPerimetroLiquidoAmbiente,
+  calcularComprimentoSoleiras,
+  calcularComprimentoPeitoris,
+  estimarVaoPorta,
 } from "@/lib/quantificador/geometria";
 
 /**
@@ -34,6 +39,7 @@ export function calcularRodapeLinear(
   margemPerdaGlobal?: number,
   materialCustom?: Material,
   totalDeAmbientes?: number,
+  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
 ): ItemCalculo {
   const material = materialCustom ?? MATERIAIS.RODAPE_CERAMICO;
   const perdaEfetiva =
@@ -50,6 +56,9 @@ export function calcularRodapeLinear(
       material: material.material,
       unidade: material.unidade,
       quantidade: 0,
+      quantidadeProjeto: 0,
+      quantidadeCompra: 0,
+      modoCalculo,
       memoria: textoVazio,
       memoriaEstruturada: {
         origem: {
@@ -61,6 +70,9 @@ export function calcularRodapeLinear(
         unidadeBase: "m",
         perdaAplicadaPercentual: 0,
         grandezaComPerda: 0,
+        quantidadeProjeto: 0,
+        quantidadeCompra: 0,
+        modoCalculo,
         textoFormatado: textoVazio,
       },
       confianca: "media",
@@ -78,6 +90,8 @@ export function calcularRodapeLinear(
     perimetroBaseM * (1 + perdaEfetiva),
   );
   const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
+  const quantidade =
+    modoCalculo === "sinapi_oficial" ? perimetroBaseM : quantidadeComPerda;
 
   const parcelas = detalhes
     .map(
@@ -91,13 +105,17 @@ export function calcularRodapeLinear(
       ? " (premissa de obra configurada)"
       : "";
 
+  const detalheModo =
+    modoCalculo === "sinapi_oficial"
+      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(perimetroBaseM)}m. `
+      : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda${avisoCustom} = ${formatarNumeroPtBr(quantidadeComPerda)}m de ${material.material}. `;
+
   const textoFormatado =
     `Perímetro líquido derivado dos ambientes [${parcelas}] = ` +
     `${formatarNumeroPtBr(perimetroBaseM)}m linear. ` +
-    `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda${avisoCustom} = ` +
-    `${formatarNumeroPtBr(quantidadeComPerda)}m de ${material.material}. ` +
+    detalheModo +
     `Fonte do índice: ${material.fonte} (atualizado em ${material.dataAtualizacao}). ` +
-    `Nota: Valor derivado geometricamente da área com proporção ortogonal (4×√Área) e desconto normativo de portas.`;
+    `Nota: Valor derivado geometricamente da área com dedução de portas (portas não levam rodapé no piso).`;
 
   const paginas = Array.from(
     new Set(
@@ -117,8 +135,12 @@ export function calcularRodapeLinear(
     },
     grandezaBase: perimetroBaseM,
     unidadeBase: "m",
-    perdaAplicadaPercentual: percentualPerda,
-    grandezaComPerda: quantidadeComPerda,
+    perdaAplicadaPercentual:
+      modoCalculo === "sinapi_oficial" ? 0 : percentualPerda,
+    grandezaComPerda: quantidade,
+    quantidadeProjeto: perimetroBaseM,
+    quantidadeCompra: quantidadeComPerda,
+    modoCalculo,
     composicao: {
       fonte: material.fonte,
       consumoPorUnidade: material.consumoPorUnidade,
@@ -131,9 +153,167 @@ export function calcularRodapeLinear(
   return {
     material: material.material,
     unidade: material.unidade,
-    quantidade: quantidadeComPerda,
+    quantidade,
+    quantidadeProjeto: perimetroBaseM,
+    quantidadeCompra: quantidadeComPerda,
+    modoCalculo,
     memoria: textoFormatado,
     memoriaEstruturada,
     confianca: "media",
   };
 }
+
+/**
+ * Motor de cálculo de Soleiras de Granito (SINAPI 88497):
+ * Determina o comprimento total de soleiras na transição de pisos em portas.
+ */
+export function calcularSoleirasPortas(
+  esquadrias?: readonly import("@/types/extraction").Esquadria[],
+  ambientes: AmbienteParaRodape[] = [],
+  margemPerdaGlobal?: number,
+  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
+): ItemCalculo {
+  const material = MATERIAIS.SOLEIRA_GRANITO;
+  const perdaEfetiva =
+    margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
+
+  let compProjeto = 0;
+  let totalPortas = 0;
+
+  if (esquadrias && esquadrias.length > 0) {
+    const portas = esquadrias.filter((e) => e.tipo === "porta");
+    compProjeto = calcularComprimentoSoleiras(
+      portas.flatMap((p) => Array(p.quantidade || 1).fill(p.largura_m)),
+    );
+    totalPortas = portas.reduce((acc, p) => acc + (p.quantidade || 1), 0);
+  } else {
+    // Estimativa paramétrica: 1 porta por ambiente
+    const larguras = ambientes.map((a) => estimarVaoPorta(a.nome));
+    compProjeto = calcularComprimentoSoleiras(larguras);
+    totalPortas = ambientes.length;
+  }
+
+  const compCompra = arredondar2Casas(compProjeto * (1 + perdaEfetiva));
+  const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
+  const quantidade =
+    modoCalculo === "sinapi_oficial" ? compProjeto : compCompra;
+
+  const textoFormatado =
+    `Soleiras em granito polido L=15cm para ${totalPortas} porta(s) = ` +
+    `${formatarNumeroPtBr(compProjeto)}m linear. ` +
+    (modoCalculo === "sinapi_oficial"
+      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(compProjeto)}m. `
+      : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ${formatarNumeroPtBr(compCompra)}m. `) +
+    `Fonte: ${material.fonte}.`;
+
+  return {
+    material: material.material,
+    unidade: material.unidade,
+    quantidade,
+    quantidadeProjeto: compProjeto,
+    quantidadeCompra: compCompra,
+    modoCalculo,
+    memoria: textoFormatado,
+    memoriaEstruturada: {
+      origem: {
+        ambientes: ambientes.map((a) => a.nome),
+        paginas: [1],
+        classeDado: "derivado",
+      },
+      grandezaBase: compProjeto,
+      unidadeBase: "m",
+      perdaAplicadaPercentual:
+        modoCalculo === "sinapi_oficial" ? 0 : percentualPerda,
+      grandezaComPerda: quantidade,
+      quantidadeProjeto: compProjeto,
+      quantidadeCompra: compCompra,
+      modoCalculo,
+      composicao: {
+        fonte: material.fonte,
+        consumoPorUnidade: material.consumoPorUnidade,
+        unidadeConsumo: "m",
+        dataVigencia: material.dataAtualizacao,
+      },
+      textoFormatado,
+    },
+    confianca: esquadrias && esquadrias.length > 0 ? "alta" : "media",
+  };
+}
+
+/**
+ * Motor de cálculo de Peitoris de Granito com Pingadeira (SINAPI 88499):
+ * Determina o comprimento total de peitoris sob janelas.
+ */
+export function calcularPeitorisJanelas(
+  esquadrias?: readonly import("@/types/extraction").Esquadria[],
+  ambientes: AmbienteParaRodape[] = [],
+  margemPerdaGlobal?: number,
+  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
+): ItemCalculo {
+  const material = MATERIAIS.PEITORIL_GRANITO;
+  const perdaEfetiva =
+    margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
+
+  let compProjeto = 0;
+  let totalJanelas = 0;
+
+  if (esquadrias && esquadrias.length > 0) {
+    const janelas = esquadrias.filter((e) => e.tipo === "janela");
+    compProjeto = calcularComprimentoPeitoris(
+      janelas.flatMap((j) => Array(j.quantidade || 1).fill(j.largura_m)),
+    );
+    totalJanelas = janelas.reduce((acc, j) => acc + (j.quantidade || 1), 0);
+  } else {
+    // Estimativa paramétrica: janelas de 1,20m para cômodos >= 5m² e 0,60m para menores
+    const larguras = ambientes.map((a) => (a.area_m2 >= 5 ? 1.2 : 0.6));
+    compProjeto = calcularComprimentoPeitoris(larguras);
+    totalJanelas = ambientes.length;
+  }
+
+  const compCompra = arredondar2Casas(compProjeto * (1 + perdaEfetiva));
+  const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
+  const quantidade =
+    modoCalculo === "sinapi_oficial" ? compProjeto : compCompra;
+
+  const textoFormatado =
+    `Peitoris em granito polido com pingadeira para ${totalJanelas} janela(s) = ` +
+    `${formatarNumeroPtBr(compProjeto)}m linear (transpasse de 5cm cada extremidade). ` +
+    (modoCalculo === "sinapi_oficial"
+      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(compProjeto)}m. `
+      : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ${formatarNumeroPtBr(compCompra)}m. `) +
+    `Fonte: ${material.fonte}.`;
+
+  return {
+    material: material.material,
+    unidade: material.unidade,
+    quantidade,
+    quantidadeProjeto: compProjeto,
+    quantidadeCompra: compCompra,
+    modoCalculo,
+    memoria: textoFormatado,
+    memoriaEstruturada: {
+      origem: {
+        ambientes: ambientes.map((a) => a.nome),
+        paginas: [1],
+        classeDado: "derivado",
+      },
+      grandezaBase: compProjeto,
+      unidadeBase: "m",
+      perdaAplicadaPercentual:
+        modoCalculo === "sinapi_oficial" ? 0 : percentualPerda,
+      grandezaComPerda: quantidade,
+      quantidadeProjeto: compProjeto,
+      quantidadeCompra: compCompra,
+      modoCalculo,
+      composicao: {
+        fonte: material.fonte,
+        consumoPorUnidade: material.consumoPorUnidade,
+        unidadeConsumo: "m",
+        dataVigencia: material.dataAtualizacao,
+      },
+      textoFormatado,
+    },
+    confianca: esquadrias && esquadrias.length > 0 ? "alta" : "media",
+  };
+}
+

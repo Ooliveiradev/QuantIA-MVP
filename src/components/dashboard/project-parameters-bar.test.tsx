@@ -9,6 +9,7 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
   const premissasIniciais = {
     margemPerdaPercentual: 8,
     peDireitoM: 2.7,
+    modoCalculo: "compra_canteiro" as const,
   };
 
   it("renderiza o cabeçalho e valores resumidos das premissas", () => {
@@ -62,6 +63,7 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     expect(handleChange).toHaveBeenCalledWith({
       margemPerdaPercentual: 12,
       peDireitoM: 2.7,
+      modoCalculo: "compra_canteiro",
     });
   });
 
@@ -94,5 +96,29 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     );
 
     expect(screen.getByText("Pé-direito extraído (2.80m)")).toBeDefined();
+  });
+
+  it("permite alternar entre Regime Oficial SINAPI e Modo Compra", () => {
+    const handleChange = vi.fn();
+    render(
+      <ProjectParametersBar
+        premissas={premissasIniciais}
+        onChange={handleChange}
+        onReset={vi.fn()}
+        isCustomizado={false}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Ajustar premissas/i }));
+    const btnSinapi = screen.getByRole("button", {
+      name: /Modo Orçamento Oficial \/ SINAPI/i,
+    });
+    fireEvent.click(btnSinapi);
+
+    expect(handleChange).toHaveBeenCalledWith({
+      ...premissasIniciais,
+      modoCalculo: "sinapi_oficial",
+      margemPerdaPercentual: 0,
+    });
   });
 });

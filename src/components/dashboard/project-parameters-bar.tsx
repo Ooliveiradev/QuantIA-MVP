@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 export interface PremissasObra {
   margemPerdaPercentual: number;
   peDireitoM: number;
+  modoCalculo?: "sinapi_oficial" | "compra_canteiro";
 }
 
 interface ProjectParametersBarProps {
@@ -94,7 +95,63 @@ export function ProjectParametersBar({
       </div>
 
       {expandido && (
-        <div className="mt-4 border-t border-border/60 pt-4">
+        <div className="mt-4 border-t border-border/60 pt-4 space-y-4">
+          {/* Alternador de Regime Orçamentário */}
+          <div className="rounded-md border border-border/70 bg-muted/30 p-3">
+            <span className="block text-xs font-semibold text-foreground mb-1.5">
+              Regime de Orçamento e Perdas
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...premissas,
+                    modoCalculo: "sinapi_oficial",
+                    margemPerdaPercentual: 0,
+                  })
+                }
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors border cursor-pointer ${
+                  premissas.modoCalculo === "sinapi_oficial" ||
+                  premissas.margemPerdaPercentual === 0
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                <Icon name="verified" size={14} />
+                Modo Orçamento Oficial / SINAPI (Perda 0% no Takeoff)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...premissas,
+                    modoCalculo: "compra_canteiro",
+                    margemPerdaPercentual:
+                      premissas.margemPerdaPercentual > 0
+                        ? premissas.margemPerdaPercentual
+                        : 8,
+                  })
+                }
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors border cursor-pointer ${
+                  premissas.modoCalculo === "compra_canteiro" &&
+                  premissas.margemPerdaPercentual > 0
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-background text-muted-foreground border-border hover:text-foreground"
+                }`}
+              >
+                <Icon name="shopping_cart" size={14} />
+                Modo Compra / Canteiro de Obras (Perdas TCPO)
+              </button>
+            </div>
+            <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed">
+              {premissas.margemPerdaPercentual === 0 ||
+              premissas.modoCalculo === "sinapi_oficial"
+                ? "✓ No Modo SINAPI Oficial, o takeoff geométrico quantifica a medição líquida sem bitributação de perdas, pois as composições analíticas oficiais da Caixa já embutem perdas nos coeficientes de insumo."
+                : "✓ No Modo Compra, a quantidade comercial inclui a margem de quebras, transporte e cortes recomendada pela TCPO PINI para geração de pedidos de suprimentos."}
+            </p>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label
@@ -119,6 +176,8 @@ export function ProjectParametersBar({
                       onChange({
                         ...premissas,
                         margemPerdaPercentual: val,
+                        modoCalculo:
+                          val === 0 ? "sinapi_oficial" : "compra_canteiro",
                       });
                     }
                   }}

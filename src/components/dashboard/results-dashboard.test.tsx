@@ -157,7 +157,7 @@ describe("ResultsDashboard Component", () => {
     fireEvent.change(inputArea, { target: { value: "20" } });
 
     // A área total calculada reativamente no OverviewCard deve subir para 20,00 m²
-    expect(screen.getByText("20,00")).toBeDefined();
+    expect(screen.getAllByText("20,00").length).toBeGreaterThanOrEqual(1);
   });
 
   it("permite alternar entre os modos de exibição (Visão Completa, Ambientes, Materiais)", () => {

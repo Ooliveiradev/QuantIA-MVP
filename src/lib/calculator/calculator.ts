@@ -15,6 +15,10 @@ export interface OpcoesCalculo {
   readonly peDireitoM?: number;
   /** Quadro de esquadrias da prancha para dedução precisa de vãos de paredes. */
   readonly esquadrias?: readonly Esquadria[];
+  /** Regime orçamentário: Oficial SINAPI (perda zero no takeoff) ou Compra/Canteiro (perdas TCPO). */
+  readonly modoCalculo?: import("@/types/calculo").ModoCalculo;
+  /** Critério de dedução de vãos: SINAPI/TCPO 2,00m² ou integral 100%. */
+  readonly criterioDescontoVaos?: "sinapi_normativo" | "integral";
 }
 
 /**
@@ -42,6 +46,8 @@ export function calcularQuantitativos(
       peDireitoM: opcoes?.peDireitoM,
       esquadrias: opcoes?.esquadrias,
       totalAmbientesInformados: ambientes.length,
+      modoCalculo: opcoes?.modoCalculo,
+      criterioDescontoVaos: opcoes?.criterioDescontoVaos,
     },
     ambientes,
   );

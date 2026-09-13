@@ -44,6 +44,51 @@ const FONTE_SINAPI_EMBOCO =
 const FONTE_SINAPI_PINTURA =
   "SINAPI / Caixa (Composição analítica 88489: Aplicação de pintura acrílica em paredes internas, 2 demãos) e TCPO PINI";
 
+const FONTE_SINAPI_VERGAS =
+  "SINAPI / Caixa (Composições 93184 e 93185: Verga e contraverga pré-moldada em concreto) e NBR 15961";
+
+const FONTE_SINAPI_SOLEIRA =
+  "SINAPI / Caixa (Composição analítica 88497: Soleira de granito polido L=15cm assentada com argamassa)";
+
+const FONTE_SINAPI_PEITORIL =
+  "SINAPI / Caixa (Composição analítica 88499: Peitoril de granito polido com pingadeira L=15cm)";
+
+const FONTE_SINAPI_AZULEJO =
+  "SINAPI / Caixa (Composição analítica 87265: Revestimento cerâmico para paredes internas de áreas molhadas)";
+
+const FONTE_SINAPI_ARGAMASSA_PAREDE =
+  "SINAPI / Caixa (Composição analítica 87281: Argamassa colante AC-II para revestimento cerâmico de parede interna) e TCPO PINI";
+
+const FONTE_SINAPI_REJUNTE_PAREDE =
+  "SINAPI / Caixa (Composição analítica 87265: Rejunte cimentício para revestimento cerâmico de parede) e TCPO PINI";
+
+const FONTE_SINAPI_IMPERMEABILIZACAO =
+  "SINAPI / Caixa (Composições 98546 e 98547) e NBR 9575";
+
+const FONTE_SINAPI_CHAPISCO_FACHADA =
+  "SINAPI / Caixa (Composição 87878)";
+
+const FONTE_SINAPI_EMBOCO_FACHADA =
+  "SINAPI / Caixa (Composição 87530)";
+
+const FONTE_SINAPI_PINTURA_FACHADA =
+  "SINAPI / Caixa (Composição 90107)";
+
+const FONTE_SINAPI_ALVENARIA =
+  "SINAPI / Caixa (Composição analítica 89044: Alvenaria de vedação de blocos cerâmicos furados 9x19x19cm)";
+
+const FONTE_SINAPI_BLOCO_CERAMICO =
+  "SINAPI / Caixa (Composição 89044) e TCPO";
+
+const FONTE_SINAPI_ARGAMASSA_ASSENTAMENTO =
+  "SINAPI / Caixa (Composição 89044) e TCPO";
+
+const FONTE_SINAPI_CIMENTO_ALVENARIA =
+  "SINAPI / Caixa (Composição 89044)";
+
+const FONTE_SINAPI_AREIA_ALVENARIA =
+  "SINAPI / Caixa (Composição 89044)";
+
 /** Data de validação e consolidação dos índices contra o dataset oficial. */
 const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
 
@@ -58,10 +103,23 @@ export const PERDA_PADRAO_PINTURA = 0.05;
 
 /**
  * Perda aplicada a revestimento sem índice próprio na biblioteca.
- *
  * É o 8% global do MVP, agora como piso de fallback em vez de regra única.
  */
 export const PERDA_PADRAO_REVESTIMENTO = 0.08;
+
+/**
+ * Presets de perda recomendados pela TCPO PINI para compras e canteiro de obras.
+ * No modo Orçamento Oficial / SINAPI, a perda do takeoff é zerada (0%).
+ */
+export const PRESETS_PERDA_TCPO = {
+  piso: 0.05,
+  pisoPorcelanatoGrande: 0.1,
+  blocoAlvenaria: 0.08,
+  argamassaReboco: 0.1,
+  tintaSelador: 0.1,
+  pecasLineares: 0.05,
+  vergasContravergas: 0.05,
+} as const;
 
 /** Revestimentos com índice próprio. Chave estável para referência em código. */
 export const MATERIAIS = {
@@ -144,6 +202,142 @@ export const MATERIAIS = {
     consumoPorUnidade: 1,
     perdaPadrao: PERDA_PADRAO_PINTURA,
     fonte: FONTE_SINAPI_PINTURA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  VERGA_CONTRAVERGA: {
+    material: "Vergas e Contravergas em Concreto / Canaleta",
+    categoria: "estrutura",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.vergasContravergas,
+    fonte: FONTE_SINAPI_VERGAS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  SOLEIRA_GRANITO: {
+    material: "Soleira em Granito Polido L=15cm",
+    categoria: "rodape",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.pecasLineares,
+    fonte: FONTE_SINAPI_SOLEIRA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  PEITORIL_GRANITO: {
+    material: "Peitoril em Granito Polido com Pingadeira L=15cm",
+    categoria: "rodape",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.pecasLineares,
+    fonte: FONTE_SINAPI_PEITORIL,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  REVESTIMENTO_CERAMICO_PAREDE: {
+    material: "Revestimento Cerâmico de Parede (Áreas Molhadas)",
+    categoria: "parede",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.piso,
+    fonte: FONTE_SINAPI_AZULEJO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  ARGAMASSA_COLANTE_ACII_PAREDE: {
+    material: "Argamassa Colante AC-II para Parede",
+    categoria: "argamassa",
+    unidade: "kg",
+    consumoPorUnidade: 6,
+    perdaPadrao: 0,
+    fonte: FONTE_SINAPI_ARGAMASSA_PAREDE,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  REJUNTE_PAREDE: {
+    material: "Rejunte Cimentício para Parede",
+    categoria: "rejunte",
+    unidade: "kg",
+    consumoPorUnidade: 0.4,
+    perdaPadrao: 0,
+    fonte: FONTE_SINAPI_REJUNTE_PAREDE,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  IMPERMEABILIZACAO_POLIMERICA: {
+    material:
+      "Impermeabilização com Argamassa Polimérica (Piso, Rodapés e Box)",
+    categoria: "revestimento",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.piso,
+    fonte: FONTE_SINAPI_IMPERMEABILIZACAO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  CHAPISCO_FACHADA: {
+    material: "Chapisco Convencional para Alvenaria de Fachada",
+    categoria: "parede",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_CHAPISCO_FACHADA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  EMBOCO_FACHADA_HIDROFUGO: {
+    material: "Emboço para Fachada Externa com Hidrófugo",
+    categoria: "parede",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_EMBOCO_FACHADA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  PINTURA_EXTERNA_FACHADA: {
+    material: "Pintura Acrílica Externa para Fachada (2 demãos)",
+    categoria: "tinta",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_PINTURA_FACHADA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  ALVENARIA_VEDACAO: {
+    material: "Alvenaria de Vedação Bloco Cerâmico 9x19x19cm",
+    categoria: "alvenaria",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: PRESETS_PERDA_TCPO.blocoAlvenaria,
+    fonte: FONTE_SINAPI_ALVENARIA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  BLOCO_CERAMICO_9X19X19: {
+    material: "Bloco Cerâmico Furado 9x19x19cm",
+    categoria: "alvenaria",
+    unidade: "un",
+    consumoPorUnidade: 25,
+    perdaPadrao: PRESETS_PERDA_TCPO.blocoAlvenaria, // 0.08
+    fonte: FONTE_SINAPI_BLOCO_CERAMICO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  ARGAMASSA_ASSENTAMENTO_ALVENARIA: {
+    material: "Argamassa de Assentamento Traço 1:2:8 (Junta 12mm)",
+    categoria: "argamassa",
+    unidade: "m³",
+    consumoPorUnidade: 0.015,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_ARGAMASSA_ASSENTAMENTO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  CIMENTO_ALVENARIA_CPII: {
+    material: "Cimento CP-II para Assentamento de Blocos",
+    categoria: "aglomerante",
+    unidade: "kg",
+    consumoPorUnidade: 3.75,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_CIMENTO_ALVENARIA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  AREIA_MEDIA_ALVENARIA: {
+    material: "Areia Média para Assentamento de Blocos",
+    categoria: "agregado",
+    unidade: "m³",
+    consumoPorUnidade: 0.02,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_AREIA_ALVENARIA,
     dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
 } as const satisfies Record<string, Material>;

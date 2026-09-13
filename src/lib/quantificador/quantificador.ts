@@ -149,7 +149,11 @@ export function quantificarGrandezas(
     confianca: "media",
     ambientes: validos.map((a) => a.nome),
     paginas: paginasValidas,
-    detalhes: `Área bruta (${areaParedesBruta}m²) − vãos de esquadrias (${esquadrias.areaTotalVaosM2}m²).`,
+    detalhes:
+      esquadrias.areaDescontoVaosNormativoM2 === 0 &&
+      esquadrias.areaTotalVaosM2 > 0
+        ? `Área bruta (${areaParedesBruta}m²) com 0,00m² deduzidos segundo norma SINAPI/TCPO (${esquadrias.areaTotalVaosM2}m² de vãos ≤ 2,00m² compensam requadração).`
+        : `Área bruta (${areaParedesBruta}m²) − dedução normativa SINAPI/TCPO (${esquadrias.areaDescontoVaosNormativoM2}m²).`,
   };
 
   // 7. Volume total
@@ -385,19 +389,36 @@ function quantificarEsquadrias(
     let vaoPortasM2 = 0;
     let vaoJanelasM2 = 0;
     let vaoPortasLinearM = 0;
+    let areaDescontoNormativoTotal = 0;
+    let compVergas = 0;
+    let compContravergas = 0;
+    let compSoleiras = 0;
+    let compPeitoris = 0;
 
     const itens: ItemEsquadriaCalculada[] = esquadrias.map((esq) => {
       const qtd = esq.quantidade && esq.quantidade > 0 ? esq.quantidade : 1;
-      const areaVaoTotal = arredondar2Casas(esq.largura_m * esq.altura_m * qtd);
+      const areaUnitaria = esq.largura_m * esq.altura_m;
+      const areaVaoTotal = arredondar2Casas(areaUnitaria * qtd);
       const isPorta = esq.tipo === "porta";
+
+      // Regra dos 2,00m² SINAPI/TCPO:
+      const excesso = Math.max(0, areaUnitaria - 2.0);
+      areaDescontoNormativoTotal += excesso * qtd;
+
+      // Vergas (portas e janelas, 20cm transpasse cada lado)
+      compVergas += (esq.largura_m + 0.4) * qtd;
 
       if (isPorta) {
         totalPortas += qtd;
         vaoPortasM2 += areaVaoTotal;
         vaoPortasLinearM += esq.largura_m * qtd;
+        compSoleiras += esq.largura_m * qtd;
       } else {
         totalJanelas += qtd;
         vaoJanelasM2 += areaVaoTotal;
+        // Contravergas e peitoris sob janelas
+        compContravergas += (esq.largura_m + 0.4) * qtd;
+        compPeitoris += (esq.largura_m + 0.1) * qtd;
       }
 
       return {
@@ -420,7 +441,12 @@ function quantificarEsquadrias(
       vaoPortasM2: arredondar2Casas(vaoPortasM2),
       vaoJanelasM2: arredondar2Casas(vaoJanelasM2),
       areaTotalVaosM2,
+      areaDescontoVaosNormativoM2: arredondar2Casas(areaDescontoNormativoTotal),
       vaoPortasLinearM: arredondar2Casas(vaoPortasLinearM),
+      comprimentoVergasM: arredondar2Casas(compVergas),
+      comprimentoContravergasM: arredondar2Casas(compContravergas),
+      comprimentoSoleirasM: arredondar2Casas(compSoleiras),
+      comprimentoPeitorisM: arredondar2Casas(compPeitoris),
       origemVaos: "quadro_esquadrias",
       itens,
     };
@@ -432,11 +458,17 @@ function quantificarEsquadrias(
   let vaoPortasM2 = 0;
   let vaoJanelasM2 = 0;
   let vaoPortasLinearM = 0;
+  let areaDescontoNormativoTotal = 0;
+  let compVergas = 0;
+  let compContravergas = 0;
+  let compSoleiras = 0;
+  let compPeitoris = 0;
   const itens: ItemEsquadriaCalculada[] = [];
 
   for (const amb of ambientes) {
     const vaoPortaL = estimarVaoPorta(amb.nome);
     const areaPorta = arredondar2Casas(vaoPortaL * 2.1);
+    const largJanela = amb.area_m2 >= 5 ? 1.2 : 0.6;
     const areaJanela = amb.area_m2 >= 5 ? 1.44 : 0.36;
 
     totalPortas += 1;
@@ -444,6 +476,15 @@ function quantificarEsquadrias(
     vaoPortasM2 += areaPorta;
     vaoJanelasM2 += areaJanela;
     vaoPortasLinearM += vaoPortaL;
+
+    const excessoPorta = Math.max(0, areaPorta - 2.0);
+    const excessoJanela = Math.max(0, areaJanela - 2.0);
+    areaDescontoNormativoTotal += excessoPorta + excessoJanela;
+
+    compVergas += (vaoPortaL + 0.4) + (largJanela + 0.4);
+    compContravergas += (largJanela + 0.4);
+    compSoleiras += vaoPortaL;
+    compPeitoris += (largJanela + 0.1);
 
     itens.push({
       tipo: "porta",
@@ -456,8 +497,8 @@ function quantificarEsquadrias(
 
     itens.push({
       tipo: "janela",
-      larguraM: amb.area_m2 >= 5 ? 1.2 : 0.6,
-      alturaM: amb.area_m2 >= 5 ? 1.2 : 0.6,
+      larguraM: largJanela,
+      alturaM: largJanela,
       quantidade: 1,
       areaVaoTotalM2: areaJanela,
       ambiente: amb.nome,
@@ -473,7 +514,12 @@ function quantificarEsquadrias(
     vaoPortasM2: arredondar2Casas(vaoPortasM2),
     vaoJanelasM2: arredondar2Casas(vaoJanelasM2),
     areaTotalVaosM2,
+    areaDescontoVaosNormativoM2: arredondar2Casas(areaDescontoNormativoTotal),
     vaoPortasLinearM: arredondar2Casas(vaoPortasLinearM),
+    comprimentoVergasM: arredondar2Casas(compVergas),
+    comprimentoContravergasM: arredondar2Casas(compContravergas),
+    comprimentoSoleirasM: arredondar2Casas(compSoleiras),
+    comprimentoPeitorisM: arredondar2Casas(compPeitoris),
     origemVaos: "parametrico",
     itens,
   };

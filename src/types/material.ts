@@ -18,6 +18,7 @@ export type CategoriaMaterial =
   | "rodape"
   | "parede"
   | "alvenaria"
+  | "estrutura"
   | "aglomerante"
   | "agregado"
   | "tinta";

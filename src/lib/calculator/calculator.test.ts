@@ -520,6 +520,7 @@ describe("disciplinas verticais: emboço/reboco e pintura com esquadrias (Passos
       scopeItemIds: ["emboco_reboco", "pintura"],
       peDireitoM: 3.0,
       esquadrias,
+      criterioDescontoVaos: "integral",
     });
 
     expect(resultado.itens.length).toBe(2);
@@ -542,28 +543,49 @@ describe("disciplinas verticais: emboço/reboco e pintura com esquadrias (Passos
 
   it("calcula emboço com dedução paramétrica de vãos quando não há quadro de esquadrias", () => {
     // Sala 25m²: Perímetro bruto 20m. Pé-direito padrão 2.70m -> Área bruta = 54.00 m²
-    // Fallback paramétrico: 1 porta (0.80x2.10 = 1.68m²) + 1 janela (1.44m²) = 3.12m²
+    // Fallback paramétrico com dedução integral: 1 porta (0.80x2.10 = 1.68m²) + 1 janela (1.44m²) = 3.12m²
     // Área líquida = 54.00 - 3.12 = 50.88 m²
     // Emboço (8% perda): 50.88 * 1.08 = 54.95 m²
     const resultado = calcularQuantitativos(ambientes, {
       scopeItemIds: ["emboco_reboco"],
+      criterioDescontoVaos: "integral",
     });
 
     const emboco = resultado.itens[0];
     expect(emboco.quantidade).toBe(54.95);
-    expect(emboco.memoria).toContain("dedução paramétrica normativa de portas e janelas");
+    expect(emboco.memoria).toContain("deduzindo 3,12m² de vãos");
   });
 
   it("aplica margemPerdaGlobal customizada para emboço e pintura", () => {
     const resultado = calcularQuantitativos(ambientes, {
       scopeItemIds: ["emboco_reboco", "pintura"],
       margemPerdaGlobal: 0.12, // 12% perda
+      criterioDescontoVaos: "integral",
     });
 
     const emboco = resultado.itens.find((i) => i.material === "Emboço e Reboco Interno");
     // Área líquida: 50.88 * 1.12 = 56.99 m²
     expect(emboco?.quantidade).toBe(56.99);
     expect(emboco?.memoria).toContain("12% de perda (premissa de obra configurada)");
+  });
+
+  it("aplica regra SINAPI/TCPO de dedução de vãos (apenas excedente a 2,00m²)", () => {
+    // Porta 1.00x2.10 (2.10m² -> excede 0.10m²) + Janela 1.20x1.20 (1.44m² -> <= 2.00m², não desconta)
+    const esquadrias = [
+      { codigo: "P1", tipo: "porta" as const, largura_m: 1.0, altura_m: 2.1, quantidade: 1 },
+      { codigo: "J1", tipo: "janela" as const, largura_m: 1.2, altura_m: 1.2, quantidade: 1 },
+    ];
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["emboco_reboco"],
+      peDireitoM: 3.0,
+      esquadrias,
+      criterioDescontoVaos: "sinapi_normativo",
+    });
+    // Bruto: 60.00 m². Desconto SINAPI: 0.10 m². Líquido: 59.90 m².
+    // Emboço (8% perda): 59.90 * 1.08 = 64.69 m²
+    const emboco = resultado.itens[0];
+    expect(emboco.quantidade).toBe(64.69);
+    expect(emboco.quantidadeProjeto).toBe(59.9);
   });
 });
 

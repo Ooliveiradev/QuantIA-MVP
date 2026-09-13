@@ -69,3 +69,83 @@ export function resolverMaterialDoAcabamento(
 
   return cadastrado ? cadastrado.material : revestimentoNaoCadastrado(texto);
 }
+
+/**
+ * Identifica se um ambiente é classificado como Área Molhada ou Molhável (NBR 15575 / SINAPI),
+ * tais como banheiros, cozinhas, lavabos e áreas de serviço.
+ * Áreas molhadas demandam impermeabilização e revestimento cerâmico vertical.
+ */
+export function isAreaMolhada(nomeAmbiente?: string | null): boolean {
+  if (!nomeAmbiente) return false;
+  const norm = normalizarTexto(nomeAmbiente);
+  return (
+    norm.includes("banheiro") ||
+    norm.includes("banho") ||
+    norm.includes("lavabo") ||
+    norm.includes("sanit") ||
+    norm.includes("wc") ||
+    norm.includes("bwc") ||
+    norm.includes("ducha") ||
+    norm.includes("chuveiro") ||
+    norm.includes("cozinha") ||
+    norm.includes("servico") ||
+    norm.includes("lavanderia") ||
+    norm.includes("copa") ||
+    norm.includes("vestiario") ||
+    norm.includes("fraldario") ||
+    norm.includes("varanda") ||
+    norm.includes("sacada") ||
+    norm.includes("terraco")
+  );
+}
+
+/**
+ * Identifica se um ambiente é considerado externo ou aberto ao ar livre
+ * (ex: varandas, sacadas, terraços, garagens, jardins, quintais, fachadas).
+ */
+export function isAmbienteExterno(nomeAmbiente?: string | null): boolean {
+  if (!nomeAmbiente) return false;
+  const norm = normalizarTexto(nomeAmbiente);
+  return (
+    norm.includes("varanda") ||
+    norm.includes("sacada") ||
+    norm.includes("terraco") ||
+    norm.includes("alpendre") ||
+    norm.includes("garagem") ||
+    norm.includes("abrigo") ||
+    norm.includes("jardim") ||
+    norm.includes("quintal") ||
+    norm.includes("extern") ||
+    norm.includes("deck") ||
+    norm.includes("fachada")
+  );
+}
+
+/**
+ * Identifica se um ambiente é classificado como Área Molhada Interna (NBR 15575 / SINAPI 87265),
+ * onde é aplicado revestimento cerâmico vertical até o teto por padrão:
+ * banheiros, lavabos, sanitários, cozinhas, áreas de serviço, lavanderias e copas.
+ * Exclui varandas, sacadas e áreas externas onde azulejos até o teto não se aplicam por padrão.
+ */
+export function isAreaMolhadaInterna(nomeAmbiente?: string | null): boolean {
+  if (!nomeAmbiente) return false;
+  if (isAmbienteExterno(nomeAmbiente)) return false;
+  const norm = normalizarTexto(nomeAmbiente);
+  return (
+    norm.includes("banheiro") ||
+    norm.includes("banho") ||
+    norm.includes("lavabo") ||
+    norm.includes("sanit") ||
+    norm.includes("wc") ||
+    norm.includes("bwc") ||
+    norm.includes("ducha") ||
+    norm.includes("chuveiro") ||
+    norm.includes("cozinha") ||
+    norm.includes("servico") ||
+    norm.includes("lavanderia") ||
+    norm.includes("copa") ||
+    norm.includes("vestiario") ||
+    norm.includes("fraldario")
+  );
+}
+

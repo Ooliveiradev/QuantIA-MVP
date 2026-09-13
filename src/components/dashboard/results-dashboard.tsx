@@ -39,6 +39,7 @@ type ResultsDashboardProps = {
 const PREMISSAS_PADRAO: PremissasObra = {
   margemPerdaPercentual: 8,
   peDireitoM: 2.7,
+  modoCalculo: "compra_canteiro",
 };
 
 function formatarDataSegura(iso?: string): string {
@@ -73,6 +74,7 @@ function ResultsDashboard({
       typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
         ? peDireitoExtraido
         : PREMISSAS_PADRAO.peDireitoM,
+    modoCalculo: "compra_canteiro",
   }));
   const [isCustomizado, setIsCustomizado] = useState(false);
   const [modoVisualizacao, setModoVisualizacao] = useState<ViewMode>("todos");
@@ -89,6 +91,7 @@ function ResultsDashboard({
         typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
           ? peDireitoExtraido
           : PREMISSAS_PADRAO.peDireitoM,
+      modoCalculo: "compra_canteiro",
     });
     setIsCustomizado(false);
   }
@@ -116,6 +119,7 @@ function ResultsDashboard({
       margemPerdaGlobal,
       peDireitoM: premissas.peDireitoM,
       esquadrias: listaEsquadrias,
+      modoCalculo: premissas.modoCalculo,
     });
 
     const novasInconsistencias = auditarCadeia({

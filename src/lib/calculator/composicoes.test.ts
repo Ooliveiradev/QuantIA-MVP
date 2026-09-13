@@ -46,6 +46,21 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Rodapé Linear",
       "Emboço e Reboco Interno",
       "Pintura Acrílica Interna (2 demãos)",
+      "Vergas e Contravergas em Concreto / Canaleta",
+      "Soleira em Granito Polido L=15cm",
+      "Peitoril em Granito Polido com Pingadeira L=15cm",
+      "Revestimento Cerâmico de Parede (Áreas Molhadas)",
+      "Argamassa Colante AC-II para Parede",
+      "Rejunte Cimentício para Parede",
+      "Impermeabilização com Argamassa Polimérica (Piso, Rodapés e Box)",
+      "Chapisco Convencional para Alvenaria de Fachada",
+      "Emboço para Fachada Externa com Hidrófugo",
+      "Pintura Acrílica Externa para Fachada (2 demãos)",
+      "Alvenaria de Vedação Bloco Cerâmico 9x19x19cm",
+      "Bloco Cerâmico Furado 9x19x19cm",
+      "Argamassa de Assentamento Traço 1:2:8 (Junta 12mm)",
+      "Cimento CP-II para Assentamento de Blocos",
+      "Areia Média para Assentamento de Blocos",
     ]);
   });
 
@@ -68,16 +83,21 @@ describe("biblioteca de materiais (issue #73)", () => {
     expect(new Set(nomes).size).toBe(nomes.length);
   });
 
-  it("aplica perda apenas a revestimentos, rodapés, emboço e pintura", () => {
+  it("aplica perda apenas a revestimentos, rodapés, emboço, pintura e novos materiais primários", () => {
     TODOS.forEach((material) => {
       if (
         material.categoria === "revestimento" ||
         material.categoria === "rodape" ||
         material.categoria === "parede" ||
-        material.categoria === "tinta"
+        material.categoria === "tinta" ||
+        material.categoria === "alvenaria" ||
+        material.categoria === "estrutura" ||
+        material.categoria === "aglomerante" ||
+        material.categoria === "agregado" ||
+        material === MATERIAIS.ARGAMASSA_ASSENTAMENTO_ALVENARIA
       )
         return;
-      // Argamassa e rejunte são calculados sobre a área que já saiu com perda;
+      // Argamassa e rejunte de piso são calculados sobre a área que já saiu com perda;
       // reaplicá-la aqui contaria a mesma perda duas vezes.
       expect(material.perdaPadrao).toBe(0);
     });
