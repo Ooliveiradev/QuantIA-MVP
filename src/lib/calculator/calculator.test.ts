@@ -405,4 +405,87 @@ describe("memória de cálculo estruturada e auditável (issue #84)", () => {
   });
 });
 
+describe("cálculo de rodapé linear e valores derivados (issue #94)", () => {
+  it("calcula rodapé linear quando selecionado no escopo com 5% de perda padrão", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Quarto 1",
+        area_m2: 16,
+        tipo_acabamento_informado: "Laminado",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+      {
+        nome: "Banheiro",
+        area_m2: 4,
+        tipo_acabamento_informado: "Cerâmica 45x45",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["rodape"],
+    });
+
+    expect(resultado.itens.length).toBe(1);
+    const itemRodape = resultado.itens[0];
+    expect(itemRodape.material).toBe("Rodapé Linear");
+    expect(itemRodape.unidade).toBe("m");
+    // Quarto 1: 4 * 4 - 0.8 = 15.2
+    // Banheiro: 4 * 2 - 0.7 = 7.3
+    // Total base: 22.50m. Com 5% de perda: 22.50 * 1.05 = 23.63m
+    expect(itemRodape.quantidade).toBe(23.63);
+    expect(itemRodape.confianca).toBe("media");
+    expect(itemRodape.memoriaEstruturada?.origem.classeDado).toBe("derivado");
+    expect(itemRodape.memoriaEstruturada?.grandezaBase).toBe(22.5);
+    expect(itemRodape.memoriaEstruturada?.unidadeBase).toBe("m");
+  });
+
+  it("aplica premissa de margemPerdaGlobal ao rodapé linear", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala",
+        area_m2: 25,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+    ];
+
+    // Sala: 4 * 5 - 0.8 = 19.2m.
+    // Com 10% perda customizada: 19.2 * 1.10 = 21.12m
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["rodape"],
+      margemPerdaGlobal: 0.1,
+    });
+
+    const itemRodape = resultado.itens[0];
+    expect(itemRodape.quantidade).toBe(21.12);
+    expect(itemRodape.memoria).toContain(
+      "+ 10% de perda (premissa de obra configurada)",
+    );
+  });
+
+  it("não calcula rodapé quando o item 'rodape' não está no escopo", () => {
+    const ambientes: Ambiente[] = [
+      {
+        nome: "Sala",
+        area_m2: 25,
+        tipo_acabamento_informado: "Porcelanato 90x90",
+        pagina_origem: 1,
+        confianca: "alta",
+      },
+    ];
+
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["piso"],
+    });
+
+    expect(
+      resultado.itens.some((i) => i.material === "Rodapé Linear"),
+    ).toBe(false);
+  });
+});
+
 

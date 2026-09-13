@@ -15,12 +15,13 @@ export type CategoriaMaterial =
   | "revestimento"
   | "argamassa"
   | "rejunte"
+  | "rodape"
   | "alvenaria"
   | "aglomerante"
   | "agregado"
   | "tinta";
 
-export type UnidadeMaterial = "m²" | "kg" | "un" | "m³" | "L";
+export type UnidadeMaterial = "m²" | "kg" | "un" | "m³" | "L" | "m";
 
 export interface Material {
   /** Nome exibido na tabela e na memória de cálculo. Único dentro do catálogo. */

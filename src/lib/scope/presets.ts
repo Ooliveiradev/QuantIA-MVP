@@ -32,7 +32,7 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     categoryLabel: "Rodapés & Acabamentos",
     unit: "m",
     description: "Perímetro dos ambientes com dedução matemática de vãos de portas.",
-    badge: "Fase 2",
+    badge: "Derivado",
   },
   {
     id: "emboco_reboco",

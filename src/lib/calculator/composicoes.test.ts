@@ -43,6 +43,7 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Laminado",
       "Argamassa Colante ACIII",
       "Rejunte",
+      "Rodapé Linear",
     ]);
   });
 
@@ -66,9 +67,13 @@ describe("biblioteca de materiais (issue #73)", () => {
     expect(new Set(nomes).size).toBe(nomes.length);
   });
 
-  it("aplica perda apenas a revestimento", () => {
+  it("aplica perda apenas a revestimentos e rodapés lineares", () => {
     TODOS.forEach((material) => {
-      if (material.categoria === "revestimento") return;
+      if (
+        material.categoria === "revestimento" ||
+        material.categoria === "rodape"
+      )
+        return;
       // Argamassa e rejunte são calculados sobre a área que já saiu com perda;
       // reaplicá-la aqui contaria a mesma perda duas vezes.
       expect(material.perdaPadrao).toBe(0);
