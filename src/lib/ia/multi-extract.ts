@@ -50,8 +50,6 @@ export async function extrairMultiDocumentos(
     divergencias: [],
   };
 
-  const client = geminiClient;
-
   for (const doc of documentos) {
     const disciplina: DisciplinaDocumento =
       doc.disciplina || inferirDisciplinaPorNomeArquivo(doc.nomeArquivo);
@@ -88,7 +86,7 @@ export async function extrairMultiDocumentos(
       }
 
       try {
-        const geminiPromise = client.models.generateContent({
+        const geminiPromise = geminiClient.models.generateContent({
           model: GEMINI_MODEL,
           contents: [
             {

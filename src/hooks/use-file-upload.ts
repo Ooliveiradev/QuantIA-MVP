@@ -53,6 +53,65 @@ function useFileUpload() {
     setSelectedFileName(null);
   }, [clearTimers]);
 
+  const iniciarTimersDeProgresso = useCallback(() => {
+    setState({ stage: "uploading" });
+    timersRef.current.push(
+      setTimeout(() => {
+        setState((current) =>
+          current.stage === "uploading" ? { stage: "analyzing" } : current,
+        );
+      }, ANALYZING_DELAY_MS),
+      setTimeout(() => {
+        setState((current) =>
+          current.stage === "analyzing" ? { stage: "calculating" } : current,
+        );
+      }, CALCULATING_DELAY_MS),
+    );
+  }, []);
+
+  const processarRespostaApi = useCallback(
+    async (response: Response) => {
+      clearTimers();
+
+      const payload = (await response
+        .json()
+        .catch(() => null)) as ExtractApiResponse | null;
+
+      if (!response.ok || payload?.status !== "ok") {
+        setState({
+          stage: "error",
+          message:
+            payload?.status === "error"
+              ? payload.message
+              : SERVER_ERROR_MESSAGE,
+        });
+        return;
+      }
+
+      salvarNoHistorico({
+        fileName: payload.fileName,
+        areaTotalM2: payload.resultado.areaTotalM2,
+        ambientesCount: payload.data.ambientes.length,
+        resultado: payload.resultado,
+        ambientes: payload.data.ambientes,
+        inconsistencias: payload.inconsistencias,
+      });
+
+      setState({
+        stage: "success",
+        fileName: payload.fileName,
+        fileSize: payload.fileSize,
+        resultado: payload.resultado,
+        inconsistencias: payload.inconsistencias,
+        extractionData: payload.data,
+        promptVersion: payload.promptVersion,
+        modelo: payload.modelo,
+        multiDocumento: payload.multiDocumento,
+      });
+    },
+    [clearTimers],
+  );
+
   const selectFile = useCallback(
     async (file: File, scopeItemIds?: readonly import("@/types/scope").ScopeItemId[]) => {
       clearTimers();
@@ -74,20 +133,7 @@ function useFileUpload() {
         return;
       }
 
-      setState({ stage: "uploading" });
-
-      timersRef.current.push(
-        setTimeout(() => {
-          setState((current) =>
-            current.stage === "uploading" ? { stage: "analyzing" } : current,
-          );
-        }, ANALYZING_DELAY_MS),
-        setTimeout(() => {
-          setState((current) =>
-            current.stage === "analyzing" ? { stage: "calculating" } : current,
-          );
-        }, CALCULATING_DELAY_MS),
-      );
+      iniciarTimersDeProgresso();
 
       try {
         const formData = new FormData();
@@ -101,63 +147,13 @@ function useFileUpload() {
           body: formData,
         });
 
-        clearTimers();
-
-        if (!response.ok) {
-          const payload = (await response
-            .json()
-            .catch(() => null)) as ExtractApiResponse | null;
-
-          setState({
-            stage: "error",
-            message:
-              payload?.status === "error"
-                ? payload.message
-                : SERVER_ERROR_MESSAGE,
-          });
-          return;
-        }
-
-        const payload = (await response
-          .json()
-          .catch(() => null)) as ExtractApiResponse | null;
-
-        if (payload?.status !== "ok") {
-          setState({
-            stage: "error",
-            message:
-              payload?.status === "error"
-                ? payload.message
-                : SERVER_ERROR_MESSAGE,
-          });
-          return;
-        }
-
-        salvarNoHistorico({
-          fileName: payload.fileName,
-          areaTotalM2: payload.resultado.areaTotalM2,
-          ambientesCount: payload.data.ambientes.length,
-          resultado: payload.resultado,
-          ambientes: payload.data.ambientes,
-          inconsistencias: payload.inconsistencias,
-        });
-
-        setState({
-          stage: "success",
-          fileName: payload.fileName,
-          fileSize: payload.fileSize,
-          resultado: payload.resultado,
-          inconsistencias: payload.inconsistencias,
-          extractionData: payload.data,
-          promptVersion: payload.promptVersion,
-          modelo: payload.modelo,
-        });
+        await processarRespostaApi(response);
       } catch {
         clearTimers();
         setState({ stage: "error", message: NETWORK_ERROR_MESSAGE });
       }
     },
-    [clearTimers],
+    [clearTimers, iniciarTimersDeProgresso, processarRespostaApi],
   );
 
   const loadSampleProject = useCallback(
@@ -234,20 +230,7 @@ function useFileUpload() {
     ) => {
       clearTimers();
       setSelectedFileName(`${arquivos.length} pranchas`);
-      setState({ stage: "uploading" });
-
-      timersRef.current.push(
-        setTimeout(() => {
-          setState((current) =>
-            current.stage === "uploading" ? { stage: "analyzing" } : current,
-          );
-        }, ANALYZING_DELAY_MS),
-        setTimeout(() => {
-          setState((current) =>
-            current.stage === "analyzing" ? { stage: "calculating" } : current,
-          );
-        }, CALCULATING_DELAY_MS),
-      );
+      iniciarTimersDeProgresso();
 
       try {
         const formData = new FormData();
@@ -270,63 +253,13 @@ function useFileUpload() {
           body: formData,
         });
 
-        clearTimers();
-
-        if (!response.ok) {
-          const payload = (await response
-            .json()
-            .catch(() => null)) as ExtractApiResponse | null;
-          setState({
-            stage: "error",
-            message:
-              payload?.status === "error"
-                ? payload.message
-                : SERVER_ERROR_MESSAGE,
-          });
-          return;
-        }
-
-        const payload = (await response
-          .json()
-          .catch(() => null)) as ExtractApiResponse | null;
-
-        if (payload?.status !== "ok") {
-          setState({
-            stage: "error",
-            message:
-              payload?.status === "error"
-                ? payload.message
-                : SERVER_ERROR_MESSAGE,
-          });
-          return;
-        }
-
-        salvarNoHistorico({
-          fileName: payload.fileName,
-          areaTotalM2: payload.resultado.areaTotalM2,
-          ambientesCount: payload.data.ambientes.length,
-          resultado: payload.resultado,
-          ambientes: payload.data.ambientes,
-          inconsistencias: payload.inconsistencias,
-        });
-
-        setState({
-          stage: "success",
-          fileName: payload.fileName,
-          fileSize: payload.fileSize,
-          resultado: payload.resultado,
-          inconsistencias: payload.inconsistencias,
-          extractionData: payload.data,
-          promptVersion: payload.promptVersion,
-          modelo: payload.modelo,
-          multiDocumento: payload.multiDocumento,
-        });
+        await processarRespostaApi(response);
       } catch {
         clearTimers();
         setState({ stage: "error", message: NETWORK_ERROR_MESSAGE });
       }
     },
-    [clearTimers],
+    [clearTimers, iniciarTimersDeProgresso, processarRespostaApi],
   );
 
   return {

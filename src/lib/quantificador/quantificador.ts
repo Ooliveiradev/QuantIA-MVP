@@ -70,7 +70,7 @@ export function quantificarGrandezas(
   const areaTotalPisoValor = somar(validos, (a) => a.area_m2);
   const paginasValidas = extrairPaginas(validos);
 
-  const areaTotalPisoM2: GrandezaValor<number> = {
+  const areaTotalPisoM2: GrandezaValor = {
     valor: areaTotalPisoValor,
     unidade: "m²",
     origem: "lido",
@@ -92,7 +92,7 @@ export function quantificarGrandezas(
     detalhesPerimetro.reduce((acc, d) => acc + d.perimetroLiquidoM, 0),
   );
 
-  const perimetroBrutoTotalM: GrandezaValor<number> = {
+  const perimetroBrutoTotalM: GrandezaValor = {
     valor: somaPerimetroBruto,
     unidade: "m",
     origem: "derivado",
@@ -102,7 +102,7 @@ export function quantificarGrandezas(
     detalhes: "Estimado parametricamente por proporção ortogonal (4 × √área).",
   };
 
-  const perimetroLiquidoTotalM: GrandezaValor<number> = {
+  const perimetroLiquidoTotalM: GrandezaValor = {
     valor: somaPerimetroLiquido,
     unidade: "m",
     origem: "derivado",
@@ -113,7 +113,7 @@ export function quantificarGrandezas(
   };
 
   // 4. Pé-direito
-  const peDireitoM: GrandezaValor<number> = {
+  const peDireitoM: GrandezaValor = {
     valor: peDireito,
     unidade: "m",
     origem: foiPeDireitoInformado ? "informado_usuario" : "derivado",
@@ -132,7 +132,7 @@ export function quantificarGrandezas(
     Math.max(0, areaParedesBruta - esquadrias.areaTotalVaosM2),
   );
 
-  const areaParedesBrutaM2: GrandezaValor<number> = {
+  const areaParedesBrutaM2: GrandezaValor = {
     valor: areaParedesBruta,
     unidade: "m²",
     origem: "derivado",
@@ -142,7 +142,7 @@ export function quantificarGrandezas(
     detalhes: `Perímetro bruto total (${somaPerimetroBruto}m) × pé-direito (${peDireito}m).`,
   };
 
-  const areaParedesLiquidaM2: GrandezaValor<number> = {
+  const areaParedesLiquidaM2: GrandezaValor = {
     valor: areaParedesLiquida,
     unidade: "m²",
     origem: "derivado",
@@ -153,7 +153,7 @@ export function quantificarGrandezas(
   };
 
   // 7. Volume total
-  const volumeTotalM3: GrandezaValor<number> = {
+  const volumeTotalM3: GrandezaValor = {
     valor: arredondar2Casas(areaTotalPisoValor * peDireito),
     unidade: "m³",
     origem: "derivado",
@@ -196,9 +196,9 @@ export function quantificarGrandezas(
   });
 
   // 9. Grandezas de disciplinas complementares (Issue #87)
-  let volumeConcretoEstruturalM3: GrandezaValor<number> | undefined;
-  let massaAcoEstruturalKg: GrandezaValor<number> | undefined;
-  let areaFormasEstruturalM2: GrandezaValor<number> | undefined;
+  let volumeConcretoEstruturalM3: GrandezaValor | undefined;
+  let massaAcoEstruturalKg: GrandezaValor | undefined;
+  let areaFormasEstruturalM2: GrandezaValor | undefined;
 
   if (opcoes?.estrutural) {
     const est = opcoes.estrutural;
@@ -236,9 +236,9 @@ export function quantificarGrandezas(
     }
   }
 
-  let totalPontosEletricos: GrandezaValor<number> | undefined;
-  let comprimentoEletrodutosM: GrandezaValor<number> | undefined;
-  let comprimentoCabosEletricosM: GrandezaValor<number> | undefined;
+  let totalPontosEletricos: GrandezaValor | undefined;
+  let comprimentoEletrodutosM: GrandezaValor | undefined;
+  let comprimentoCabosEletricosM: GrandezaValor | undefined;
 
   if (opcoes?.eletrico) {
     const el = opcoes.eletrico;
@@ -271,8 +271,8 @@ export function quantificarGrandezas(
     }
   }
 
-  let tubulacaoEsgotoM: GrandezaValor<number> | undefined;
-  let tubulacaoAguaFriaM: GrandezaValor<number> | undefined;
+  let tubulacaoEsgotoM: GrandezaValor | undefined;
+  let tubulacaoAguaFriaM: GrandezaValor | undefined;
 
   if (opcoes?.hidrossanitario) {
     const hid = opcoes.hidrossanitario;
@@ -320,7 +320,7 @@ export function quantificarGrandezas(
 
 function ambientesComArea(ambientes: Ambiente[]): AmbienteValido[] {
   return ambientes.filter(
-    (a): a is AmbienteValido => typeof a.area_m2 === "number" && a.area_m2 !== null,
+    (a): a is AmbienteValido => typeof a.area_m2 === "number",
   );
 }
 
