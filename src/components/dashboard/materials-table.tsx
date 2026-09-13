@@ -90,7 +90,15 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                 }}
               >
                 <TableCell className="font-medium text-foreground">
-                  {item.material}
+                  <div className="flex items-center gap-2">
+                    <span>{item.material}</span>
+                    {item.memoriaEstruturada?.origem.classeDado === "derivado" &&
+                    item.unidade === "m" ? (
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                        Derivado
+                      </span>
+                    ) : null}
+                  </div>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatarNumeroPtBr(item.quantidade)}

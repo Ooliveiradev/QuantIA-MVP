@@ -16,6 +16,7 @@ import {
   calcularConfiancaAmbiente,
   combinarConfiancas,
 } from "@/lib/auditor/confianca";
+import { calcularRodapeLinear } from "@/lib/calculator/perimetro";
 
 /**
  * Opções de parametrização do motor de cálculo de quantitativos.
@@ -75,6 +76,17 @@ export function calcularQuantitativos(
 
   if (deveIncluir("piso")) {
     itens.push(...calcularRevestimentos(grupos, ambientes.length));
+  }
+
+  if (deveIncluir("rodape")) {
+    itens.push(
+      calcularRodapeLinear(
+        validos,
+        opcoes?.margemPerdaGlobal,
+        undefined,
+        ambientes.length,
+      ),
+    );
   }
 
   if (deveIncluir("argamassa")) {

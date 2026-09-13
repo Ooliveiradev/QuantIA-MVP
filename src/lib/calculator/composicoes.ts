@@ -35,8 +35,14 @@ const FONTE_SINAPI_ARGAMASSA =
 const FONTE_SINAPI_REJUNTE =
   "SINAPI / Caixa (Composição analítica de rejuntamento) e TCPO PINI — validado contra o dataset de 10 projetos reais";
 
+const FONTE_SINAPI_RODAPE =
+  "SINAPI / Caixa (Composição analítica 88495: Assentamento de rodapé linear cerâmico/porcelanato) e TCPO PINI";
+
 /** Data de validação e consolidação dos índices contra o dataset oficial. */
 const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
+
+/** Perda padrão de 5% aplicada ao rodapé linear (cortes e emendas) segundo SINAPI. */
+export const PERDA_PADRAO_RODAPE = 0.05;
 
 /**
  * Perda aplicada a revestimento sem índice próprio na biblioteca.
@@ -99,6 +105,15 @@ export const MATERIAIS = {
     consumoPorUnidade: 0.5,
     perdaPadrao: 0,
     fonte: FONTE_SINAPI_REJUNTE,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  RODAPE_CERAMICO: {
+    material: "Rodapé Linear",
+    categoria: "rodape",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: PERDA_PADRAO_RODAPE,
+    fonte: FONTE_SINAPI_RODAPE,
     dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
 } as const satisfies Record<string, Material>;
