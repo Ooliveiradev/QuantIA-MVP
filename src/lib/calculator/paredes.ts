@@ -1,5 +1,6 @@
-import type { ItemCalculo, MemoriaCalculoEstruturada } from "@/types/calculo";
+import type { ItemCalculo } from "@/types/calculo";
 import type { Esquadria } from "@/types/extraction";
+import type { Material } from "@/types/material";
 import type { AmbienteParaRodape } from "@/lib/calculator/perimetro";
 import {
   arredondar2Casas,
@@ -91,6 +92,89 @@ export function calcularAreaLiquidaParedes(
   };
 }
 
+function extrairPaginasAmbientes(
+  ambientes: readonly AmbienteParaRodape[],
+): number[] {
+  const paginas = Array.from(
+    new Set(
+      ambientes
+        .map((a) => a.pagina_origem)
+        .filter(
+          (p): p is number => typeof p === "number" && Number.isFinite(p),
+        ),
+    ),
+  ).sort((a, b) => a - b);
+  return paginas.length > 0 ? paginas : [1];
+}
+
+function criarItemVazioParede(
+  material: Material,
+  totalDeAmbientes: number | undefined,
+  descricaoVazio: string,
+): ItemCalculo {
+  const total = totalDeAmbientes ?? 0;
+  const causa =
+    total === 0
+      ? "Nenhum ambiente informado."
+      : "Nenhum ambiente com área informada.";
+  const textoVazio = `${causa} ${descricaoVazio}`;
+
+  return {
+    material: material.material,
+    unidade: material.unidade,
+    quantidade: 0,
+    memoria: textoVazio,
+    memoriaEstruturada: {
+      origem: {
+        ambientes: [],
+        paginas: [],
+        classeDado: "derivado",
+      },
+      grandezaBase: 0,
+      unidadeBase: "m²",
+      perdaAplicadaPercentual: 0,
+      grandezaComPerda: 0,
+      textoFormatado: textoVazio,
+    },
+    confianca: "media",
+  };
+}
+
+function montarItemParede(
+  material: Material,
+  ambientes: readonly AmbienteParaRodape[],
+  areaLiquidaM2: number,
+  quantidadeComPerda: number,
+  percentualPerda: number,
+  textoFormatado: string,
+): ItemCalculo {
+  return {
+    material: material.material,
+    unidade: material.unidade,
+    quantidade: quantidadeComPerda,
+    memoria: textoFormatado,
+    memoriaEstruturada: {
+      origem: {
+        ambientes: ambientes.map((a) => a.nome),
+        paginas: extrairPaginasAmbientes(ambientes),
+        classeDado: "derivado",
+      },
+      grandezaBase: areaLiquidaM2,
+      unidadeBase: "m²",
+      perdaAplicadaPercentual: percentualPerda,
+      grandezaComPerda: quantidadeComPerda,
+      composicao: {
+        fonte: material.fonte,
+        consumoPorUnidade: material.consumoPorUnidade,
+        unidadeConsumo: "m²",
+        dataVigencia: material.dataAtualizacao,
+      },
+      textoFormatado,
+    },
+    confianca: "media",
+  };
+}
+
 /**
  * Motor de cálculo de Emboço e Reboco Interno (Massa Única):
  * Computa a área de reboco sobre a área líquida de paredes internas com perda SINAPI.
@@ -107,32 +191,11 @@ export function calcularEmbocoReboco(
     margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
 
   if (ambientes.length === 0) {
-    const total = totalDeAmbientes ?? 0;
-    const causa =
-      total === 0
-        ? "Nenhum ambiente informado."
-        : "Nenhum ambiente com área informada.";
-    const textoVazio = `${causa} Área de emboço/reboco = 0m².`;
-
-    return {
-      material: material.material,
-      unidade: material.unidade,
-      quantidade: 0,
-      memoria: textoVazio,
-      memoriaEstruturada: {
-        origem: {
-          ambientes: [],
-          paginas: [],
-          classeDado: "derivado",
-        },
-        grandezaBase: 0,
-        unidadeBase: "m²",
-        perdaAplicadaPercentual: 0,
-        grandezaComPerda: 0,
-        textoFormatado: textoVazio,
-      },
-      confianca: "media",
-    };
+    return criarItemVazioParede(
+      material,
+      totalDeAmbientes,
+      "Área de emboço/reboco = 0m².",
+    );
   }
 
   const { areaBrutaM2, areaVaosM2, areaLiquidaM2, origemVaos } =
@@ -161,43 +224,14 @@ export function calcularEmbocoReboco(
     `${formatarNumeroPtBr(quantidadeComPerda)}m² de ${material.material}. ` +
     `Fonte do índice: ${material.fonte} (atualizado em ${material.dataAtualizacao}).`;
 
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-
-  const memoriaEstruturada: MemoriaCalculoEstruturada = {
-    origem: {
-      ambientes: ambientes.map((a) => a.nome),
-      paginas: paginas.length > 0 ? paginas : [1],
-      classeDado: "derivado",
-    },
-    grandezaBase: areaLiquidaM2,
-    unidadeBase: "m²",
-    perdaAplicadaPercentual: percentualPerda,
-    grandezaComPerda: quantidadeComPerda,
-    composicao: {
-      fonte: material.fonte,
-      consumoPorUnidade: material.consumoPorUnidade,
-      unidadeConsumo: "m²",
-      dataVigencia: material.dataAtualizacao,
-    },
+  return montarItemParede(
+    material,
+    ambientes,
+    areaLiquidaM2,
+    quantidadeComPerda,
+    percentualPerda,
     textoFormatado,
-  };
-
-  return {
-    material: material.material,
-    unidade: material.unidade,
-    quantidade: quantidadeComPerda,
-    memoria: textoFormatado,
-    memoriaEstruturada,
-    confianca: "media",
-  };
+  );
 }
 
 /**
@@ -216,32 +250,11 @@ export function calcularPinturaInterna(
     margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
 
   if (ambientes.length === 0) {
-    const total = totalDeAmbientes ?? 0;
-    const causa =
-      total === 0
-        ? "Nenhum ambiente informado."
-        : "Nenhum ambiente com área informada.";
-    const textoVazio = `${causa} Área de pintura = 0m².`;
-
-    return {
-      material: material.material,
-      unidade: material.unidade,
-      quantidade: 0,
-      memoria: textoVazio,
-      memoriaEstruturada: {
-        origem: {
-          ambientes: [],
-          paginas: [],
-          classeDado: "derivado",
-        },
-        grandezaBase: 0,
-        unidadeBase: "m²",
-        perdaAplicadaPercentual: 0,
-        grandezaComPerda: 0,
-        textoFormatado: textoVazio,
-      },
-      confianca: "media",
-    };
+    return criarItemVazioParede(
+      material,
+      totalDeAmbientes,
+      "Área de pintura = 0m².",
+    );
   }
 
   const { areaVaosM2, areaLiquidaM2, origemVaos } =
@@ -268,41 +281,12 @@ export function calcularPinturaInterna(
     `${formatarNumeroPtBr(quantidadeComPerda)}m² de ${material.material}. ` +
     `Fonte do índice: ${material.fonte} (atualizado em ${material.dataAtualizacao}).`;
 
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-
-  const memoriaEstruturada: MemoriaCalculoEstruturada = {
-    origem: {
-      ambientes: ambientes.map((a) => a.nome),
-      paginas: paginas.length > 0 ? paginas : [1],
-      classeDado: "derivado",
-    },
-    grandezaBase: areaLiquidaM2,
-    unidadeBase: "m²",
-    perdaAplicadaPercentual: percentualPerda,
-    grandezaComPerda: quantidadeComPerda,
-    composicao: {
-      fonte: material.fonte,
-      consumoPorUnidade: material.consumoPorUnidade,
-      unidadeConsumo: "m²",
-      dataVigencia: material.dataAtualizacao,
-    },
+  return montarItemParede(
+    material,
+    ambientes,
+    areaLiquidaM2,
+    quantidadeComPerda,
+    percentualPerda,
     textoFormatado,
-  };
-
-  return {
-    material: material.material,
-    unidade: material.unidade,
-    quantidade: quantidadeComPerda,
-    memoria: textoFormatado,
-    memoriaEstruturada,
-    confianca: "media",
-  };
+  );
 }
