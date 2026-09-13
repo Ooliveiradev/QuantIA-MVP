@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
-import { auditarAmbientes } from "@/lib/auditor/auditor";
-import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import { auditarCadeia } from "@/lib/auditor/auditor";
+import { quantificarGrandezas } from "@/lib/quantificador/quantificador";
+import { aplicarComposicoes } from "@/lib/composicoes/compositor";
 import { GEMINI_MODEL } from "@/lib/ia/client";
 import {
   extractAmbientes,
@@ -105,15 +106,35 @@ export async function POST(request: Request) {
   }
 
   try {
+    // 1. Agente Extrator (src/lib/ia): leitura multimodal da planta
     const data = await extractAmbientes(pdfBuffer, {
       timeoutMs: GEMINI_TIMEOUT_MS,
     });
-    const resultado = calcularQuantitativos(data.ambientes, {
-      scopeItemIds,
-      esquadrias: data.esquadrias,
+
+    // 2. Agente Quantificador (src/lib/quantificador): medição pura das grandezas físicas
+    const grandezas = quantificarGrandezas(data.ambientes, {
       peDireitoM: data.pe_direito_m ?? undefined,
+      esquadrias: data.esquadrias,
     });
-    const inconsistencias = auditarAmbientes(data.ambientes);
+
+    // 3. Agente de Composições (src/lib/composicoes): conversão com perdas e consumos SINAPI
+    const resultado = aplicarComposicoes(
+      grandezas,
+      {
+        scopeItemIds,
+        esquadrias: data.esquadrias,
+        peDireitoM: data.pe_direito_m ?? undefined,
+        totalAmbientesInformados: data.ambientes.length,
+      },
+      data.ambientes,
+    );
+
+    // 4. Agente Auditor (src/lib/auditor): auditoria de consistência da cadeia inteira
+    const inconsistencias = auditarCadeia({
+      ambientes: data.ambientes,
+      grandezas,
+      resultado,
+    });
 
     return NextResponse.json<ExtractApiResponse>({
       status: "ok",

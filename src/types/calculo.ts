@@ -59,3 +59,106 @@ export interface ResultadoCalculo {
   itens: ItemCalculo[];
 }
 
+/**
+ * Procedência de uma grandeza física calculada ou lida (Issue #91).
+ */
+export type TipoProcedenciaGrandeza = "lido" | "derivado" | "informado_usuario";
+
+/**
+ * Representação de uma grandeza com valor, unidade, origem e nível de confiança (Issue #91).
+ */
+export interface GrandezaValor<T = number> {
+  valor: T;
+  unidade: string;
+  origem: TipoProcedenciaGrandeza;
+  confianca: NivelConfianca;
+  ambientes?: string[];
+  paginas?: number[];
+  detalhes?: string;
+}
+
+/**
+ * Área de piso agrupada por acabamento lido da planta (Issue #90).
+ */
+export interface GrandezaPisoPorAcabamento {
+  acabamento: string | null;
+  areaM2: number;
+  ambientes: string[];
+  paginas: number[];
+  confianca: NivelConfianca;
+}
+
+/**
+ * Detalhe de esquadria calculada para dedução de vãos e contagem (Issue #91).
+ */
+export interface ItemEsquadriaCalculada {
+  tipo: "porta" | "janela";
+  identificador?: string;
+  larguraM: number;
+  alturaM: number;
+  quantidade: number;
+  areaVaoTotalM2: number;
+  ambiente?: string | null;
+}
+
+/**
+ * Resumo físico de esquadrias (contagem e vãos) (Issue #91).
+ */
+export interface GrandezaEsquadrias {
+  totalPortas: number;
+  totalJanelas: number;
+  totalUnidades: number;
+  vaoPortasM2: number;
+  vaoJanelasM2: number;
+  areaTotalVaosM2: number;
+  vaoPortasLinearM: number;
+  origemVaos: "quadro_esquadrias" | "parametrico";
+  itens: ItemEsquadriaCalculada[];
+}
+
+/**
+ * Detalhamento físico por ambiente (área, perímetro, vão e pé-direito) (Issue #91).
+ */
+export interface DetalheAmbienteFisico {
+  nome: string;
+  areaM2: number;
+  tipoAcabamento: string | null;
+  perimetroBrutoM: number;
+  vaoPortaM: number;
+  perimetroLiquidoM: number;
+  peDireitoM: number;
+  areaParedesBrutaM2: number;
+  areaParedesLiquidaM2: number;
+  volumeM3: number;
+  paginaOrigem?: number | null;
+  confianca: NivelConfianca;
+}
+
+/**
+ * Contrato do Agente Quantificador (`src/lib/quantificador/`):
+ * Grandezas físicas puras do edifício (m², m, m³, un), totalmente independentes
+ * de composições, materiais, SINAPI ou perdas (Issue #90 e #91).
+ */
+export interface GrandezasFisicas {
+  /** Áreas de piso em m² agrupadas pelo acabamento lido na prancha */
+  pisosPorAcabamento: GrandezaPisoPorAcabamento[];
+  /** Área total de piso (m²) somando todos os ambientes com área extraída */
+  areaTotalPisoM2: GrandezaValor<number>;
+  /** Perímetro bruto total em metros lineares (m) */
+  perimetroBrutoTotalM: GrandezaValor<number>;
+  /** Perímetro líquido total (m) deduzindo vãos de portas */
+  perimetroLiquidoTotalM: GrandezaValor<number>;
+  /** Pé-direito adotado em metros (m) */
+  peDireitoM: GrandezaValor<number>;
+  /** Área bruta total de paredes verticais (m²) = perímetro bruto × pé-direito */
+  areaParedesBrutaM2: GrandezaValor<number>;
+  /** Área líquida total de paredes verticais (m²) = área bruta − vãos de esquadrias */
+  areaParedesLiquidaM2: GrandezaValor<number>;
+  /** Contagem física de esquadrias e dimensionamento de vãos (un e m²) */
+  esquadrias: GrandezaEsquadrias;
+  /** Volume total geométrico interno (m³) = área de piso × pé-direito */
+  volumeTotalM3: GrandezaValor<number>;
+  /** Detalhamento geométrico individual de cada ambiente extraído com área */
+  ambientesDetalhados: DetalheAmbienteFisico[];
+}
+

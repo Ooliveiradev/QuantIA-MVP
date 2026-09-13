@@ -12,7 +12,7 @@ import {
   ProjectParametersBar,
   type PremissasObra,
 } from "@/components/dashboard/project-parameters-bar";
-import { auditarAmbientes } from "@/lib/auditor/auditor";
+import { auditarCadeia } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import { ExportMenu } from "@/components/dashboard/export-menu";
 import type { DadosExportacao } from "@/lib/export/types";
@@ -118,7 +118,10 @@ function ResultsDashboard({
       esquadrias: listaEsquadrias,
     });
 
-    const novasInconsistencias = auditarAmbientes(ambientes);
+    const novasInconsistencias = auditarCadeia({
+      ambientes,
+      resultado: novoResultado,
+    });
 
     return {
       resultado: novoResultado,
