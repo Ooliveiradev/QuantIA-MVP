@@ -45,7 +45,7 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
   // `filter`: o Next mantém um `role="alert"` vazio como anunciador de rota,
   // e o seletor puro casaria os dois.
   await expect(
-    page.getByRole("alert").filter({ hasText: /precisa de atenção/ }),
+    page.getByRole("alert").filter({ hasText: /precisam? de atenção/ }),
   ).toContainText("Banheiro");
 
   await page.getByRole("button", { name: /enviar outro arquivo/i }).click();

@@ -7,7 +7,7 @@ import type { DadosExportacao } from "@/lib/export/types";
 
 export function sanitizarNomeArquivo(
   nomeOriginal: string,
-  extensao: "xlsx" | "csv" | "pdf",
+  extensao: "xlsx" | "csv" | "pdf" | "json",
 ): string {
   const base = nomeOriginal
     .replace(/\.[^/.]+$/, "")
@@ -19,7 +19,7 @@ export function sanitizarNomeArquivo(
 }
 
 /**
- * Constrói a estrutura pura das 5 abas da planilha conforme exigido na Issue #89.
+ * Constrói a estrutura pura das 5 abas da planilha conforme exigido na Issue #89 e #139.
  * Retorna as abas e os nomes para facilitar testes unitários determinísticos.
  */
 export function montarEstruturaPlanilhas(dados: DadosExportacao): {
@@ -29,7 +29,10 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
   const dataIso = dados.dataProcessamento ?? new Date().toISOString();
   const dataFormatada = new Date(dataIso).toLocaleString("pt-BR");
 
-  // 1. Aba: Resumo
+  // Total de ambientes auditados para intervalo de fórmula no Excel
+  const totalAmbientes = dados.ambientes.length;
+
+  // 1. Aba: Resumo (com fórmulas ativas vinculando à aba Ambientes e premissas)
   const resumoSheet: Row[] = [
     [
       {
@@ -66,11 +69,21 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
     [{ value: "Totais da Prancha", fontWeight: "bold" }],
     [
       { value: "Área Total Bruta (m²)" },
-      { value: dados.resultado.areaTotalM2, type: Number, format: "0.00" },
+      totalAmbientes > 0
+        ? {
+            type: "Formula",
+            value: `=SUM('Ambientes Auditados'!D2:D${totalAmbientes + 1})`,
+            format: "0.00",
+          }
+        : { value: dados.resultado.areaTotalM2, type: Number, format: "0.00" },
     ],
     [
       { value: "Área Total com Perda (m²)" },
-      { value: dados.resultado.areaComPerdaM2, type: Number, format: "0.00" },
+      {
+        type: "Formula",
+        value: "=B13*(1+B9)",
+        format: "0.00",
+      },
     ],
   ];
 
@@ -99,7 +112,14 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
 
     return [
       { value: item.material },
-      { value: item.material.toLowerCase().includes("piso") || item.material.toLowerCase().includes("porcelanato") || item.material.toLowerCase().includes("cerâmica") ? "Revestimento" : "Insumo" },
+      {
+        value:
+          item.material.toLowerCase().includes("piso") ||
+          item.material.toLowerCase().includes("porcelanato") ||
+          item.material.toLowerCase().includes("cerâmica")
+            ? "Revestimento"
+            : "Insumo",
+      },
       { value: item.unidade },
       { value: item.quantidade, type: Number, format: "0.00" },
       { value: perdaVal, type: Number, format: "0.0%" },
@@ -109,7 +129,28 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
     ];
   });
 
-  const materiaisSheet: SheetData = [materiaisHeader, ...materiaisRows];
+  const totalItens = dados.resultado.itens.length;
+  const materiaisSummaryRow: Row = [
+    { value: "Total de Itens Orçados", fontWeight: "bold" },
+    { value: "" },
+    { value: "" },
+    {
+      type: "Formula",
+      value: `=COUNTA(A2:A${totalItens + 1})`,
+      fontWeight: "bold",
+      format: "0",
+    },
+    { value: "" },
+    { value: "" },
+    { value: "" },
+    { value: "" },
+  ];
+
+  const materiaisSheet: SheetData = [
+    materiaisHeader,
+    ...materiaisRows,
+    ...(totalItens > 0 ? [materiaisSummaryRow] : []),
+  ];
 
   // 3. Aba: Memória de Cálculo
   const memoriaHeader: Row = [
@@ -189,7 +230,10 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
           [
             { value: "Nenhuma" },
             { value: "-" },
-            { value: "Nenhuma inconsistência detectada na auditoria da prancha." },
+            {
+              value:
+                "Nenhuma inconsistência detectada na auditoria da prancha.",
+            },
           ],
         ];
 
@@ -224,7 +268,8 @@ export async function exportarParaExcel(
   nomeCustomizado?: string,
 ): Promise<void> {
   const { sheets } = montarEstruturaPlanilhas(dados);
-  const fileName = nomeCustomizado ?? sanitizarNomeArquivo(dados.fileName, "xlsx");
+  const fileName =
+    nomeCustomizado ?? sanitizarNomeArquivo(dados.fileName, "xlsx");
 
   await writeXlsxFile(sheets).toFile(fileName);
 }
