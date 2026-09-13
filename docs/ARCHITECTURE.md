@@ -112,9 +112,13 @@ A rota precisa de `Buffer` para converter o PDF recebido em base64 antes de envi
 
 Os índices de consumo (`PERCENTUAL_PERDA_AREA`, `CONSUMO_ARGAMASSA_KG_M2`, `CONSUMO_REJUNTE_KG_M2`) vivem isolados em `src/lib/calculator/composicoes.ts`. Na Fase 1 são constantes; a extração para uma base de composições em banco (Supabase) na Fase 3 deve alterar apenas esse arquivo, sem tocar na lógica de `calculator.ts`.
 
-### Erros tipados de ponta a ponta
+### Motor Geométrico in-process em TypeScript (ADR 0001)
 
-`ExtractionErrorCode` distingue falhas de timeout, resposta vazia, JSON inválido, schema incompatível e erro do provedor. A rota mapeia cada código para um status HTTP apropriado (`HTTP_STATUS_BY_ERROR_CODE`), e o front-end usa a mensagem retornada para orientar o usuário — em vez de um 500 genérico para qualquer falha na cadeia de extração.
+Conforme registrado formalmente no [ADR 0001: Manutenção do Motor Geométrico em TypeScript vs. Python](./adr/0001-motor-geometrico-typescript-vs-python.md), o subsistema geométrico do Agente Quantificador (`src/lib/quantificador/geometria.ts`) permanece integralmente implementado em TypeScript no mesmo runtime da aplicação. Os dados extraídos pelo modelo multimodal são escalares e textuais (não polígonos vetoriais densos), tornando a computação in-process infinitamente mais rápida (< 2ms) e preservando 100% do orçamento de latência da rota (`GEMINI_TIMEOUT_MS = 50s`, Issue #78).
+
+### Delimitação Estrita de Insumos da Obra
+
+Para evitar promessas de quantificação impossíveis em plantas baixas ou estimativas por alucinação, todos os materiais suportados pelo sistema estão mapeados em [docs/COBERTURA-MATERIAIS.md](./COBERTURA-MATERIAIS.md) com suas respectivas classes de dados (Lido, Derivado, Parametrizado) e documentos de origem.
 
 ## Testes
 
