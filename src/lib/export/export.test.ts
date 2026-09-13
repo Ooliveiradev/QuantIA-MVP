@@ -286,6 +286,47 @@ describe("montador de estrutura Excel (Issue #89)", () => {
     await expect(
       exportarParaExcel(DADOS_EXEMPLO, "customizado.xlsx"),
     ).resolves.toBeUndefined();
+    await expect(
+      exportarParaExcel(DADOS_EXEMPLO, {
+        nomeProjeto: "Edifício Horizonte",
+        nomeCliente: "Construtora Silva",
+        responsavelTecnico: "Eng. João",
+        perfil: "comercial",
+        tema: "emerald",
+        incluirParecerExecutivo: true,
+        incluirAbaMemoria: true,
+        incluirAbaAmbientes: true,
+        incluirAbaInconsistencias: true,
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it("aplica personalização de cliente, tema e abas opcionais", () => {
+    const { sheets, sheetNames } = montarEstruturaPlanilhas(DADOS_EXEMPLO, {
+      nomeProjeto: "Torre Bella Vita",
+      nomeCliente: "Incorporadora ABC",
+      responsavelTecnico: "Eng. Ana Paula - CREA 54321",
+      perfil: "tecnico",
+      tema: "emerald",
+      incluirParecerExecutivo: true,
+      parecerPersonalizado: "Parecer técnico customizado de homologação.",
+      incluirAbaMemoria: true,
+      incluirAbaAmbientes: false,
+      incluirAbaInconsistencias: false,
+    });
+
+    // Ambientes e Inconsistências desativadas na configuração
+    expect(sheetNames).toEqual(["Resumo", "Materiais", "Memória de Cálculo"]);
+    expect(sheets.length).toBe(3);
+
+    const jsonResumo = JSON.stringify(sheets[0]);
+    expect(jsonResumo).toContain("Torre Bella Vita");
+    expect(jsonResumo).toContain("Incorporadora ABC");
+    expect(jsonResumo).toContain("Eng. Ana Paula - CREA 54321");
+    expect(jsonResumo).toContain(
+      "Parecer técnico customizado de homologação.",
+    );
+    expect(jsonResumo).toContain("#064E3B"); // Cor primária do tema emerald
   });
 });
 

@@ -51,7 +51,7 @@ describe("ExportMenu", () => {
     expect(spyDownload).toHaveBeenCalled();
   });
 
-  it("dispara exportação para Excel ao clicar na respectiva opção", async () => {
+  it("abre o modal do Agente ao clicar em Planilha Excel e dispara o download ao confirmar", async () => {
     const spyExcel = vi
       .spyOn(excelExporter, "exportarParaExcel")
       .mockResolvedValue();
@@ -63,6 +63,38 @@ describe("ExportMenu", () => {
     );
     const btnExcel = screen.getByRole("menuitem", { name: /planilha excel/i });
     fireEvent.click(btnExcel);
+
+    // Modal deve estar aberto
+    expect(
+      screen.getByText(/Personalizar Planilha Executiva \(Excel\)/i),
+    ).toBeDefined();
+
+    const btnConfirmar = screen.getByRole("button", {
+      name: /Exportar Planilha Executiva/i,
+    });
+    fireEvent.click(btnConfirmar);
+
+    expect(spyExcel).toHaveBeenCalledWith(
+      DADOS_MOCK,
+      expect.objectContaining({
+        nomeProjeto: expect.any(String),
+        perfil: "comercial",
+      }),
+    );
+  });
+
+  it("dispara exportação rápida direta ao clicar no atalho de download rápido", async () => {
+    const spyExcel = vi
+      .spyOn(excelExporter, "exportarParaExcel")
+      .mockResolvedValue();
+
+    render(<ExportMenu dados={DADOS_MOCK} />);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /opções de exportação/i }),
+    );
+    const btnRapido = screen.getByRole("menuitem", { name: /download rápido/i });
+    fireEvent.click(btnRapido);
 
     expect(spyExcel).toHaveBeenCalledWith(DADOS_MOCK);
   });

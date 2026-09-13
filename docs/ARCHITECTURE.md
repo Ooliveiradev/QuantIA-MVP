@@ -18,9 +18,9 @@ Todo o resto deste documento é consequência dessa premissa: ela existe para ga
 | Cálculo       | TypeScript puro (sem I/O)                         | `src/lib/calculator`           |
 | Persistência  | Supabase (Postgres) — reservado p/ próximas fases | `src/lib/supabase`             |
 
-## Arquitetura de 4 Agentes Especializados (Issue #90, #91 e #88)
+## Arquitetura de 5 Agentes Especializados (Issue #90, #91, #88 e Agente Exportador)
 
-O processamento do QuantIA é estruturado em 4 agentes modulares com fronteiras e contratos estritos:
+O processamento e a entrega do QuantIA são estruturados em 5 agentes modulares com fronteiras e contratos estritos:
 
 | Agente | Módulo | Entrada | Saída | Responsabilidade |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ O processamento do QuantIA é estruturado em 4 agentes modulares com fronteiras 
 | **2. Quantificador** | `src/lib/quantificador/` | Dados extraídos (Agente 1) | `GrandezasFisicas` (m², m, m³, un) | Medição física pura do edifício (pisos, perímetros, paredes, vãos, volumes). |
 | **3. Compositor** | `src/lib/composicoes/` | `GrandezasFisicas` + Premissas | `ResultadoCalculo` (materiais, perdas, consumos) | Aplica perdas normativas e coeficientes SINAPI / TCPO. |
 | **4. Auditor** | `src/lib/auditor/` | Cadeia completa (1, 2 e 3) | `Inconsistencia[]` (alta, média, baixa) | Varre inconsistências arquitetônicas e de cálculo com ações sugeridas. |
+| **5. Exportador Inteligente** | `src/lib/export/` | Cadeia auditada + Configuração | Planilhas Excel (.xlsx), CSV, JSON, PDF | Orquestra personalização por projeto/cliente, parecer executivo narrativo e design executivo de alto padrão. |
 
 ## Fluxo de dados
 
@@ -43,6 +44,7 @@ sequenceDiagram
     participant A3 as Agente Compositor (src/lib/composicoes)
     participant A4 as Agente Auditor (src/lib/auditor)
     participant Dash as ResultsDashboard (client)
+    participant A5 as Agente Exportador (src/lib/export)
 
     U->>D: solta/seleciona projeto.pdf
     D->>H: selectFile(file)
@@ -71,6 +73,11 @@ sequenceDiagram
     R-->>H: {status: "ok", data, resultado, inconsistencias}
     H->>Dash: state = success
     Dash-->>U: OverviewCard + MaterialsTable + Memória + AuditorWarning
+
+    %% Agente 5
+    U->>Dash: clica em Exportar Orçamento / Excel
+    Dash->>A5: ExportModal (personalização, tema, parecer)
+    A5-->>U: Planilha Executiva estilizada (.xlsx) com fórmulas
 ```
 
 Passo a passo, com os arquivos envolvidos:
