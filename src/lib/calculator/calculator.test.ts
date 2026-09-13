@@ -129,7 +129,9 @@ describe("calcularQuantitativos", () => {
 
 describe("agrupamento por tipo de acabamento (issue #72)", () => {
   it("gera uma linha por acabamento em vez de um total único de Piso", () => {
-    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO, {
+      scopeItemIds: ["piso"],
+    });
     const revestimentos = resultado.itens
       .filter((item) => item.unidade === "m²")
       .map((item) => item.material);
@@ -144,7 +146,9 @@ describe("agrupamento por tipo de acabamento (issue #72)", () => {
   });
 
   it("soma no mesmo grupo os ambientes que compartilham o acabamento", () => {
-    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO, {
+      scopeItemIds: ["piso"],
+    });
 
     // Cozinha 11,2 + Circulação 5,1 = 16,3 m²; Quarto 1 12,8 + Quarto 2 10,4 = 23,2 m².
     expect(itemDe(resultado, "Porcelanato 60x60")?.quantidade).toBeCloseTo(
@@ -158,7 +162,9 @@ describe("agrupamento por tipo de acabamento (issue #72)", () => {
   });
 
   it("preserva a área total do projeto ao distribuí-la entre os grupos", () => {
-    const resultado = calcularQuantitativos(PROJETO_EXEMPLO);
+    const resultado = calcularQuantitativos(PROJETO_EXEMPLO, {
+      scopeItemIds: ["piso"],
+    });
     const somaDosGrupos = resultado.itens
       .filter((item) => item.unidade === "m²")
       .reduce((total, item) => total + item.quantidade, 0);
@@ -485,6 +491,79 @@ describe("cálculo de rodapé linear e valores derivados (issue #94)", () => {
     expect(
       resultado.itens.some((i) => i.material === "Rodapé Linear"),
     ).toBe(false);
+  });
+});
+
+describe("disciplinas verticais: emboço/reboco e pintura com esquadrias (Passos 2 e 3)", () => {
+  const ambientes: Ambiente[] = [
+    {
+      nome: "Sala",
+      area_m2: 25, // Perímetro bruto: 4 * 5 = 20m
+      tipo_acabamento_informado: "Porcelanato",
+      pagina_origem: 1,
+      confianca: "alta",
+    },
+  ];
+
+  it("calcula emboço e pintura com vãos reais deduzidos quando esquadrias são informadas", () => {
+    // 1 porta 0.80x2.10 (1.68m²) + 1 janela 1.50x1.20 (1.80m²) = 3.48m² vãos
+    const esquadrias = [
+      { codigo: "P1", tipo: "porta" as const, largura_m: 0.8, altura_m: 2.1, quantidade: 1 },
+      { codigo: "J1", tipo: "janela" as const, largura_m: 1.5, altura_m: 1.2, quantidade: 1 },
+    ];
+
+    // Pé-direito: 3.00m. Área bruta paredes: 20m * 3.00m = 60.00 m²
+    // Área líquida: 60.00 - 3.48 = 56.52 m²
+    // Emboço (8% perda): 56.52 * 1.08 = 61.04 m²
+    // Pintura (5% perda): 56.52 * 1.05 = 59.35 m²
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["emboco_reboco", "pintura"],
+      peDireitoM: 3.0,
+      esquadrias,
+    });
+
+    expect(resultado.itens.length).toBe(2);
+
+    const emboco = resultado.itens.find((i) => i.material === "Emboço e Reboco Interno");
+    expect(emboco).toBeDefined();
+    expect(emboco?.quantidade).toBe(61.04);
+    expect(emboco?.unidade).toBe("m²");
+    expect(emboco?.confianca).toBe("media");
+    expect(emboco?.memoriaEstruturada?.origem.classeDado).toBe("derivado");
+    expect(emboco?.memoriaEstruturada?.grandezaBase).toBe(56.52);
+
+    const pintura = resultado.itens.find((i) => i.material === "Pintura Acrílica Interna (2 demãos)");
+    expect(pintura).toBeDefined();
+    expect(pintura?.quantidade).toBe(59.35);
+    expect(pintura?.unidade).toBe("m²");
+    expect(pintura?.confianca).toBe("media");
+    expect(pintura?.memoriaEstruturada?.origem.classeDado).toBe("derivado");
+  });
+
+  it("calcula emboço com dedução paramétrica de vãos quando não há quadro de esquadrias", () => {
+    // Sala 25m²: Perímetro bruto 20m. Pé-direito padrão 2.70m -> Área bruta = 54.00 m²
+    // Fallback paramétrico: 1 porta (0.80x2.10 = 1.68m²) + 1 janela (1.44m²) = 3.12m²
+    // Área líquida = 54.00 - 3.12 = 50.88 m²
+    // Emboço (8% perda): 50.88 * 1.08 = 54.95 m²
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["emboco_reboco"],
+    });
+
+    const emboco = resultado.itens[0];
+    expect(emboco.quantidade).toBe(54.95);
+    expect(emboco.memoria).toContain("dedução paramétrica normativa de portas e janelas");
+  });
+
+  it("aplica margemPerdaGlobal customizada para emboço e pintura", () => {
+    const resultado = calcularQuantitativos(ambientes, {
+      scopeItemIds: ["emboco_reboco", "pintura"],
+      margemPerdaGlobal: 0.12, // 12% perda
+    });
+
+    const emboco = resultado.itens.find((i) => i.material === "Emboço e Reboco Interno");
+    // Área líquida: 50.88 * 1.12 = 56.99 m²
+    expect(emboco?.quantidade).toBe(56.99);
+    expect(emboco?.memoria).toContain("12% de perda (premissa de obra configurada)");
   });
 });
 

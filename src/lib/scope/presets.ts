@@ -41,7 +41,7 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
     description: "Área de paredes (perímetro × pé-direito) deduzindo portas e janelas.",
-    badge: "Fase 2",
+    badge: "Derivado",
   },
   {
     id: "pintura",
@@ -50,7 +50,7 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
     description: "Pintura em paredes internas com fundo preparador e duas demãos.",
-    badge: "Fase 2",
+    badge: "Derivado",
   },
 ];
 

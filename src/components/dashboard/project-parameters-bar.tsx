@@ -14,10 +14,11 @@ interface ProjectParametersBarProps {
   onChange: (novasPremissas: PremissasObra) => void;
   onReset: () => void;
   isCustomizado: boolean;
+  peDireitoExtraido?: number | null;
 }
 
 /**
- * Barra interativa de premissas de obra (Issue #132).
+ * Barra interativa de premissas de obra (Issue #132 e #96).
  * Permite ao orçamentista customizar margem de perda e pé-direito,
  * disparando recálculo determinístico instantâneo em memória.
  */
@@ -26,6 +27,7 @@ export function ProjectParametersBar({
   onChange,
   onReset,
   isCustomizado,
+  peDireitoExtraido,
 }: ProjectParametersBarProps) {
   const [expandido, setExpandido] = useState(false);
 
@@ -44,6 +46,10 @@ export function ProjectParametersBar({
               {isCustomizado ? (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                   Personalizado
+                </span>
+              ) : peDireitoExtraido ? (
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  Pé-direito extraído ({peDireitoExtraido.toFixed(2)}m)
                 </span>
               ) : (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">

@@ -195,5 +195,41 @@ describe("ResultsDashboard Component", () => {
     expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
     expect(screen.queryByText(/Quantitativo de Materiais/i)).toBeNull();
   });
+
+  it("integra esquadrias e pé-direito extraído nas premissas e no cálculo de paredes", () => {
+    const ambientes = [
+      {
+        nome: "Sala",
+        area_m2: 25,
+        tipo_acabamento_informado: "Porcelanato",
+        pagina_origem: 1,
+        confianca: "alta" as const,
+      },
+    ];
+
+    const esquadrias = [
+      { codigo: "P1", tipo: "porta" as const, largura_m: 0.8, altura_m: 2.1, quantidade: 1 },
+      { codigo: "J1", tipo: "janela" as const, largura_m: 1.5, altura_m: 1.2, quantidade: 1 },
+    ];
+
+    render(
+      <ResultsDashboard
+        fileName="planta-executiva.pdf"
+        resultado={RESULTADO_EXEMPLO}
+        inconsistencias={[]}
+        ambientes={ambientes}
+        esquadrias={esquadrias}
+        peDireitoExtraido={2.9}
+        scopeItemIds={["emboco_reboco", "pintura"]}
+        onReset={vi.fn()}
+      />,
+    );
+
+    // Deve exibir indicação de pé-direito extraído
+    expect(screen.getByText(/Pé-direito extraído \(2.90m\)/i)).toBeDefined();
+    // Deve conter Emboço e Pintura na tabela
+    expect(screen.getByText("Emboço e Reboco Interno")).toBeDefined();
+    expect(screen.getByText("Pintura Acrílica Interna (2 demãos)")).toBeDefined();
+  });
 });
 

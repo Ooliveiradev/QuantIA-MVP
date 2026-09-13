@@ -81,4 +81,18 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     fireEvent.click(btnReset);
     expect(handleReset).toHaveBeenCalled();
   });
+
+  it("exibe badge de pé-direito extraído de corte quando peDireitoExtraido é informado (Issue #96)", () => {
+    render(
+      <ProjectParametersBar
+        premissas={{ margemPerdaPercentual: 8, peDireitoM: 2.8 }}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        isCustomizado={false}
+        peDireitoExtraido={2.8}
+      />,
+    );
+
+    expect(screen.getByText("Pé-direito extraído (2.80m)")).toBeDefined();
+  });
 });

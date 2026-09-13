@@ -1,4 +1,4 @@
-import type { Ambiente, NivelConfianca } from "@/types/extraction";
+import type { Ambiente, Esquadria, NivelConfianca } from "@/types/extraction";
 import type {
   ItemCalculo,
   MemoriaCalculoEstruturada,
@@ -17,6 +17,10 @@ import {
   combinarConfiancas,
 } from "@/lib/auditor/confianca";
 import { calcularRodapeLinear } from "@/lib/calculator/perimetro";
+import {
+  calcularEmbocoReboco,
+  calcularPinturaInterna,
+} from "@/lib/calculator/paredes";
 
 /**
  * Opções de parametrização do motor de cálculo de quantitativos.
@@ -27,6 +31,8 @@ export interface OpcoesCalculo {
   readonly margemPerdaGlobal?: number;
   /** Pé-direito padrão em metros (default: 2.70m) (Issue #132). */
   readonly peDireitoM?: number;
+  /** Quadro de esquadrias da prancha para dedução precisa de vãos de paredes. */
+  readonly esquadrias?: readonly Esquadria[];
 }
 
 /**
@@ -107,6 +113,32 @@ export function calcularQuantitativos(
         areaComPerdaM2,
         confiancaGlobal,
         validos,
+      ),
+    );
+  }
+
+  const peDireitoM = opcoes?.peDireitoM ?? 2.7;
+
+  if (deveIncluir("emboco_reboco")) {
+    itens.push(
+      calcularEmbocoReboco(
+        validos,
+        peDireitoM,
+        opcoes?.esquadrias,
+        opcoes?.margemPerdaGlobal,
+        ambientes.length,
+      ),
+    );
+  }
+
+  if (deveIncluir("pintura")) {
+    itens.push(
+      calcularPinturaInterna(
+        validos,
+        peDireitoM,
+        opcoes?.esquadrias,
+        opcoes?.margemPerdaGlobal,
+        ambientes.length,
       ),
     );
   }

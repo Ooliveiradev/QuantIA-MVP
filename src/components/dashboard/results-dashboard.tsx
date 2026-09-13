@@ -18,7 +18,7 @@ import { ExportMenu } from "@/components/dashboard/export-menu";
 import type { DadosExportacao } from "@/lib/export/types";
 import type { Inconsistencia } from "@/types/auditor";
 import type { ResultadoCalculo } from "@/types/calculo";
-import type { Ambiente } from "@/types/extraction";
+import type { Ambiente, Esquadria } from "@/types/extraction";
 import type { ContextoTecnicoReporte } from "@/types/reporte";
 import type { ScopeItemId } from "@/types/scope";
 
@@ -29,6 +29,8 @@ type ResultsDashboardProps = {
   resultado: ResultadoCalculo;
   inconsistencias: Inconsistencia[];
   ambientes?: Ambiente[];
+  esquadrias?: Esquadria[];
+  peDireitoExtraido?: number | null;
   scopeItemIds?: readonly ScopeItemId[];
   contextoTecnico?: Partial<ContextoTecnicoReporte>;
   onReset: () => void;
@@ -58,12 +60,20 @@ function ResultsDashboard({
   resultado: resultadoInicial,
   inconsistencias: inconsistenciasIniciais,
   ambientes: ambientesIniciais = [],
+  esquadrias,
+  peDireitoExtraido,
   scopeItemIds,
   contextoTecnico,
   onReset,
 }: ResultsDashboardProps) {
   const [ambientes, setAmbientes] = useState<Ambiente[]>(ambientesIniciais);
-  const [premissas, setPremissas] = useState<PremissasObra>(PREMISSAS_PADRAO);
+  const [premissas, setPremissas] = useState<PremissasObra>(() => ({
+    margemPerdaPercentual: 8,
+    peDireitoM:
+      typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
+        ? peDireitoExtraido
+        : PREMISSAS_PADRAO.peDireitoM,
+  }));
   const [isCustomizado, setIsCustomizado] = useState(false);
   const [modoVisualizacao, setModoVisualizacao] = useState<ViewMode>("todos");
 
@@ -73,7 +83,13 @@ function ResultsDashboard({
   }
 
   function handleResetPremissas() {
-    setPremissas(PREMISSAS_PADRAO);
+    setPremissas({
+      margemPerdaPercentual: 8,
+      peDireitoM:
+        typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
+          ? peDireitoExtraido
+          : PREMISSAS_PADRAO.peDireitoM,
+    });
     setIsCustomizado(false);
   }
 
@@ -91,10 +107,15 @@ function ResultsDashboard({
       ? premissas.margemPerdaPercentual / 100
       : undefined;
 
+    const listaEsquadrias =
+      esquadrias ??
+      (contextoTecnico?.extracaoJson?.esquadrias as Esquadria[] | undefined);
+
     const novoResultado = calcularQuantitativos(ambientes, {
       scopeItemIds,
       margemPerdaGlobal,
       peDireitoM: premissas.peDireitoM,
+      esquadrias: listaEsquadrias,
     });
 
     const novasInconsistencias = auditarAmbientes(ambientes);
@@ -106,6 +127,8 @@ function ResultsDashboard({
   }, [
     ambientes,
     ambientesIniciais.length,
+    contextoTecnico?.extracaoJson?.esquadrias,
+    esquadrias,
     inconsistenciasIniciais,
     isCustomizado,
     premissas,
@@ -201,6 +224,7 @@ function ResultsDashboard({
           onChange={handlePremissasChange}
           onReset={handleResetPremissas}
           isCustomizado={isCustomizado}
+          peDireitoExtraido={peDireitoExtraido}
         />
       </div>
 

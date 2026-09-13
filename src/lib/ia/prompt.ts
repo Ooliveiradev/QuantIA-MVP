@@ -1,13 +1,22 @@
 // Versionado deliberadamente: mudanças no texto do prompt devem incrementar a versão
 // para que variações de qualidade da extração possam ser rastreadas ao longo do tempo.
-export const EXTRACT_AMBIENTES_PROMPT_VERSION = "v3";
+export const EXTRACT_AMBIENTES_PROMPT_VERSION = "v4";
 
-export const EXTRACT_AMBIENTES_PROMPT = `Você é um especialista em leitura de plantas baixas arquitetônicas (PDF) para orçamento de obras de pisos e acabamentos.
+export const EXTRACT_AMBIENTES_PROMPT = `Você é um especialista em leitura de plantas baixas arquitetônicas (PDF) para orçamento de obras civis, pisos, rodapés, alvenaria e acabamentos.
 
-Analise o PDF anexado e identifique cada ambiente (cômodo/espaço) representado na planta, considerando todos os pavimentos e pranchas presentes no documento.
+Analise o PDF anexado e identifique cada ambiente (cômodo/espaço) representado na planta, considerando todos os pavimentos, pranchas de corte, memorial e tabelas presentes no documento.
 
 No nível do documento:
 - "projeto": o nome ou título do projeto exatamente como indicado no carimbo/selo principal da prancha (ex.: "Habitação de Interesse Social", "UBS Tipo 1"). Se não houver selo legível, use null.
+- "pe_direito_m": a cota do pé-direito livre em metros (ex.: 2.70, 2.80) se estiver expressamente escrita em pranchas de corte, fachadas ou notas gerais. Se não houver cota explícita de pé-direito, use null.
+- "esquadrias": lista de portas e janelas identificadas no Quadro/Tabela de Esquadrias da prancha (ex.: P1, P2, J1, J2). Para cada item extraia:
+  * "codigo": código da esquadria (ex.: "P1", "J1").
+  * "tipo": "porta" ou "janela".
+  * "largura_m": largura do vão em metros (ex.: 0.80).
+  * "altura_m": altura do vão em metros (ex.: 2.10).
+  * "peitoril_m": altura do peitoril em metros (se indicado para janelas, ex.: 1.10; caso contrário null).
+  * "quantidade": quantidade de unidades indicada no quadro (inteiro positivo, default 1 se não especificado).
+  Se não houver quadro de esquadrias na prancha, retorne uma lista vazia [].
 
 Para cada ambiente, extraia:
 - "nome": o nome do ambiente exatamente como escrito na planta (ex.: "Sala", "Quarto 1", "Banheiro Social"). Se o ambiente não tiver um nome legível, descreva-o brevemente (ex.: "Ambiente sem identificação").

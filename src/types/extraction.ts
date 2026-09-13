@@ -19,8 +19,22 @@ export interface Ambiente {
   justificativaConfianca?: string;
 }
 
+export interface Esquadria {
+  codigo: string;
+  tipo: "porta" | "janela";
+  largura_m: number;
+  altura_m: number;
+  peitoril_m?: number | null;
+  quantidade?: number;
+  ambiente?: string | null;
+}
+
 export interface ExtractionResult {
   /** Nome ou título do projeto identificado no carimbo/selo principal da prancha. */
   projeto?: string | null;
+  /** Pé-direito extraído explicitamente de pranchas de corte ou memorial (em metros). */
+  pe_direito_m?: number | null;
   ambientes: Ambiente[];
+  /** Quadro de esquadrias (portas e janelas) extraído da prancha. */
+  esquadrias?: Esquadria[];
 }
