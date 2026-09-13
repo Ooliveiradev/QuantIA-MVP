@@ -192,10 +192,12 @@ describe("Route Handler: POST /api/extract", () => {
       expect(json.resultado.areaTotalM2).toBe(37.5);
       expect(json.resultado.itens.length).toBeGreaterThan(0);
 
-      // Validação do auditor integrado (Banheiro sem área)
-      expect(json.inconsistencias).toHaveLength(1);
+      // Validação do auditor integrado (Banheiro sem área e Quarto 1 sem acabamento)
+      expect(json.inconsistencias).toHaveLength(2);
       expect(json.inconsistencias[0].ambiente).toBe("Banheiro");
       expect(json.inconsistencias[0].tipo).toBe("AREA_AUSENTE");
+      expect(json.inconsistencias[1].ambiente).toBe("Quarto 1");
+      expect(json.inconsistencias[1].tipo).toBe("ACABAMENTO_AUSENTE");
     });
   });
 

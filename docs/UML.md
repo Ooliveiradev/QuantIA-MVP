@@ -311,10 +311,11 @@ sequenceDiagram
     participant UI as 🖥️ Frontend (Dropzone / React)
     participant Guard as 🛡️ Request Guard & Rate Limit
     participant API as ⚙️ API Next.js (/api/extract)
-    participant Extrator as 🤖 Agente Extrator (src/lib/ia)
+    participant Extrator as 🤖 Agente 1: Extrator (src/lib/ia)
     participant Gemini as ☁️ Google Gemini 2.5 API
-    participant Auditor as 🔍 Agente Auditor (src/lib/auditor)
-    participant Motor as 📐 Motor de Cálculo (src/lib/calculator)
+    participant Quantificador as 📐 Agente 2: Quantificador (src/lib/quantificador)
+    participant Compositor as 🏗️ Agente 3: Compositor (src/lib/composicoes)
+    participant Auditor as 🔍 Agente 4: Auditor (src/lib/auditor)
 
     Usuario->>UI: Arrastar arquivo planta.pdf (<10MB)
     UI->>UI: Validar extensão (.pdf) e tamanho
@@ -325,6 +326,8 @@ sequenceDiagram
         UI-->>Usuario: Exibir alerta: Limite de taxa excedido. Aguarde X segundos.
     else Requisição Autorizada
         Guard->>API: Repassar requisição sanitizada
+        
+        %% Agente 1: Extrator
         API->>Extrator: extrairAmbientesDePdf(buffer)
         Extrator->>Gemini: generateContent(PDF Base64, prompt_v3, JSON_SCHEMA)
         
@@ -336,17 +339,25 @@ sequenceDiagram
         else Sucesso na Extração
             Gemini-->>Extrator: Resposta JSON Estruturada
             Extrator->>Extrator: calcularConfiancaAmbiente(ambientes)
-            Extrator-->>API: ExtractionResult (ambientes + metadados)
+            Extrator-->>API: ExtractionResult (ambientes, esquadrias, pé-direito)
 
-            API->>Auditor: auditarAmbientes(ambientes)
-            Auditor-->>API: Inconsistencia[] (ex.: AREA_AUSENTE)
+            %% Agente 2: Quantificador
+            API->>Quantificador: quantificarGrandezas(ambientes, opcoes)
+            Note over Quantificador: Medição física pura: m², m, m³, un (sem perdas ou materiais)
+            Quantificador-->>API: GrandezasFisicas
 
-            API->>Motor: calcularMateriais(ambientes)
-            Note over Motor: Aplica perdas SINAPI/TCPO e gera memórias auditáveis
-            Motor-->>API: ResultadoCalculo (itens + área total)
+            %% Agente 3: Compositor
+            API->>Compositor: aplicarComposicoes(grandezas, opcoes, ambientes)
+            Note over Compositor: Aplica perdas normativas, coeficientes SINAPI/TCPO e memórias
+            Compositor-->>API: ResultadoCalculo (itens + área total)
+
+            %% Agente 4: Auditor
+            API->>Auditor: auditarCadeia({ ambientes, grandezas, resultado })
+            Note over Auditor: Audita áreas, acabamentos, faixas, duplicidades e confiança
+            Auditor-->>API: Inconsistencia[] (alta, média, baixa)
 
             API-->>UI: HTTP 200 OK (ExtractApiSuccessResponse)
-            UI->>Usuario: Renderizar Dashboard, Memória de Cálculo e Alertas
+            UI->>Usuario: Renderizar Dashboard, Memória Modular e Alertas
         end
     end
 ```
@@ -355,7 +366,7 @@ sequenceDiagram
 
 ## 6. Diagrama de Componentes (Fronteira Arquitetural)
 
-Ilustra a divisão modular do código-fonte, ressaltando o princípio de que a **IA apenas extrai dados visuais/textuais**, enquanto o **Motor de Cálculo é puramente matemático e independente de IA**.
+Ilustra a divisão modular do código-fonte, ressaltando o princípio de que a **IA apenas extrai dados visuais/textuais**, enquanto os **Agentes Quantificador e Compositor realizam o cálculo determinístico puro**, e o **Agente Auditor valida a cadeia ponta a ponta**.
 
 ```mermaid
 flowchart TD
@@ -374,26 +385,32 @@ flowchart TD
         MW_Headers["lib/security/headers.ts"]
     end
 
-    subgraph ModuloExtrator ["Módulo de Leitura: Agente Extrator (src/lib/ia/)"]
+    subgraph ModuloExtrator ["Agente 1: Extrator Multimodal (src/lib/ia/)"]
         IA_Client["client.ts (Google Gen AI SDK)"]
         IA_Prompt["prompt.ts (Prompt Antialucinação v3)"]
         IA_Schema["schema.ts (Strict JSON Schema)"]
         IA_Extract["extract.ts (Leitura e Confiança Determinística)"]
     end
 
-    subgraph ModuloAuditor ["Módulo de Auditoria (src/lib/auditor/)"]
-        AUD_Auditor["auditor.ts (Validação de Inconsistências)"]
+    subgraph ModuloQuantificador ["Agente 2: Quantificador Físico (src/lib/quantificador/)"]
+        QUANT_Core["quantificador.ts (Medição Pura de m², m, m³, un)"]
+        QUANT_Geom["geometria.ts (Perímetros e Dedução de Vãos)"]
     end
 
-    subgraph ModuloCalculo ["Módulo Determinístico: Motor de Cálculo (src/lib/calculator/)"]
-        CALC_Core["calculator.ts (Fórmulas Matemáticas Puras)"]
-        CALC_Comp["composicoes.ts (Catálogo Oficial SINAPI / TCPO)"]
-        CALC_Acab["acabamento.ts (Agrupamento por Tipologia)"]
+    subgraph ModuloCompositor ["Agente 3: Compositor Normativo (src/lib/composicoes/)"]
+        COMP_Core["compositor.ts (Aplicação de Perdas e Memórias)"]
+        COMP_Cat["composicoes.ts (Catálogo Oficial SINAPI / TCPO)"]
+        COMP_Acab["acabamento.ts (Resolução de Materiais)"]
     end
 
-    subgraph ModuloValidacao ["Módulo de Validação Offline (src/lib/validation/)"]
-        VAL_Comp["comparador.ts (Confronto com Gabarito)"]
-        VAL_Rel["relatorio.ts (Métricas de Baseline)"]
+    subgraph ModuloAuditor ["Agente 4: Auditor de Cadeia (src/lib/auditor/)"]
+        AUD_Core["auditor.ts (Orquestrador auditarCadeia)"]
+        AUD_Regras["regras.ts (Regras Isoladas de Consistência)"]
+        AUD_Conf["confianca.ts (Propagação de Confiança)"]
+    end
+
+    subgraph ModuloFachada ["Fachada de Retrocompatibilidade (src/lib/calculator/)"]
+        CALC_Facade["calculator.ts (calcularQuantitativos)"]
     end
 
     %% Conexões
@@ -406,19 +423,30 @@ flowchart TD
     IA_Extract --> IA_Prompt
     IA_Extract --> IA_Schema
 
-    API_Extract --> AUD_Auditor
-    API_Extract --> CALC_Core
+    API_Extract --> QUANT_Core
+    API_Extract --> COMP_Core
+    API_Extract --> AUD_Core
 
-    CALC_Core --> CALC_Comp
-    CALC_Core --> CALC_Acab
+    QUANT_Core --> QUANT_Geom
+    COMP_Core --> COMP_Cat
+    COMP_Core --> COMP_Acab
+    AUD_Core --> AUD_Regras
+    AUD_Core --> AUD_Conf
+
+    CALC_Facade -.-> QUANT_Core
+    CALC_Facade -.-> COMP_Core
 
     %% Fronteira Arquitetural
     classDef iaBoundary fill:#e0f2fe,stroke:#0284c7,stroke-width:2px;
-    classDef calcBoundary fill:#fef3c7,stroke:#d97706,stroke-width:2px;
+    classDef quantBoundary fill:#dcfce7,stroke:#16a34a,stroke-width:2px;
+    classDef compBoundary fill:#fef3c7,stroke:#d97706,stroke-width:2px;
+    classDef audBoundary fill:#f3e8ff,stroke:#9333ea,stroke-width:2px;
     classDef secBoundary fill:#fee2e2,stroke:#dc2626,stroke-width:2px;
 
     class ModuloExtrator iaBoundary;
-    class ModuloCalculo calcBoundary;
+    class ModuloQuantificador quantBoundary;
+    class ModuloCompositor compBoundary;
+    class ModuloAuditor audBoundary;
     class ServidorNext secBoundary;
 ```
 
