@@ -37,6 +37,8 @@ O QuantIA preenche essa lacuna conectando Inteligência Artificial multimodal pa
 > - O **Motor de Cálculo** (`src/lib/calculator/`) executa 100% da matemática, aplicando fatores de perda, índices de consumo oficiais (SINAPI/TCPO) e regras de arredondamento.
 > - Toda quantidade gerada possui uma **Memória de Cálculo** rastreável, permitindo ao orçamentista verificar de onde cada número se originou.
 
+Para a especificação exata de quais materiais são extraídos, quais exigem documentos complementares e quais não são quantificáveis em planta baixa, consulte o documento normativo de delimitação de escopo: **[Mapa de Cobertura de Materiais (docs/COBERTURA-MATERIAIS.md)](./COBERTURA-MATERIAIS.md)**.
+
 ---
 
 ## 2. Perfis de Usuário e Matriz de Acesso (RBAC)
