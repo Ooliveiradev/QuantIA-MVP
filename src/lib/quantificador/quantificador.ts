@@ -27,6 +27,12 @@ export interface OpcoesQuantificador {
   readonly peDireitoM?: number;
   /** Quadro de esquadrias lido na prancha (portas e janelas). */
   readonly esquadrias?: readonly Esquadria[];
+  /** Dados estruturais complementares (Issue #87). */
+  readonly estrutural?: import("@/types/multidocumento").ExtracaoEstrutural | null;
+  /** Dados elétricos complementares (Issue #87). */
+  readonly eletrico?: import("@/types/multidocumento").ExtracaoEletrico | null;
+  /** Dados hidrossanitários complementares (Issue #87). */
+  readonly hidrossanitario?: import("@/types/multidocumento").ExtracaoHidrossanitario | null;
 }
 
 /**
@@ -189,6 +195,107 @@ export function quantificarGrandezas(
     };
   });
 
+  // 9. Grandezas de disciplinas complementares (Issue #87)
+  let volumeConcretoEstruturalM3: GrandezaValor<number> | undefined;
+  let massaAcoEstruturalKg: GrandezaValor<number> | undefined;
+  let areaFormasEstruturalM2: GrandezaValor<number> | undefined;
+
+  if (opcoes?.estrutural) {
+    const est = opcoes.estrutural;
+    const vol = est.volumeConcretoTotalM3 ?? (est.elementos.length > 0 ? somar(est.elementos, (e) => e.volumeM3) : 0);
+    if (vol > 0) {
+      volumeConcretoEstruturalM3 = {
+        valor: arredondar2Casas(vol),
+        unidade: "m³",
+        origem: est.volumeConcretoTotalM3 ? "lido" : "derivado",
+        confianca: "alta",
+        detalhes: "Volume de concreto usinado extraído do projeto estrutural.",
+      };
+
+      const massaAco = est.massaTotalAcoKg ?? (est.taxaAcoKgM3 ? vol * est.taxaAcoKgM3 : somar(est.elementos, (e) => e.armaduraKg ?? 0));
+      if (massaAco > 0) {
+        massaAcoEstruturalKg = {
+          valor: arredondar2Casas(massaAco),
+          unidade: "kg",
+          origem: est.massaTotalAcoKg ? "lido" : "derivado",
+          confianca: "alta",
+          detalhes: "Massa de armadura de aço CA-50 extraída do projeto estrutural.",
+        };
+      }
+
+      const formas = est.areaFormasM2 ?? somar(est.elementos, (e) => e.areaFormasM2 ?? 0);
+      if (formas > 0) {
+        areaFormasEstruturalM2 = {
+          valor: arredondar2Casas(formas),
+          unidade: "m²",
+          origem: est.areaFormasM2 ? "lido" : "derivado",
+          confianca: "alta",
+          detalhes: "Área de contato de formas de madeira extraída do projeto estrutural.",
+        };
+      }
+    }
+  }
+
+  let totalPontosEletricos: GrandezaValor<number> | undefined;
+  let comprimentoEletrodutosM: GrandezaValor<number> | undefined;
+  let comprimentoCabosEletricosM: GrandezaValor<number> | undefined;
+
+  if (opcoes?.eletrico) {
+    const el = opcoes.eletrico;
+    if (el.totalPontosTomadaIluminacao > 0) {
+      totalPontosEletricos = {
+        valor: el.totalPontosTomadaIluminacao,
+        unidade: "un",
+        origem: "lido",
+        confianca: "alta",
+        detalhes: "Contagem de pontos elétricos lida do projeto elétrico.",
+      };
+    }
+    if (el.comprimentoEletrodutosM > 0) {
+      comprimentoEletrodutosM = {
+        valor: arredondar2Casas(el.comprimentoEletrodutosM),
+        unidade: "m",
+        origem: "lido",
+        confianca: "alta",
+        detalhes: "Metragem linear de eletrodutos flexíveis lida do projeto elétrico.",
+      };
+    }
+    if (el.comprimentoCabosFiosM > 0) {
+      comprimentoCabosEletricosM = {
+        valor: arredondar2Casas(el.comprimentoCabosFiosM),
+        unidade: "m",
+        origem: "lido",
+        confianca: "alta",
+        detalhes: "Metragem linear de condutores de cobre lida do projeto elétrico.",
+      };
+    }
+  }
+
+  let tubulacaoEsgotoM: GrandezaValor<number> | undefined;
+  let tubulacaoAguaFriaM: GrandezaValor<number> | undefined;
+
+  if (opcoes?.hidrossanitario) {
+    const hid = opcoes.hidrossanitario;
+    if (hid.comprimentoTubulacaoEsgotoM > 0) {
+      tubulacaoEsgotoM = {
+        valor: arredondar2Casas(hid.comprimentoTubulacaoEsgotoM),
+        unidade: "m",
+        origem: "lido",
+        confianca: "alta",
+        detalhes: "Metragem linear de tubulação de esgoto PVC lida do projeto hidrossanitário.",
+      };
+    }
+    if (hid.comprimentoTubulacaoAguaFriaM > 0) {
+      tubulacaoAguaFriaM = {
+        valor: arredondar2Casas(hid.comprimentoTubulacaoAguaFriaM),
+        unidade: "m",
+        origem: "lido",
+        confianca: "alta",
+        detalhes: "Metragem linear de tubulação de água fria PVC lida do projeto hidrossanitário.",
+      };
+    }
+  }
+
   return {
     pisosPorAcabamento,
     areaTotalPisoM2,
@@ -200,6 +307,14 @@ export function quantificarGrandezas(
     esquadrias,
     volumeTotalM3,
     ambientesDetalhados,
+    volumeConcretoEstruturalM3,
+    massaAcoEstruturalKg,
+    areaFormasEstruturalM2,
+    totalPontosEletricos,
+    comprimentoEletrodutosM,
+    comprimentoCabosEletricosM,
+    tubulacaoEsgotoM,
+    tubulacaoAguaFriaM,
   };
 }
 

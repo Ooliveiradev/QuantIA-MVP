@@ -160,5 +160,21 @@ export interface GrandezasFisicas {
   volumeTotalM3: GrandezaValor<number>;
   /** Detalhamento geométrico individual de cada ambiente extraído com área */
   ambientesDetalhados: DetalheAmbienteFisico[];
+  /** Volume de concreto estrutural usinado (m³) (Issue #87) */
+  volumeConcretoEstruturalM3?: GrandezaValor<number>;
+  /** Massa total de armadura de aço CA-50/60 (kg) (Issue #87) */
+  massaAcoEstruturalKg?: GrandezaValor<number>;
+  /** Área de formas de madeira (m²) (Issue #87) */
+  areaFormasEstruturalM2?: GrandezaValor<number>;
+  /** Total de pontos elétricos de tomada e iluminação (un) (Issue #87) */
+  totalPontosEletricos?: GrandezaValor<number>;
+  /** Comprimento de eletrodutos flexíveis (m) (Issue #87) */
+  comprimentoEletrodutosM?: GrandezaValor<number>;
+  /** Comprimento de cabos flexíveis de cobre (m) (Issue #87) */
+  comprimentoCabosEletricosM?: GrandezaValor<number>;
+  /** Comprimento total de tubulação PVC esgoto (m) (Issue #87) */
+  tubulacaoEsgotoM?: GrandezaValor<number>;
+  /** Comprimento total de tubulação PVC água fria (m) (Issue #87) */
+  tubulacaoAguaFriaM?: GrandezaValor<number>;
 }
 

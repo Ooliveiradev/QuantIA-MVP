@@ -76,4 +76,70 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     expect(resultado.areaTotalM2).toBe(10);
     expect(resultado.itens.length).toBeGreaterThan(0);
   });
+
+  it("calcula materiais de disciplinas complementares (estrutura, elétrica, hidrossanitário) e aplica resolução temporal", () => {
+    const grandezas = quantificarGrandezas([criarAmbiente("Sala", 30)], {
+      estrutural: {
+        volumeConcretoTotalM3: 20,
+        taxaAcoKgM3: 100,
+        massaTotalAcoKg: 2000,
+        areaFormasM2: 150,
+        classeConcretoFck: "C30",
+        elementos: [],
+      },
+      eletrico: {
+        totalPontosTomadaIluminacao: 30,
+        comprimentoEletrodutosM: 60,
+        comprimentoCabosFiosM: 180,
+        totalQuadrosDistribuicao: 1,
+        pontosPorAmbiente: [],
+      },
+      hidrossanitario: {
+        comprimentoTubulacaoAguaFriaM: 25,
+        comprimentoTubulacaoEsgotoM: 20,
+        totalPontosConsumo: 5,
+        totalPecasConexoes: 15,
+        tubulacoesPorAmbiente: [],
+      },
+    });
+
+    const resultado = aplicarComposicoes(grandezas, {
+      scopeItemIds: ["estrutura", "eletrica", "hidrossanitario"],
+      filtroResolucao: {
+        dataReferencia: "2026-09-01",
+      },
+    });
+
+    // Estrutura
+    const concreto = resultado.itens.find((i) => i.material.includes("Concreto Usinado"));
+    expect(concreto).toBeDefined();
+    expect(concreto?.quantidade).toBeCloseTo(20 * 1.03, 2); // 20.6 m³
+    expect(concreto?.memoriaEstruturada?.composicao?.codigo).toBe("94970");
+
+    const aco = resultado.itens.find((i) => i.material.includes("Aço CA-50"));
+    expect(aco).toBeDefined();
+    expect(aco?.quantidade).toBeCloseTo(2000 * 1.07, 2); // 2140 kg
+
+    const formas = resultado.itens.find((i) => i.material.includes("Formas"));
+    expect(formas).toBeDefined();
+    expect(formas?.quantidade).toBeCloseTo(150 * 1.05, 2); // 157.5 m²
+
+    // Elétrica
+    const pontos = resultado.itens.find((i) => i.material.includes("Pontos de Tomada"));
+    expect(pontos).toBeDefined();
+    expect(pontos?.quantidade).toBe(30);
+
+    const eletrodutos = resultado.itens.find((i) => i.material.includes("Eletroduto"));
+    expect(eletrodutos).toBeDefined();
+    expect(eletrodutos?.quantidade).toBeCloseTo(60 * 1.05, 2);
+
+    // Hidrossanitário
+    const esgoto = resultado.itens.find((i) => i.material.includes("Esgoto"));
+    expect(esgoto).toBeDefined();
+    expect(esgoto?.quantidade).toBeCloseTo(20 * 1.05, 2);
+
+    const agua = resultado.itens.find((i) => i.material.includes("Água Fria"));
+    expect(agua).toBeDefined();
+    expect(agua?.quantidade).toBeCloseTo(25 * 1.05, 2);
+  });
 });

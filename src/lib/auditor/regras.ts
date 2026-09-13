@@ -191,3 +191,28 @@ export function verificarConfiancaBaixa(
 
   return inconsistencias;
 }
+
+/**
+ * Regra 6: Detecta divergências dimensionais entre projetos de diferentes disciplinas (Issue #87).
+ * Ex: Arquitetura indica que a Sala tem 20m² mas a prancha Elétrica indica 25m².
+ */
+export function verificarDivergenciaDisciplinas(
+  divergencias: readonly import("@/types/multidocumento").DivergenciaAmbienteDisciplina[] = [],
+): Inconsistencia[] {
+  return divergencias.map((d) => {
+    const nomeDisc =
+      d.disciplina === "eletrico"
+        ? "Elétrica"
+        : d.disciplina === "hidrossanitario"
+          ? "Hidrossanitária"
+          : "Estrutural";
+
+    return {
+      tipo: "DIVERGENCIA_DISCIPLINAS",
+      ambiente: d.ambiente,
+      mensagem: `Divergência inter-disciplinar no ambiente "${d.ambiente}": Arquitetura indica ${formatarNumeroPtBr(d.areaArquiteturaM2)}m² enquanto o projeto de ${nomeDisc} indica ${formatarNumeroPtBr(d.areaDisciplinaM2)}m² (variação de ${d.percentualDivergencia}%).`,
+      severidade: "media",
+      acaoSugerida: `Consulte os projetistas de Arquitetura e ${nomeDisc} para compatibilizar a área de "${d.ambiente}".`,
+    };
+  });
+}

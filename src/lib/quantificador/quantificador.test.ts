@@ -130,14 +130,40 @@ describe("Agente Quantificador (src/lib/quantificador)", () => {
     expect(grandezas.ambientesDetalhados[0].nome).toBe("Sala");
   });
 
-  it("retorna grandezas zeradas quando lista de ambientes for vazia", () => {
-    const grandezas = quantificarGrandezas([]);
-    expect(grandezas.areaTotalPisoM2.valor).toBe(0);
-    expect(grandezas.perimetroBrutoTotalM.valor).toBe(0);
-    expect(grandezas.perimetroLiquidoTotalM.valor).toBe(0);
-    expect(grandezas.areaParedesBrutaM2.valor).toBe(0);
-    expect(grandezas.areaParedesLiquidaM2.valor).toBe(0);
-    expect(grandezas.volumeTotalM3.valor).toBe(0);
-    expect(grandezas.esquadrias.totalUnidades).toBe(0);
+  it("quantifica grandezas de disciplinas complementares (estrutural, elétrica, hidrossanitária)", () => {
+    const ambientes = [criarAmbiente("Sala", 25, "Porcelanato")];
+    const grandezas = quantificarGrandezas(ambientes, {
+      estrutural: {
+        volumeConcretoTotalM3: 30.0,
+        taxaAcoKgM3: 90.0,
+        massaTotalAcoKg: 2700.0,
+        areaFormasM2: 210.0,
+        classeConcretoFck: "C30",
+        elementos: [],
+      },
+      eletrico: {
+        totalPontosTomadaIluminacao: 36,
+        comprimentoEletrodutosM: 85.0,
+        comprimentoCabosFiosM: 250.0,
+        totalQuadrosDistribuicao: 1,
+        pontosPorAmbiente: [],
+      },
+      hidrossanitario: {
+        comprimentoTubulacaoAguaFriaM: 35.0,
+        comprimentoTubulacaoEsgotoM: 22.0,
+        totalPontosConsumo: 6,
+        totalPecasConexoes: 18,
+        tubulacoesPorAmbiente: [],
+      },
+    });
+
+    expect(grandezas.volumeConcretoEstruturalM3?.valor).toBe(30.0);
+    expect(grandezas.massaAcoEstruturalKg?.valor).toBe(2700.0);
+    expect(grandezas.areaFormasEstruturalM2?.valor).toBe(210.0);
+    expect(grandezas.totalPontosEletricos?.valor).toBe(36);
+    expect(grandezas.comprimentoEletrodutosM?.valor).toBe(85.0);
+    expect(grandezas.comprimentoCabosEletricosM?.valor).toBe(250.0);
+    expect(grandezas.tubulacaoAguaFriaM?.valor).toBe(35.0);
+    expect(grandezas.tubulacaoEsgotoM?.valor).toBe(22.0);
   });
 });

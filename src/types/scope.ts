@@ -7,12 +7,21 @@ export type ScopeItemId =
   | "rejunte"
   | "rodape"
   | "emboco_reboco"
-  | "pintura";
+  | "pintura"
+  | "estrutura"
+  | "eletrica"
+  | "hidrossanitario";
 
 /**
  * Categorias macro de materiais da construção civil.
  */
-export type ScopeCategory = "pisos" | "rodapes" | "paredes";
+export type ScopeCategory =
+  | "pisos"
+  | "rodapes"
+  | "paredes"
+  | "estrutura"
+  | "eletrica"
+  | "hidrossanitario";
 
 /**
  * Metadados descritivos de um item do escopo.

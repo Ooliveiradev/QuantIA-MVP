@@ -22,6 +22,9 @@ export type ExtractApiSuccessResponse = {
   inconsistencias: Inconsistencia[];
   promptVersion?: string;
   modelo?: string;
+  /** Metadados consolidados de ingestão multi-documento (Issue #87). */
+  multiDocumento?: import("@/types/multidocumento").ExtracaoMultiDocumento;
+  documentosProcessados?: import("@/types/multidocumento").DocumentoProcessadoInfo[];
 };
 
 export type ExtractApiErrorResponse = {
