@@ -45,6 +45,14 @@ function renderBadgeConfianca(confianca?: import("@/types/extraction").NivelConf
   }
 }
 
+function isItemDerivado(item: ItemCalculo): boolean {
+  return (
+    item.unidade === "m" ||
+    item.material === "Emboço e Reboco Interno" ||
+    item.material.startsWith("Pintura Acrílica")
+  );
+}
+
 /**
  * Tabela quantitativa de materiais com linha expansível exibindo a memória
  * de cálculo e indicador de confiança ponta a ponta (Epic #5, issues #34, #35 e #83).
@@ -92,8 +100,11 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                 <TableCell className="font-medium text-foreground">
                   <div className="flex items-center gap-2">
                     <span>{item.material}</span>
-                    {item.memoriaEstruturada?.origem.classeDado === "derivado" ? (
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider">
+                    {isItemDerivado(item) ? (
+                      <span
+                        aria-hidden="true"
+                        className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider"
+                      >
                         Derivado
                       </span>
                     ) : null}
