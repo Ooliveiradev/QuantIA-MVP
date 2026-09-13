@@ -214,7 +214,10 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
       <div className="rounded-lg border border-border/60 bg-muted/40 p-3 text-xs">
         <div className="flex items-center gap-1.5 font-semibold text-foreground mb-1">
           <Icon name="calculate" size={16} className="text-muted-foreground" />
-          <span>Fórmula e Cadeia de Cálculo Auditável:</span>
+          <span>Memória de cálculo:</span>
+          <span className="text-muted-foreground font-normal">
+            Fórmula e Cadeia de Cálculo Auditável:
+          </span>
         </div>
         <p className="text-muted-foreground leading-relaxed font-mono text-[11px] sm:text-xs">
           {item.memoria}
