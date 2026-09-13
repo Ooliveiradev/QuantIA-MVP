@@ -132,7 +132,7 @@ export function gerarParecerExecutivo(
     .map((i) => i.material)
     .join(", ");
 
-  let sintesePerfil = "";
+  let sintesePerfil: string;
   if (perfil === "comercial") {
     sintesePerfil = `Levantamento executivo elaborado para apresentação comercial, contemplando ${totalAmbientes} ambiente(s) com área total de ${areaBruta} m² (${areaComPerda} m² com margem de segurança de ${margem}%). Principais insumos: ${principaisMateriais || "acabamentos padronizados"}.`;
   } else if (perfil === "tecnico") {

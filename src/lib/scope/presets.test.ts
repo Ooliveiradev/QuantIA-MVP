@@ -18,7 +18,7 @@ import {
 
 describe("Catálogo de Escopo e Modelos Prontos", () => {
   it("contém todos os itens previstos nas categorias esperadas", () => {
-    expect(SCOPE_ITEMS.length).toBe(6);
+    expect(SCOPE_ITEMS.length).toBe(9);
     expect(ALL_SCOPE_ITEM_IDS).toEqual([
       "piso",
       "argamassa",
@@ -26,6 +26,9 @@ describe("Catálogo de Escopo e Modelos Prontos", () => {
       "rodape",
       "emboco_reboco",
       "pintura",
+      "estrutura",
+      "eletrica",
+      "hidrossanitario",
     ]);
   });
 
@@ -34,6 +37,9 @@ describe("Catálogo de Escopo e Modelos Prontos", () => {
     expect(grupos.has("Pisos & Pavimentação")).toBe(true);
     expect(grupos.has("Rodapés & Acabamentos")).toBe(true);
     expect(grupos.has("Paredes & Revestimentos")).toBe(true);
+    expect(grupos.has("Estrutural")).toBe(true);
+    expect(grupos.has("Elétrica")).toBe(true);
+    expect(grupos.has("Hidrossanitário")).toBe(true);
 
     const pisos = grupos.get("Pisos & Pavimentação");
     expect(pisos?.length).toBe(3);

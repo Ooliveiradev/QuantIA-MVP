@@ -205,5 +205,25 @@ describe("Agente Auditor (src/lib/auditor)", () => {
       const ultimas = inconsistencias.slice(-2);
       expect(ultimas.every((i) => i.severidade === "baixa")).toBe(true);
     });
+
+    it("audita divergências inter-disciplinares através de auditarCadeia", () => {
+      const ambientes: Ambiente[] = [ambiente("Sala", 20, "Porcelanato")];
+      const divergencias = [
+        {
+          ambiente: "Sala",
+          areaArquiteturaM2: 20,
+          areaDisciplinaM2: 26,
+          disciplina: "eletrico" as const,
+          diferencaM2: 6,
+          percentualDivergencia: 30,
+        },
+      ];
+
+      const inconsistencias = auditarCadeia({ ambientes, divergencias });
+      expect(inconsistencias.some((i) => i.tipo === "DIVERGENCIA_DISCIPLINAS")).toBe(true);
+      const div = inconsistencias.find((i) => i.tipo === "DIVERGENCIA_DISCIPLINAS");
+      expect(div?.severidade).toBe("media");
+      expect(div?.mensagem).toContain("Elétrica");
+    });
   });
 });

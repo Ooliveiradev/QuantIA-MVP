@@ -478,19 +478,19 @@ export function montarEstruturaPlanilhas(
     {
       nome: "Memória de Cálculo",
       dados: memoriaSheet,
-      ativa: config.incluirAbaMemoria !== false,
+      ativa: config.incluirAbaMemoria,
       congelarLinhas: 1,
     },
     {
       nome: "Ambientes Auditados",
       dados: ambientesSheet,
-      ativa: config.incluirAbaAmbientes !== false,
+      ativa: config.incluirAbaAmbientes,
       congelarLinhas: 1,
     },
     {
       nome: "Inconsistências",
       dados: inconsistenciasSheet,
-      ativa: config.incluirAbaInconsistencias !== false,
+      ativa: config.incluirAbaInconsistencias,
       congelarLinhas: 1,
     },
   ];

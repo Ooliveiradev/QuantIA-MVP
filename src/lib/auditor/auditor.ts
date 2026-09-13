@@ -1,18 +1,21 @@
 import type { Ambiente } from "@/types/extraction";
 import type { Inconsistencia } from "@/types/auditor";
 import type { GrandezasFisicas, ResultadoCalculo } from "@/types/calculo";
+import type { DivergenciaAmbienteDisciplina } from "@/types/multidocumento";
 import {
   verificarAcabamentoAusente,
   verificarAmbientesDuplicados,
   verificarAreaAusente,
   verificarAreaForaDeFaixa,
   verificarConfiancaBaixa,
+  verificarDivergenciaDisciplinas,
 } from "./regras";
 
 export interface ContextoAuditoria {
   readonly ambientes: readonly Ambiente[];
   readonly grandezas?: GrandezasFisicas;
   readonly resultado?: ResultadoCalculo;
+  readonly divergencias?: readonly DivergenciaAmbienteDisciplina[];
 }
 
 export interface OpcoesAuditoria {
@@ -21,6 +24,7 @@ export interface OpcoesAuditoria {
   readonly desativarAreaForaDeFaixa?: boolean;
   readonly desativarAmbientesDuplicados?: boolean;
   readonly desativarConfiancaBaixa?: boolean;
+  readonly desativarDivergenciaDisciplinas?: boolean;
 }
 
 const ORDEM_SEVERIDADE: Record<string, number> = {
@@ -64,6 +68,11 @@ export function auditarCadeia(
   // 5. Auditoria de resultados: itens calculados com confiança rebaixada
   if (!opcoes?.desativarConfiancaBaixa && contexto.resultado) {
     inconsistencias.push(...verificarConfiancaBaixa(contexto.resultado.itens));
+  }
+
+  // 6. Auditoria de divergências inter-disciplinares (Issue #87)
+  if (!opcoes?.desativarDivergenciaDisciplinas && contexto.divergencias) {
+    inconsistencias.push(...verificarDivergenciaDisciplinas(contexto.divergencias));
   }
 
   // Ordena por severidade: alta primeiro, depois media, depois baixa

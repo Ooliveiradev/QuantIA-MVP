@@ -143,22 +143,38 @@ export interface GrandezasFisicas {
   /** Áreas de piso em m² agrupadas pelo acabamento lido na prancha */
   pisosPorAcabamento: GrandezaPisoPorAcabamento[];
   /** Área total de piso (m²) somando todos os ambientes com área extraída */
-  areaTotalPisoM2: GrandezaValor<number>;
+  areaTotalPisoM2: GrandezaValor;
   /** Perímetro bruto total em metros lineares (m) */
-  perimetroBrutoTotalM: GrandezaValor<number>;
+  perimetroBrutoTotalM: GrandezaValor;
   /** Perímetro líquido total (m) deduzindo vãos de portas */
-  perimetroLiquidoTotalM: GrandezaValor<number>;
+  perimetroLiquidoTotalM: GrandezaValor;
   /** Pé-direito adotado em metros (m) */
-  peDireitoM: GrandezaValor<number>;
+  peDireitoM: GrandezaValor;
   /** Área bruta total de paredes verticais (m²) = perímetro bruto × pé-direito */
-  areaParedesBrutaM2: GrandezaValor<number>;
+  areaParedesBrutaM2: GrandezaValor;
   /** Área líquida total de paredes verticais (m²) = área bruta − vãos de esquadrias */
-  areaParedesLiquidaM2: GrandezaValor<number>;
+  areaParedesLiquidaM2: GrandezaValor;
   /** Contagem física de esquadrias e dimensionamento de vãos (un e m²) */
   esquadrias: GrandezaEsquadrias;
   /** Volume total geométrico interno (m³) = área de piso × pé-direito */
-  volumeTotalM3: GrandezaValor<number>;
+  volumeTotalM3: GrandezaValor;
   /** Detalhamento geométrico individual de cada ambiente extraído com área */
   ambientesDetalhados: DetalheAmbienteFisico[];
+  /** Volume de concreto estrutural usinado (m³) (Issue #87) */
+  volumeConcretoEstruturalM3?: GrandezaValor;
+  /** Massa total de armadura de aço CA-50/60 (kg) (Issue #87) */
+  massaAcoEstruturalKg?: GrandezaValor;
+  /** Área de formas de madeira (m²) (Issue #87) */
+  areaFormasEstruturalM2?: GrandezaValor;
+  /** Total de pontos elétricos de tomada e iluminação (un) (Issue #87) */
+  totalPontosEletricos?: GrandezaValor;
+  /** Comprimento de eletrodutos flexíveis (m) (Issue #87) */
+  comprimentoEletrodutosM?: GrandezaValor;
+  /** Comprimento de cabos flexíveis de cobre (m) (Issue #87) */
+  comprimentoCabosEletricosM?: GrandezaValor;
+  /** Comprimento total de tubulação PVC esgoto (m) (Issue #87) */
+  tubulacaoEsgotoM?: GrandezaValor;
+  /** Comprimento total de tubulação PVC água fria (m) (Issue #87) */
+  tubulacaoAguaFriaM?: GrandezaValor;
 }
 

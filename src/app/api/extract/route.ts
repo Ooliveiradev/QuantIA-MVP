@@ -10,9 +10,13 @@ import {
   type ExtractionErrorCode,
 } from "@/lib/ia/extract";
 import { EXTRACT_AMBIENTES_PROMPT_VERSION } from "@/lib/ia/prompt";
+import { extrairMultiDocumentos, type DocumentoEntradaMulti } from "@/lib/ia/multi-extract";
+import { inferirDisciplinaPorNomeArquivo } from "@/lib/ia/disciplinas/classificador";
 import { guardExtractRequest } from "@/lib/security/request-guard";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ExtractApiResponse } from "@/types/upload";
+import type { DisciplinaDocumento, ExtracaoMultiDocumento } from "@/types/multidocumento";
+import type { FiltroResolucaoComposicao, ParametroProprioUsuario } from "@/types/composicao";
 
 // Buffer/Node APIs são necessários para lidar com o PDF — não roda no Edge Runtime.
 export const runtime = "nodejs";
@@ -58,37 +62,56 @@ export async function POST(request: Request) {
     );
   }
 
-  const file = formData.get("file");
+  const multiFiles = formData.getAll("files").filter((f): f is File => f instanceof File);
+  const singleFile = formData.get("file");
+  const files: File[] =
+    multiFiles.length > 0
+      ? multiFiles
+      : singleFile instanceof File
+        ? [singleFile]
+        : [];
 
-  if (!(file instanceof File)) {
+  if (files.length === 0) {
     return NextResponse.json<ExtractApiResponse>(
       { status: "error", message: "Nenhum arquivo foi enviado." },
       { status: 400 },
     );
   }
 
-  // Validação preliminar de metadados (extensão, MIME e tamanho máximo)
-  const metaValidation = validatePdfFile(file);
-
-  if (!metaValidation.valid) {
-    return NextResponse.json<ExtractApiResponse>(
-      { status: "error", message: metaValidation.message },
-      { status: 400 },
-    );
+  // Mapeamento opcional de disciplinas enviado pelo cliente
+  let mapaDisciplinas: Record<string, DisciplinaDocumento> = {};
+  const disciplinasRaw = formData.get("disciplinas");
+  if (typeof disciplinasRaw === "string" && disciplinasRaw.trim()) {
+    try {
+      mapaDisciplinas = JSON.parse(disciplinasRaw);
+    } catch {
+      // Ignora payload malformado e utiliza inferência automática
+    }
   }
 
-  const pdfBuffer = Buffer.from(await file.arrayBuffer());
+  // Resolução temporal e parâmetros próprios de composições (Issue #85)
+  const dataReferenciaRaw = formData.get("dataReferencia");
+  const dataReferencia =
+    typeof dataReferenciaRaw === "string" && dataReferenciaRaw.trim()
+      ? dataReferenciaRaw.trim()
+      : undefined;
 
-  // Validação estrita de tipo real via assinatura de bytes (magic number %PDF-)
-  const magicValidation = validatePdfFile(file, pdfBuffer);
-
-  if (!magicValidation.valid) {
-    return NextResponse.json<ExtractApiResponse>(
-      { status: "error", message: magicValidation.message },
-      { status: 400 },
-    );
+  let parametrosProprios: ParametroProprioUsuario[] | undefined;
+  const paramPropriosRaw = formData.get("parametrosProprios");
+  if (typeof paramPropriosRaw === "string" && paramPropriosRaw.trim()) {
+    try {
+      parametrosProprios = JSON.parse(paramPropriosRaw);
+    } catch {
+      // Ignora payload malformado
+    }
   }
 
+  const filtroResolucao: FiltroResolucaoComposicao = {
+    dataReferencia,
+    parametrosProprios,
+  };
+
+  // Escopo de itens selecionados
   const scopeRaw = formData.get("scope");
   let scopeItemIds: import("@/types/scope").ScopeItemId[] | undefined;
   if (typeof scopeRaw === "string" && scopeRaw.trim()) {
@@ -105,19 +128,77 @@ export async function POST(request: Request) {
     }
   }
 
-  try {
-    // 1. Agente Extrator (src/lib/ia): leitura multimodal da planta
-    const data = await extractAmbientes(pdfBuffer, {
-      timeoutMs: GEMINI_TIMEOUT_MS,
+  // Validação estrita de cada arquivo
+  const documentosParaProcessar: DocumentoEntradaMulti[] = [];
+  for (const file of files) {
+    const metaValidation = validatePdfFile(file);
+    if (!metaValidation.valid) {
+      const msg =
+        files.length > 1
+          ? `${file.name}: ${metaValidation.message}`
+          : metaValidation.message ?? "Envie um arquivo no formato PDF.";
+      return NextResponse.json<ExtractApiResponse>(
+        { status: "error", message: msg },
+        { status: 400 },
+      );
+    }
+
+    const pdfBuffer = Buffer.from(await file.arrayBuffer());
+    const magicValidation = validatePdfFile(file, pdfBuffer);
+    if (!magicValidation.valid) {
+      const msg =
+        files.length > 1
+          ? `${file.name}: ${magicValidation.message}`
+          : magicValidation.message ?? "Envie um arquivo no formato PDF.";
+      return NextResponse.json<ExtractApiResponse>(
+        { status: "error", message: msg },
+        { status: 400 },
+      );
+    }
+
+    const disciplina =
+      mapaDisciplinas[file.name] || inferirDisciplinaPorNomeArquivo(file.name);
+
+    documentosParaProcessar.push({
+      buffer: pdfBuffer,
+      nomeArquivo: file.name,
+      tamanhoBytes: file.size,
+      disciplina,
     });
+  }
+
+  try {
+    const isMultiDoc = documentosParaProcessar.length > 1;
+
+    let data: import("@/types/extraction").ExtractionResult;
+    let multiDocResult: ExtracaoMultiDocumento | undefined;
+
+    if (isMultiDoc) {
+      multiDocResult = await extrairMultiDocumentos(documentosParaProcessar, {
+        timeoutMs: GEMINI_TIMEOUT_MS,
+      });
+      data = multiDocResult.arquitetura ?? {
+        ambientes: [],
+        esquadrias: [],
+        projeto: multiDocResult.projeto,
+      };
+    } else {
+      // Arquivo único (Arquitetura padrão com retrocompatibilidade total)
+      data = await extractAmbientes(documentosParaProcessar[0].buffer, {
+        timeoutMs: GEMINI_TIMEOUT_MS,
+      });
+    }
 
     // 2. Agente Quantificador (src/lib/quantificador): medição pura das grandezas físicas
     const grandezas = quantificarGrandezas(data.ambientes, {
       peDireitoM: data.pe_direito_m ?? undefined,
       esquadrias: data.esquadrias,
+      estrutural: multiDocResult?.estrutural,
+      eletrico: multiDocResult?.eletrico,
+      hidrossanitario: multiDocResult?.hidrossanitario,
     });
 
-    // 3. Agente de Composições (src/lib/composicoes): conversão com perdas e consumos SINAPI
+    // 3. Agente de Composições (src/lib/composicoes): conversão com perdas e composições versionadas
     const resultado = aplicarComposicoes(
       grandezas,
       {
@@ -125,6 +206,7 @@ export async function POST(request: Request) {
         esquadrias: data.esquadrias,
         peDireitoM: data.pe_direito_m ?? undefined,
         totalAmbientesInformados: data.ambientes.length,
+        filtroResolucao,
       },
       data.ambientes,
     );
@@ -134,17 +216,29 @@ export async function POST(request: Request) {
       ambientes: data.ambientes,
       grandezas,
       resultado,
+      divergencias: multiDocResult?.divergencias,
     });
+
+    const nomeExibicao = isMultiDoc
+      ? `${documentosParaProcessar.length} pranchas (${documentosParaProcessar.map((d) => d.disciplina).join(", ")})`
+      : files[0].name;
+
+    const tamanhoTotal = documentosParaProcessar.reduce(
+      (acc, d) => acc + d.tamanhoBytes,
+      0,
+    );
 
     return NextResponse.json<ExtractApiResponse>({
       status: "ok",
-      fileName: file.name,
-      fileSize: file.size,
+      fileName: nomeExibicao,
+      fileSize: tamanhoTotal,
       data,
       resultado,
       inconsistencias,
       promptVersion: EXTRACT_AMBIENTES_PROMPT_VERSION,
       modelo: GEMINI_MODEL,
+      multiDocumento: multiDocResult,
+      documentosProcessados: multiDocResult?.documentosProcessados,
     });
   } catch (error) {
     if (error instanceof ExtractionError) {
@@ -159,3 +253,4 @@ export async function POST(request: Request) {
     );
   }
 }
+

@@ -52,6 +52,33 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     description: "Pintura em paredes internas com fundo preparador e duas demãos.",
     badge: "Derivado",
   },
+  {
+    id: "estrutura",
+    name: "Estrutura (Concreto, Aço e Formas)",
+    category: "estrutura",
+    categoryLabel: "Estrutural",
+    unit: "m³",
+    description: "Concreto usinado Fck 30 MPa, armadura CA-50 e formas de madeira compensada.",
+    badge: "Multi-Doc",
+  },
+  {
+    id: "eletrica",
+    name: "Instalações Elétricas (Pontos e Cabos)",
+    category: "eletrica",
+    categoryLabel: "Elétrica",
+    unit: "un",
+    description: "Pontos de tomada/luz, eletrodutos flexíveis e condutores de cobre.",
+    badge: "Multi-Doc",
+  },
+  {
+    id: "hidrossanitario",
+    name: "Instalações Hidrossanitárias",
+    category: "hidrossanitario",
+    categoryLabel: "Hidrossanitário",
+    unit: "m",
+    description: "Tubulações prediais de água fria e esgoto sanitário em PVC.",
+    badge: "Multi-Doc",
+  },
 ];
 
 export const TEMPLATE_PRESETS: readonly ScopePreset[] = [
@@ -60,6 +87,23 @@ export const TEMPLATE_PRESETS: readonly ScopePreset[] = [
     name: "Padrão Completo",
     description: "Quantifica pisos, argamassa, rejunte, rodapés e acabamentos de paredes.",
     itemIds: ["piso", "argamassa", "rejunte", "rodape", "emboco_reboco", "pintura"],
+    isBuiltIn: true,
+  },
+  {
+    id: "todas-disciplinas",
+    name: "Todas as Disciplinas (Global)",
+    description: "Arquitetura completa + Estrutural + Elétrica + Hidrossanitária.",
+    itemIds: [
+      "piso",
+      "argamassa",
+      "rejunte",
+      "rodape",
+      "emboco_reboco",
+      "pintura",
+      "estrutura",
+      "eletrica",
+      "hidrossanitario",
+    ],
     isBuiltIn: true,
   },
   {

@@ -22,7 +22,9 @@ import {
   calcularEmbocoReboco,
   calcularPinturaInterna,
 } from "@/lib/calculator/paredes";
-import { arredondar4Casas } from "@/lib/quantificador/geometria";
+import { arredondar4Casas, arredondar2Casas } from "@/lib/quantificador/geometria";
+import { resolverComposicao } from "./resolvedor";
+import type { FiltroResolucaoComposicao } from "@/types/composicao";
 
 /**
  * Opções de parametrização para o Agente de Composições.
@@ -37,6 +39,8 @@ export interface OpcoesComposicoes {
   readonly esquadrias?: readonly Esquadria[];
   /** Total de ambientes informados na planta (para relatar casos de nenhum com área legível). */
   readonly totalAmbientesInformados?: number;
+  /** Filtro de resolução temporal e parâmetros próprios do usuário (Issue #85). */
+  readonly filtroResolucao?: FiltroResolucaoComposicao;
 }
 
 interface GrupoDeAcabamento {
@@ -156,6 +160,21 @@ export function aplicarComposicoes(
         totalDeAmbientes,
       ),
     );
+  }
+
+  // 6. Disciplina Estrutural (Issue #87 e #85)
+  if (deveIncluir("estrutura") && grandezas.volumeConcretoEstruturalM3) {
+    itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+  }
+
+  // 7. Disciplina Elétrica (Issue #87 e #85)
+  if (deveIncluir("eletrica")) {
+    itens.push(...calcularEletrica(grandezas, opcoes?.filtroResolucao));
+  }
+
+  // 8. Disciplina Hidrossanitária (Issue #87 e #85)
+  if (deveIncluir("hidrossanitario")) {
+    itens.push(...calcularHidrossanitario(grandezas, opcoes?.filtroResolucao));
   }
 
   return { areaTotalM2, areaComPerdaM2, itens };
@@ -376,4 +395,313 @@ function calcularConsumoPorArea(
 
 function procedencia(material: Material): string {
   return `Fonte do índice: ${material.fonte} (atualizado em ${material.dataAtualizacao}).`;
+}
+
+function calcularEstrutura(
+  grandezas: GrandezasFisicas,
+  filtroResolucao?: FiltroResolucaoComposicao,
+): ItemCalculo[] {
+  const itens: ItemCalculo[] = [];
+  const gConcreto = grandezas.volumeConcretoEstruturalM3;
+
+  if (gConcreto && gConcreto.valor > 0) {
+    const compConcreto = resolverComposicao("94970", filtroResolucao);
+    const perdaConcreto = 0.03;
+    const volComPerda = arredondar2Casas(gConcreto.valor * (1 + perdaConcreto));
+    const textoConcreto = `Volume de concreto (${formatarNumeroPtBr(gConcreto.valor)}m³) + perda de 3% = ${formatarNumeroPtBr(volComPerda)}m³ de Concreto Usinado Fck 30 MPa (${compConcreto?.procedenciaExplicativa ?? "SINAPI 94970"}).`;
+
+    itens.push({
+      material: "Concreto Usinado Fck 30 MPa",
+      unidade: "m³",
+      quantidade: volComPerda,
+      memoria: textoConcreto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Estrutura Global"],
+          paginas: [1],
+          classeDado: gConcreto.origem === "lido" ? "lido" : "derivado",
+        },
+        grandezaBase: gConcreto.valor,
+        unidadeBase: "m³",
+        perdaAplicadaPercentual: 3,
+        grandezaComPerda: volComPerda,
+        composicao: {
+          fonte: compConcreto?.procedenciaExplicativa ?? "SINAPI / Caixa 94970",
+          codigo: "94970",
+          descricao: compConcreto?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m³/m³",
+          dataVigencia: compConcreto?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: textoConcreto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  const gAco = grandezas.massaAcoEstruturalKg;
+  if (gAco && gAco.valor > 0) {
+    const compAco = resolverComposicao("92762", filtroResolucao);
+    const perdaAco = 0.07;
+    const massaComPerda = arredondar2Casas(gAco.valor * (1 + perdaAco));
+    const textoAco = `Massa de armadura (${formatarNumeroPtBr(gAco.valor)}kg) + perda de 7% = ${formatarNumeroPtBr(massaComPerda)}kg de Aço CA-50 (${compAco?.procedenciaExplicativa ?? "SINAPI 92762"}).`;
+
+    itens.push({
+      material: "Armação de Aço CA-50",
+      unidade: "kg",
+      quantidade: massaComPerda,
+      memoria: textoAco,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Estrutura Global"],
+          paginas: [1],
+          classeDado: gAco.origem === "lido" ? "lido" : "derivado",
+        },
+        grandezaBase: gAco.valor,
+        unidadeBase: "kg",
+        perdaAplicadaPercentual: 7,
+        grandezaComPerda: massaComPerda,
+        composicao: {
+          fonte: compAco?.procedenciaExplicativa ?? "SINAPI / Caixa 92762",
+          codigo: "92762",
+          descricao: compAco?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "kg/kg",
+          dataVigencia: compAco?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: textoAco,
+      },
+      confianca: "alta",
+    });
+  }
+
+  const gFormas = grandezas.areaFormasEstruturalM2;
+  if (gFormas && gFormas.valor > 0) {
+    const compFormas = resolverComposicao("92412", filtroResolucao);
+    const perdaFormas = 0.05;
+    const formasComPerda = arredondar2Casas(gFormas.valor * (1 + perdaFormas));
+    const textoFormas = `Área de contato (${formatarNumeroPtBr(gFormas.valor)}m²) + perda de 5% = ${formatarNumeroPtBr(formasComPerda)}m² de Formas de Madeira Resinada (${compFormas?.procedenciaExplicativa ?? "SINAPI 92412"}).`;
+
+    itens.push({
+      material: "Formas de Madeira Resinada 12mm",
+      unidade: "m²",
+      quantidade: formasComPerda,
+      memoria: textoFormas,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Estrutura Global"],
+          paginas: [1],
+          classeDado: gFormas.origem === "lido" ? "lido" : "derivado",
+        },
+        grandezaBase: gFormas.valor,
+        unidadeBase: "m²",
+        perdaAplicadaPercentual: 5,
+        grandezaComPerda: formasComPerda,
+        composicao: {
+          fonte: compFormas?.procedenciaExplicativa ?? "SINAPI / Caixa 92412",
+          codigo: "92412",
+          descricao: compFormas?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m²/m²",
+          dataVigencia: compFormas?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: textoFormas,
+      },
+      confianca: "alta",
+    });
+  }
+
+  return itens;
+}
+
+function calcularEletrica(
+  grandezas: GrandezasFisicas,
+  filtroResolucao?: FiltroResolucaoComposicao,
+): ItemCalculo[] {
+  const itens: ItemCalculo[] = [];
+
+  if (grandezas.totalPontosEletricos && grandezas.totalPontosEletricos.valor > 0) {
+    const compPonto = resolverComposicao("91946", filtroResolucao);
+    const pts = grandezas.totalPontosEletricos.valor;
+    const texto = `Total de ${pts} ponto(s) elétrico(s) extraído(s) da prancha elétrica (${compPonto?.procedenciaExplicativa ?? "SINAPI 91946"}).`;
+
+    itens.push({
+      material: "Pontos de Tomada e Iluminação",
+      unidade: "un",
+      quantidade: pts,
+      memoria: texto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Instalação Elétrica"],
+          paginas: [1],
+          classeDado: "lido",
+        },
+        grandezaBase: pts,
+        unidadeBase: "un",
+        perdaAplicadaPercentual: 0,
+        grandezaComPerda: pts,
+        composicao: {
+          fonte: compPonto?.procedenciaExplicativa ?? "SINAPI / Caixa 91946",
+          codigo: "91946",
+          descricao: compPonto?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "un/un",
+          dataVigencia: compPonto?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: texto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  if (grandezas.comprimentoEletrodutosM && grandezas.comprimentoEletrodutosM.valor > 0) {
+    const compEletro = resolverComposicao("91834", filtroResolucao);
+    const mBase = grandezas.comprimentoEletrodutosM.valor;
+    const mComPerda = arredondar2Casas(mBase * 1.05);
+    const texto = `Comprimento de eletroduto (${formatarNumeroPtBr(mBase)}m) + perda de 5% = ${formatarNumeroPtBr(mComPerda)}m de Eletroduto Flexível PVC DN 25mm (${compEletro?.procedenciaExplicativa ?? "SINAPI 91834"}).`;
+
+    itens.push({
+      material: "Eletroduto Flexível Corrugado PVC DN 25mm",
+      unidade: "m",
+      quantidade: mComPerda,
+      memoria: texto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Instalação Elétrica"],
+          paginas: [1],
+          classeDado: "lido",
+        },
+        grandezaBase: mBase,
+        unidadeBase: "m",
+        perdaAplicadaPercentual: 5,
+        grandezaComPerda: mComPerda,
+        composicao: {
+          fonte: compEletro?.procedenciaExplicativa ?? "SINAPI / Caixa 91834",
+          codigo: "91834",
+          descricao: compEletro?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m/m",
+          dataVigencia: compEletro?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: texto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  if (grandezas.comprimentoCabosEletricosM && grandezas.comprimentoCabosEletricosM.valor > 0) {
+    const compCabo = resolverComposicao("91926", filtroResolucao);
+    const mBase = grandezas.comprimentoCabosEletricosM.valor;
+    const mComPerda = arredondar2Casas(mBase * 1.05);
+    const texto = `Comprimento de condutores (${formatarNumeroPtBr(mBase)}m) + perda de 5% = ${formatarNumeroPtBr(mComPerda)}m de Cabo de Cobre Flexível 2,5mm² (${compCabo?.procedenciaExplicativa ?? "SINAPI 91926"}).`;
+
+    itens.push({
+      material: "Cabo de Cobre Flexível 2,5mm²",
+      unidade: "m",
+      quantidade: mComPerda,
+      memoria: texto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Instalação Elétrica"],
+          paginas: [1],
+          classeDado: "lido",
+        },
+        grandezaBase: mBase,
+        unidadeBase: "m",
+        perdaAplicadaPercentual: 5,
+        grandezaComPerda: mComPerda,
+        composicao: {
+          fonte: compCabo?.procedenciaExplicativa ?? "SINAPI / Caixa 91926",
+          codigo: "91926",
+          descricao: compCabo?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m/m",
+          dataVigencia: compCabo?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: texto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  return itens;
+}
+
+function calcularHidrossanitario(
+  grandezas: GrandezasFisicas,
+  filtroResolucao?: FiltroResolucaoComposicao,
+): ItemCalculo[] {
+  const itens: ItemCalculo[] = [];
+
+  if (grandezas.tubulacaoEsgotoM && grandezas.tubulacaoEsgotoM.valor > 0) {
+    const compEsgoto = resolverComposicao("89714", filtroResolucao);
+    const mBase = grandezas.tubulacaoEsgotoM.valor;
+    const mComPerda = arredondar2Casas(mBase * 1.05);
+    const texto = `Tubulação de esgoto (${formatarNumeroPtBr(mBase)}m) + perda de 5% = ${formatarNumeroPtBr(mComPerda)}m de Tubo PVC Esgoto DN 100mm (${compEsgoto?.procedenciaExplicativa ?? "SINAPI 89714"}).`;
+
+    itens.push({
+      material: "Tubo PVC Esgoto DN 100mm",
+      unidade: "m",
+      quantidade: mComPerda,
+      memoria: texto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Instalação Hidrossanitária"],
+          paginas: [1],
+          classeDado: "lido",
+        },
+        grandezaBase: mBase,
+        unidadeBase: "m",
+        perdaAplicadaPercentual: 5,
+        grandezaComPerda: mComPerda,
+        composicao: {
+          fonte: compEsgoto?.procedenciaExplicativa ?? "SINAPI / Caixa 89714",
+          codigo: "89714",
+          descricao: compEsgoto?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m/m",
+          dataVigencia: compEsgoto?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: texto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  if (grandezas.tubulacaoAguaFriaM && grandezas.tubulacaoAguaFriaM.valor > 0) {
+    const compAgua = resolverComposicao("89356", filtroResolucao);
+    const mBase = grandezas.tubulacaoAguaFriaM.valor;
+    const mComPerda = arredondar2Casas(mBase * 1.05);
+    const texto = `Tubulação de água fria (${formatarNumeroPtBr(mBase)}m) + perda de 5% = ${formatarNumeroPtBr(mComPerda)}m de Tubo PVC Soldável DN 25mm (${compAgua?.procedenciaExplicativa ?? "SINAPI 89356"}).`;
+
+    itens.push({
+      material: "Tubo PVC Soldável Água Fria DN 25mm",
+      unidade: "m",
+      quantidade: mComPerda,
+      memoria: texto,
+      memoriaEstruturada: {
+        origem: {
+          ambientes: ["Instalação Hidrossanitária"],
+          paginas: [1],
+          classeDado: "lido",
+        },
+        grandezaBase: mBase,
+        unidadeBase: "m",
+        perdaAplicadaPercentual: 5,
+        grandezaComPerda: mComPerda,
+        composicao: {
+          fonte: compAgua?.procedenciaExplicativa ?? "SINAPI / Caixa 89356",
+          codigo: "89356",
+          descricao: compAgua?.composicao.descricao,
+          consumoPorUnidade: 1,
+          unidadeConsumo: "m/m",
+          dataVigencia: compAgua?.dataVigenciaUtilizada ?? "2026-09-01",
+        },
+        textoFormatado: texto,
+      },
+      confianca: "alta",
+    });
+  }
+
+  return itens;
 }
