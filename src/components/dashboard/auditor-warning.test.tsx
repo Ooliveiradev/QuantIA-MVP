@@ -50,4 +50,33 @@ describe("AuditorWarning Component", () => {
     expect(screen.getByText("Banheiro 1: sem área informada.")).toBeDefined();
     expect(screen.getByText("Varanda: sem área informada.")).toBeDefined();
   });
+
+  it("renderiza badges de severidade (Alta, Média, Aviso)", () => {
+    const inconsistencias: Inconsistencia[] = [
+      {
+        tipo: "AREA_AUSENTE",
+        ambiente: "Banheiro",
+        mensagem: "Banheiro sem área.",
+        severidade: "alta",
+      },
+      {
+        tipo: "AREA_FORA_DE_FAIXA",
+        ambiente: "Lavabo",
+        mensagem: "Lavabo área atípica.",
+        severidade: "media",
+      },
+      {
+        tipo: "ACABAMENTO_AUSENTE",
+        ambiente: "Depósito",
+        mensagem: "Depósito sem acabamento.",
+        severidade: "baixa",
+      },
+    ];
+
+    render(<AuditorWarning inconsistencias={inconsistencias} />);
+
+    expect(screen.getByText("Alta")).toBeDefined();
+    expect(screen.getByText("Média")).toBeDefined();
+    expect(screen.getByText("Aviso")).toBeDefined();
+  });
 });

@@ -3,13 +3,23 @@ import writeXlsxFile, {
   type Sheet,
   type SheetData,
 } from "write-excel-file/browser";
-import type { DadosExportacao } from "@/lib/export/types";
+import {
+  calcularLargurasColunas,
+  criarCabecalhoTabela,
+  criarLinhaDado,
+  criarLinhaTotal,
+  obterPaleta,
+} from "./excel-stylist";
+import { gerarConfiguracaoPadrao, gerarParecerExecutivo } from "./agent";
+import type { ConfiguracaoExportacao, DadosExportacao } from "./types";
 
 export function sanitizarNomeArquivo(
   nomeOriginal: string,
   extensao: "xlsx" | "csv" | "pdf" | "json",
+  nomeProjetoCustomizado?: string,
 ): string {
-  const base = nomeOriginal
+  const alvo = nomeProjetoCustomizado || nomeOriginal;
+  const base = alvo
     .replace(/\.[^/.]+$/, "")
     .replace(/[^a-zA-Z0-9_\-]/g, "_")
     .replace(/_+/g, "_")
@@ -19,87 +29,238 @@ export function sanitizarNomeArquivo(
 }
 
 /**
- * Constrói a estrutura pura das 5 abas da planilha conforme exigido na Issue #89 e #139.
- * Retorna as abas e os nomes para facilitar testes unitários determinísticos.
+ * Constrói a estrutura profissional e estilizada das abas da planilha conforme
+ * especificações do Agente Exportador e requisitos das Issues #89, #139 e do motor executivo.
  */
-export function montarEstruturaPlanilhas(dados: DadosExportacao): {
+export function montarEstruturaPlanilhas(
+  dados: DadosExportacao,
+  configCustomizada?: ConfiguracaoExportacao,
+): {
   sheets: Sheet<Blob>[];
   sheetNames: string[];
 } {
+  const config =
+    configCustomizada ?? dados.configuracao ?? gerarConfiguracaoPadrao(dados);
+  const tema = config.tema ?? "navy";
+  const paleta = obterPaleta(tema);
+
   const dataIso = dados.dataProcessamento ?? new Date().toISOString();
   const dataFormatada = new Date(dataIso).toLocaleString("pt-BR");
 
-  // Total de ambientes auditados para intervalo de fórmula no Excel
   const totalAmbientes = dados.ambientes.length;
 
-  // 1. Aba: Resumo (com fórmulas ativas vinculando à aba Ambientes e premissas)
+  // 1. Aba: Resumo Executivo
+  const parecerNarrativo =
+    config.parecerPersonalizado ??
+    (config.incluirParecerExecutivo
+      ? gerarParecerExecutivo(dados, config)
+      : "");
+
   const resumoSheet: Row[] = [
+    // Linha 1: Banner Principal
     [
       {
         value: "QUANTIA - RELATÓRIO TÉCNICO DE QUANTITATIVOS",
         fontWeight: "bold",
         fontSize: 14,
+        textColor: paleta.primaryHeaderText,
+        backgroundColor: paleta.primaryHeader,
+        height: 30,
+        align: "left",
+        alignVertical: "center",
+      },
+      {
+        value: `Perfil: ${config.perfil.toUpperCase()}`,
+        fontWeight: "bold",
+        fontSize: 10,
+        textColor: paleta.accentText,
+        backgroundColor: paleta.accent,
+        align: "center",
+        alignVertical: "center",
       },
     ],
+    // Linha 2
     [],
-    [{ value: "Identificação do Projeto", fontWeight: "bold" }],
-    [{ value: "Arquivo de Origem" }, { value: dados.fileName }],
-    [{ value: "Data de Emissão" }, { value: dataFormatada }],
+    // Linha 3
     [
-      { value: "Motor de IA / Versão" },
+      {
+        value: "Identificação do Projeto",
+        fontWeight: "bold",
+        fontSize: 11,
+        textColor: paleta.subHeaderText,
+        backgroundColor: paleta.subHeader,
+      },
+      {
+        value: "",
+        backgroundColor: paleta.subHeader,
+      },
+    ],
+    // Linha 4
+    [
+      { value: "Arquivo de Origem", fontWeight: "bold" },
+      { value: dados.fileName },
+    ],
+    // Linha 5
+    [
+      { value: "Data de Emissão", fontWeight: "bold" },
+      { value: dataFormatada },
+    ],
+    // Linha 6
+    [
+      { value: "Motor de IA / Versão", fontWeight: "bold" },
       {
         value: `${dados.modeloIa ?? "Gemini 2.5 Flash"} (${dados.versaoPrompt ?? "v1.2"})`,
       },
     ],
+    // Linha 7
     [],
-    [{ value: "Premissas de Obra Adotadas", fontWeight: "bold" }],
+    // Linha 8
     [
-      { value: "Margem de Perda Global" },
+      {
+        value: "Premissas de Obra Adotadas",
+        fontWeight: "bold",
+        fontSize: 11,
+        textColor: paleta.subHeaderText,
+        backgroundColor: paleta.subHeader,
+      },
+      {
+        value: "",
+        backgroundColor: paleta.subHeader,
+      },
+    ],
+    // Linha 9: Mantém B9 para fórmulas
+    [
+      { value: "Margem de Perda Global", fontWeight: "bold" },
       {
         value: dados.premissas.margemPerdaPercentual / 100,
         type: Number,
         format: "0.0%",
+        align: "right",
       },
     ],
+    // Linha 10
     [
-      { value: "Pé-direito de Referência (m)" },
-      { value: dados.premissas.peDireitoM, type: Number, format: "0.00" },
+      { value: "Pé-direito de Referência (m)", fontWeight: "bold" },
+      {
+        value: dados.premissas.peDireitoM,
+        type: Number,
+        format: "0.00",
+        align: "right",
+      },
     ],
+    // Linha 11
     [],
-    [{ value: "Totais da Prancha", fontWeight: "bold" }],
+    // Linha 12
     [
-      { value: "Área Total Bruta (m²)" },
+      {
+        value: "Totais da Prancha",
+        fontWeight: "bold",
+        fontSize: 11,
+        textColor: paleta.subHeaderText,
+        backgroundColor: paleta.subHeader,
+      },
+      {
+        value: "",
+        backgroundColor: paleta.subHeader,
+      },
+    ],
+    // Linha 13: Mantém B13 para fórmulas
+    [
+      { value: "Área Total Bruta (m²)", fontWeight: "bold" },
       totalAmbientes > 0
         ? {
             type: "Formula",
             value: `=SUM('Ambientes Auditados'!D2:D${totalAmbientes + 1})`,
             format: "0.00",
+            align: "right",
           }
-        : { value: dados.resultado.areaTotalM2, type: Number, format: "0.00" },
+        : {
+            value: dados.resultado.areaTotalM2,
+            type: Number,
+            format: "0.00",
+            align: "right",
+          },
     ],
+    // Linha 14: Mantém =B13*(1+B9)
     [
-      { value: "Área Total com Perda (m²)" },
+      { value: "Área Total com Perda (m²)", fontWeight: "bold" },
       {
         type: "Formula",
         value: "=B13*(1+B9)",
         format: "0.00",
+        align: "right",
       },
     ],
+    // Linha 15
+    [],
+    // Linha 16
+    [
+      {
+        value: "Dados de Personalização do Cliente",
+        fontWeight: "bold",
+        fontSize: 11,
+        textColor: paleta.subHeaderText,
+        backgroundColor: paleta.subHeader,
+      },
+      { value: "", backgroundColor: paleta.subHeader },
+    ],
+    // Linha 17
+    [
+      { value: "Empreendimento / Obra", fontWeight: "bold" },
+      { value: config.nomeProjeto || "Projeto Padrão" },
+    ],
+    // Linha 18
+    [
+      { value: "Cliente / Contratante", fontWeight: "bold" },
+      { value: config.nomeCliente || "Não informado" },
+    ],
+    // Linha 19
+    [
+      { value: "Responsável Técnico", fontWeight: "bold" },
+      { value: config.responsavelTecnico || "Não informado" },
+    ],
+    // Linha 20
+    ...(parecerNarrativo
+      ? [
+          [],
+          [
+            {
+              value: "Síntese e Parecer do Agente Exportador",
+              fontWeight: "bold" as const,
+              fontSize: 11,
+              textColor: paleta.subHeaderText,
+              backgroundColor: paleta.subHeader,
+            },
+            { value: "", backgroundColor: paleta.subHeader },
+          ],
+          [
+            {
+              value: parecerNarrativo,
+              wrap: true,
+              fontSize: 10,
+              columnSpan: 2,
+            },
+          ],
+        ]
+      : []),
   ];
 
   // 2. Aba: Materiais
-  const materiaisHeader: Row = [
-    { value: "Material", fontWeight: "bold" },
-    { value: "Categoria", fontWeight: "bold" },
-    { value: "Unidade", fontWeight: "bold" },
-    { value: "Quantidade", fontWeight: "bold" },
-    { value: "Perda (%)", fontWeight: "bold" },
-    { value: "Confiança", fontWeight: "bold" },
-    { value: "Fonte Normativa", fontWeight: "bold" },
-    { value: "Vigência", fontWeight: "bold" },
-  ];
+  const materiaisHeader = criarCabecalhoTabela(
+    [
+      { titulo: "Material", align: "left" },
+      { titulo: "Categoria", align: "center" },
+      { titulo: "Unidade", align: "center" },
+      { titulo: "Quantidade", align: "right" },
+      { titulo: "Perda (%)", align: "right" },
+      { titulo: "Confiança", align: "center" },
+      { titulo: "Fonte Normativa", align: "left" },
+      { titulo: "Vigência", align: "center" },
+    ],
+    tema,
+  );
 
-  const materiaisRows: Row[] = dados.resultado.itens.map((item) => {
+  const materiaisRows: Row[] = dados.resultado.itens.map((item, idx) => {
     const mem = item.memoriaEstruturada;
     const perdaVal = mem ? mem.perdaAplicadaPercentual / 100 : 0;
     const confianca = item.confianca
@@ -110,8 +271,8 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
           : "Baixa"
       : "Alta";
 
-    return [
-      { value: item.material },
+    const celulas = [
+      { value: item.material, align: "left" as const },
       {
         value:
           item.material.toLowerCase().includes("piso") ||
@@ -119,32 +280,51 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
           item.material.toLowerCase().includes("cerâmica")
             ? "Revestimento"
             : "Insumo",
+        align: "center" as const,
       },
-      { value: item.unidade },
-      { value: item.quantidade, type: Number, format: "0.00" },
-      { value: perdaVal, type: Number, format: "0.0%" },
-      { value: confianca },
-      { value: mem?.composicao?.fonte ?? "SINAPI / TCPO PINI" },
-      { value: mem?.composicao?.dataVigencia ?? "-" },
+      { value: item.unidade, align: "center" as const },
+      {
+        value: item.quantidade,
+        type: Number,
+        format: "0.00",
+        align: "right" as const,
+      },
+      {
+        value: perdaVal,
+        type: Number,
+        format: "0.0%",
+        align: "right" as const,
+      },
+      { value: confianca, align: "center" as const },
+      {
+        value: mem?.composicao?.fonte ?? "SINAPI / TCPO PINI",
+        align: "left" as const,
+      },
+      { value: mem?.composicao?.dataVigencia ?? "-", align: "center" as const },
     ];
+
+    return criarLinhaDado(celulas, idx, tema);
   });
 
   const totalItens = dados.resultado.itens.length;
-  const materiaisSummaryRow: Row = [
-    { value: "Total de Itens Orçados", fontWeight: "bold" },
-    { value: "" },
-    { value: "" },
-    {
-      type: "Formula",
-      value: `=COUNTA(A2:A${totalItens + 1})`,
-      fontWeight: "bold",
-      format: "0",
-    },
-    { value: "" },
-    { value: "" },
-    { value: "" },
-    { value: "" },
-  ];
+  const materiaisSummaryRow = criarLinhaTotal(
+    [
+      { value: "Total de Itens Orçados", align: "left" },
+      { value: "" },
+      { value: "" },
+      {
+        type: "Formula",
+        value: `=COUNTA(A2:A${totalItens + 1})`,
+        format: "0",
+        align: "right",
+      },
+      { value: "" },
+      { value: "" },
+      { value: "" },
+      { value: "" },
+    ],
+    tema,
+  );
 
   const materiaisSheet: SheetData = [
     materiaisHeader,
@@ -153,43 +333,56 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
   ];
 
   // 3. Aba: Memória de Cálculo
-  const memoriaHeader: Row = [
-    { value: "Material", fontWeight: "bold" },
-    { value: "Quantidade", fontWeight: "bold" },
-    { value: "Unidade", fontWeight: "bold" },
-    { value: "Ambientes de Origem", fontWeight: "bold" },
-    { value: "Pranchas/Páginas", fontWeight: "bold" },
-    { value: "Memória de Cálculo Auditável", fontWeight: "bold" },
-  ];
+  const memoriaHeader = criarCabecalhoTabela(
+    [
+      { titulo: "Material", align: "left" },
+      { titulo: "Quantidade", align: "right" },
+      { titulo: "Unidade", align: "center" },
+      { titulo: "Ambientes de Origem", align: "left" },
+      { titulo: "Pranchas/Páginas", align: "center" },
+      { titulo: "Memória de Cálculo Auditável", align: "left" },
+    ],
+    tema,
+  );
 
-  const memoriaRows: Row[] = dados.resultado.itens.map((item) => {
+  const memoriaRows: Row[] = dados.resultado.itens.map((item, idx) => {
     const mem = item.memoriaEstruturada;
     const ambientes = mem?.origem.ambientes.join(", ") || "Todos";
     const paginas = mem?.origem.paginas.join(", ") || "-";
 
-    return [
-      { value: item.material },
-      { value: item.quantidade, type: Number, format: "0.00" },
-      { value: item.unidade },
-      { value: ambientes },
-      { value: paginas },
-      { value: item.memoria },
+    const celulas = [
+      { value: item.material, align: "left" as const },
+      {
+        value: item.quantidade,
+        type: Number,
+        format: "0.00",
+        align: "right" as const,
+      },
+      { value: item.unidade, align: "center" as const },
+      { value: ambientes, align: "left" as const },
+      { value: paginas, align: "center" as const },
+      { value: item.memoria, align: "left" as const, wrap: true },
     ];
+
+    return criarLinhaDado(celulas, idx, tema);
   });
 
   const memoriaSheet: SheetData = [memoriaHeader, ...memoriaRows];
 
   // 4. Aba: Ambientes Auditados
-  const ambientesHeader: Row = [
-    { value: "Ambiente", fontWeight: "bold" },
-    { value: "Pavimento", fontWeight: "bold" },
-    { value: "Prancha/Página", fontWeight: "bold" },
-    { value: "Área (m²)", fontWeight: "bold" },
-    { value: "Confiança", fontWeight: "bold" },
-    { value: "Justificativa Técnica", fontWeight: "bold" },
-  ];
+  const ambientesHeader = criarCabecalhoTabela(
+    [
+      { titulo: "Ambiente", align: "left" },
+      { titulo: "Pavimento", align: "center" },
+      { titulo: "Prancha/Página", align: "center" },
+      { titulo: "Área (m²)", align: "right" },
+      { titulo: "Confiança", align: "center" },
+      { titulo: "Justificativa Técnica", align: "left" },
+    ],
+    tema,
+  );
 
-  const ambientesRows: Row[] = dados.ambientes.map((amb) => {
+  const ambientesRows: Row[] = dados.ambientes.map((amb, idx) => {
     const confianca = amb.confianca
       ? amb.confianca === "alta"
         ? "Alta"
@@ -198,43 +391,65 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
           : "Baixa"
       : "Alta";
 
-    return [
-      { value: amb.nome },
-      { value: amb.pavimento ?? "-" },
-      { value: amb.pagina_origem ?? 1, type: Number },
+    const celulas = [
+      { value: amb.nome, align: "left" as const },
+      { value: amb.pavimento ?? "-", align: "center" as const },
+      {
+        value: amb.pagina_origem ?? 1,
+        type: Number,
+        align: "center" as const,
+      },
       amb.area_m2 !== null
-        ? { value: amb.area_m2, type: Number, format: "0.00" }
-        : { value: "Não informada" },
-      { value: confianca },
-      { value: amb.justificativaConfianca ?? "-" },
+        ? {
+            value: amb.area_m2,
+            type: Number,
+            format: "0.00",
+            align: "right" as const,
+          }
+        : { value: "Não informada", align: "center" as const },
+      { value: confianca, align: "center" as const },
+      { value: amb.justificativaConfianca ?? "-", align: "left" as const },
     ];
+
+    return criarLinhaDado(celulas, idx, tema);
   });
 
   const ambientesSheet: SheetData = [ambientesHeader, ...ambientesRows];
 
   // 5. Aba: Inconsistências
-  const inconsistenciasHeader: Row = [
-    { value: "Tipo", fontWeight: "bold" },
-    { value: "Ambiente", fontWeight: "bold" },
-    { value: "Mensagem / Recomendação", fontWeight: "bold" },
-  ];
+  const inconsistenciasHeader = criarCabecalhoTabela(
+    [
+      { titulo: "Tipo", align: "left" },
+      { titulo: "Ambiente", align: "center" },
+      { titulo: "Mensagem / Recomendação", align: "left" },
+    ],
+    tema,
+  );
 
   const inconsistenciasRows: Row[] =
     dados.inconsistencias.length > 0
-      ? dados.inconsistencias.map((inc) => [
-          { value: inc.tipo },
-          { value: inc.ambiente ?? "-" },
-          { value: inc.mensagem },
-        ])
+      ? dados.inconsistencias.map((inc, idx) => {
+          const celulas = [
+            { value: inc.tipo, align: "left" as const },
+            { value: inc.ambiente ?? "-", align: "center" as const },
+            { value: inc.mensagem, align: "left" as const },
+          ];
+          return criarLinhaDado(celulas, idx, tema);
+        })
       : [
-          [
-            { value: "Nenhuma" },
-            { value: "-" },
-            {
-              value:
-                "Nenhuma inconsistência detectada na auditoria da prancha.",
-            },
-          ],
+          criarLinhaDado(
+            [
+              { value: "Nenhuma", align: "left" as const },
+              { value: "-", align: "center" as const },
+              {
+                value:
+                  "Nenhuma inconsistência detectada na auditoria da prancha.",
+                align: "left" as const,
+              },
+            ],
+            0,
+            tema,
+          ),
         ];
 
   const inconsistenciasSheet: SheetData = [
@@ -242,34 +457,81 @@ export function montarEstruturaPlanilhas(dados: DadosExportacao): {
     ...inconsistenciasRows,
   ];
 
-  return {
-    sheets: [
-      { sheet: "Resumo", data: resumoSheet },
-      { sheet: "Materiais", data: materiaisSheet },
-      { sheet: "Memória de Cálculo", data: memoriaSheet },
-      { sheet: "Ambientes Auditados", data: ambientesSheet },
-      { sheet: "Inconsistências", data: inconsistenciasSheet },
-    ],
-    sheetNames: [
-      "Resumo",
-      "Materiais",
-      "Memória de Cálculo",
-      "Ambientes Auditados",
-      "Inconsistências",
-    ],
-  };
+  // Montagem das abas selecionadas com larguras calculadas e congelamento de cabeçalho
+  const todasAbas: Array<{
+    nome: string;
+    dados: SheetData;
+    ativa: boolean;
+    congelarLinhas?: number;
+  }> = [
+    {
+      nome: "Resumo",
+      dados: resumoSheet,
+      ativa: true,
+    },
+    {
+      nome: "Materiais",
+      dados: materiaisSheet,
+      ativa: true,
+      congelarLinhas: 1,
+    },
+    {
+      nome: "Memória de Cálculo",
+      dados: memoriaSheet,
+      ativa: config.incluirAbaMemoria !== false,
+      congelarLinhas: 1,
+    },
+    {
+      nome: "Ambientes Auditados",
+      dados: ambientesSheet,
+      ativa: config.incluirAbaAmbientes !== false,
+      congelarLinhas: 1,
+    },
+    {
+      nome: "Inconsistências",
+      dados: inconsistenciasSheet,
+      ativa: config.incluirAbaInconsistencias !== false,
+      congelarLinhas: 1,
+    },
+  ];
+
+  const abasFiltradas = todasAbas.filter((aba) => aba.ativa);
+
+  const sheets: Sheet<Blob>[] = abasFiltradas.map((aba) => ({
+    sheet: aba.nome,
+    data: aba.dados,
+    columns: calcularLargurasColunas(aba.dados as Row[]),
+    showGridLines: true,
+    ...(aba.congelarLinhas ? { stickyRowsCount: aba.congelarLinhas } : {}),
+  }));
+
+  const sheetNames = abasFiltradas.map((aba) => aba.nome);
+
+  return { sheets, sheetNames };
 }
 
 /**
- * Dispara o download da planilha Excel (.xlsx) com as 5 abas estruturadas.
+ * Dispara o download da planilha Excel (.xlsx) com as abas estruturadas e estilizadas.
  */
 export async function exportarParaExcel(
   dados: DadosExportacao,
-  nomeCustomizado?: string,
+  nomeCustomizadoOuConfig?: string | ConfiguracaoExportacao,
 ): Promise<void> {
-  const { sheets } = montarEstruturaPlanilhas(dados);
+  let config: ConfiguracaoExportacao | undefined;
+  let nomeArquivo: string | undefined;
+
+  if (typeof nomeCustomizadoOuConfig === "string") {
+    nomeArquivo = nomeCustomizadoOuConfig;
+  } else if (nomeCustomizadoOuConfig) {
+    config = nomeCustomizadoOuConfig;
+  }
+
+  const { sheets } = montarEstruturaPlanilhas(dados, config);
+  const finalConfig = config ?? dados.configuracao;
+
   const fileName =
-    nomeCustomizado ?? sanitizarNomeArquivo(dados.fileName, "xlsx");
+    nomeArquivo ??
+    sanitizarNomeArquivo(dados.fileName, "xlsx", finalConfig?.nomeProjeto);
 
   await writeXlsxFile(sheets).toFile(fileName);
 }

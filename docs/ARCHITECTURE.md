@@ -18,6 +18,18 @@ Todo o resto deste documento é consequência dessa premissa: ela existe para ga
 | Cálculo       | TypeScript puro (sem I/O)                         | `src/lib/calculator`           |
 | Persistência  | Supabase (Postgres) — reservado p/ próximas fases | `src/lib/supabase`             |
 
+## Arquitetura de 5 Agentes Especializados (Issue #90, #91, #88 e Agente Exportador)
+
+O processamento e a entrega do QuantIA são estruturados em 5 agentes modulares com fronteiras e contratos estritos:
+
+| Agente | Módulo | Entrada | Saída | Responsabilidade |
+| --- | --- | --- | --- | --- |
+| **1. Extrator Multimodal** | `src/lib/ia/` | PDF da prancha (base64) | `ExtractionResult` (ambientes, cotas, esquadrias) | Leitura estrita antialucinação via Gemini 2.5 Flash. |
+| **2. Quantificador** | `src/lib/quantificador/` | Dados extraídos (Agente 1) | `GrandezasFisicas` (m², m, m³, un) | Medição física pura do edifício (pisos, perímetros, paredes, vãos, volumes). |
+| **3. Compositor** | `src/lib/composicoes/` | `GrandezasFisicas` + Premissas | `ResultadoCalculo` (materiais, perdas, consumos) | Aplica perdas normativas e coeficientes SINAPI / TCPO. |
+| **4. Auditor** | `src/lib/auditor/` | Cadeia completa (1, 2 e 3) | `Inconsistencia[]` (alta, média, baixa) | Varre inconsistências arquitetônicas e de cálculo com ações sugeridas. |
+| **5. Exportador Inteligente** | `src/lib/export/` | Cadeia auditada + Configuração | Planilhas Excel (.xlsx), CSV, JSON, PDF | Orquestra personalização por projeto/cliente, parecer executivo narrativo e design executivo de alto padrão. |
+
 ## Fluxo de dados
 
 ```mermaid
@@ -26,23 +38,46 @@ sequenceDiagram
     participant D as Dropzone (client)
     participant H as useFileUpload (client)
     participant R as POST /api/extract (server)
-    participant G as Gemini (extractAmbientes)
-    participant C as Motor de Cálculo (calcularQuantitativos)
+    participant A1 as Agente Extrator (src/lib/ia)
+    participant G as Google Gemini API
+    participant A2 as Agente Quantificador (src/lib/quantificador)
+    participant A3 as Agente Compositor (src/lib/composicoes)
+    participant A4 as Agente Auditor (src/lib/auditor)
     participant Dash as ResultsDashboard (client)
+    participant A5 as Agente Exportador (src/lib/export)
 
     U->>D: solta/seleciona projeto.pdf
     D->>H: selectFile(file)
     H->>H: validatePdfFile (tipo .pdf, ≤ 10MB)
     H->>R: fetch POST FormData{file}
     R->>R: validatePdfFile (revalidação no servidor)
-    R->>G: PDF (base64) + prompt fixo, responseSchema JSON
-    G-->>R: JSON {ambientes: [...]}
-    R->>R: extractionResultSchema.safeParse (Zod)
-    R->>C: calcularQuantitativos(ambientes)
-    C-->>R: {areaTotalM2, areaComPerdaM2, itens[] + memória}
-    R-->>H: {status: "ok", data, resultado}
+    
+    %% Agente 1
+    R->>A1: extractAmbientes(pdfBuffer)
+    A1->>G: generateContent (prompt v3 antialucinação)
+    G-->>A1: JSON estruturado
+    A1-->>R: ExtractionResult (ambientes, esquadrias, pé-direito)
+
+    %% Agente 2
+    R->>A2: quantificarGrandezas(ambientes, opcoes)
+    A2-->>R: GrandezasFisicas (m², m, m³, un)
+
+    %% Agente 3
+    R->>A3: aplicarComposicoes(grandezas, opcoes, ambientes)
+    A3-->>R: ResultadoCalculo (itens, perdas, SINAPI/TCPO)
+
+    %% Agente 4
+    R->>A4: auditarCadeia({ ambientes, grandezas, resultado })
+    A4-->>R: Inconsistencia[] (alta, media, baixa)
+
+    R-->>H: {status: "ok", data, resultado, inconsistencias}
     H->>Dash: state = success
-    Dash-->>U: OverviewCard + MaterialsTable (com memória de cálculo)
+    Dash-->>U: OverviewCard + MaterialsTable + Memória + AuditorWarning
+
+    %% Agente 5
+    U->>Dash: clica em Exportar Orçamento / Excel
+    Dash->>A5: ExportModal (personalização, tema, parecer)
+    A5-->>U: Planilha Executiva estilizada (.xlsx) com fórmulas
 ```
 
 Passo a passo, com os arquivos envolvidos:
@@ -51,17 +86,18 @@ Passo a passo, com os arquivos envolvidos:
 2. **Validação no cliente** — `validatePdfFile` (`src/lib/upload/validation.ts`) checa extensão/MIME `.pdf` e limite de 10MB antes de qualquer round-trip de rede.
 3. **Envio** — o hook monta um `FormData` e faz `fetch("/api/extract", { method: "POST" })`.
 4. **Validação no servidor** — a rota (`src/app/api/extract/route.ts`) roda em `runtime = "nodejs"` (precisa de `Buffer`, incompatível com Edge Runtime) e **repete** a validação do arquivo — o backend nunca confia na validação do cliente.
-5. **Extração (IA)** — `extractAmbientes` (`src/lib/ia/extract.ts`) envia o PDF em base64 e um prompt fixo e versionado (`src/lib/ia/prompt.ts`) ao Gemini (`src/lib/ia/client.ts`, modelo `gemini-2.5-flash`), forçando a saída em JSON via _Structured Output_ (`GEMINI_RESPONSE_SCHEMA`, `src/lib/ia/schema.ts`). Uma chamada que exceda `GEMINI_TIMEOUT_MS` (55s) é abortada via `AbortController`.
-6. **Revalidação da resposta** — mesmo com o _Structured Output_ do Gemini, o JSON retornado é reparseado e validado contra `extractionResultSchema` (Zod). Erros são tipados em `ExtractionError`/`ExtractionErrorCode` (`EMPTY_RESPONSE`, `INVALID_JSON`, `SCHEMA_MISMATCH`, `TIMEOUT`, `UPSTREAM_ERROR`) e mapeados para status HTTP específicos na rota.
-7. **Cálculo** — a lista de `Ambiente[]` validada é passada a `calcularQuantitativos` (`src/lib/calculator/calculator.ts`): soma as áreas, aplica 8% de perda e calcula consumo de argamassa colante (5 kg/m²) e rejunte (0,5 kg/m²) — índices centralizados em `src/lib/calculator/composicoes.ts`. Cada item de saída carrega também o texto de "memória de cálculo".
-8. **Resposta** — a rota devolve `{ status: "ok", fileName, fileSize, data, resultado }` (tipos em `src/types/upload.ts`).
-9. **Renderização** — `ResultsDashboard` (`src/components/dashboard/results-dashboard.tsx`) exibe `OverviewCard` (área total) e `MaterialsTable` (itens + memória de cálculo expansível por linha).
+5. **Agente 1 (Extração IA)** — `extractAmbientes` (`src/lib/ia/extract.ts`) envia o PDF em base64 e prompt versionado ao Gemini (`src/lib/ia/client.ts`), forçando saída em JSON via _Structured Output_.
+6. **Agente 2 (Quantificação Física)** — `quantificarGrandezas` (`src/lib/quantificador/quantificador.ts`) calcula as grandezas físicas reais do edifício em m², m, m³ e unidades (pisos, perímetros brutos e líquidos, pé-direito, área de paredes e contagem de esquadrias). Módulo puro sem materiais ou perdas.
+7. **Agente 3 (Composições Normativas)** — `aplicarComposicoes` (`src/lib/composicoes/compositor.ts`) recebe as grandezas físicas e aplica perdas por material, consumos SINAPI / TCPO e constrói a memória de cálculo estruturada.
+8. **Agente 4 (Auditoria de Cadeia)** — `auditarCadeia` (`src/lib/auditor/auditor.ts`) analisa a extração, grandezas e resultados em busca de áreas ausentes, acabamentos ausentes, áreas atípicas fora de faixa, duplicidades e baixa confiança, categorizando por severidade.
+9. **Resposta** — a rota devolve `{ status: "ok", fileName, fileSize, data, resultado, inconsistencias }` (tipos em `src/types/upload.ts`).
+10. **Renderização** — `ResultsDashboard` (`src/components/dashboard/results-dashboard.tsx`) exibe `OverviewCard`, `MaterialsTable` (com memória modular expansível) e `AuditorWarning` com severidades.
 
 ## Decisões de arquitetura
 
-### A IA nunca calcula
+### A IA nunca calcula: separação entre Quantificador e Composições
 
-O prompt (`src/lib/ia/prompt.ts`) instrui o modelo a extrair **somente** valores de área explicitamente escritos na planta — nunca estimar a partir da escala do desenho. Toda operação aritmética (soma de áreas, perda, consumo de material) vive em `src/lib/calculator`, um módulo de código puro (sem chamadas de rede/IA), testável isoladamente (`calculator.test.ts`) e auditável linha a linha através da memória de cálculo.
+O Agente 1 (IA) apenas lê o que está grafado na prancha. O cálculo é 100% determinístico e separado em duas camadas: o **Quantificador** extrai grandezas físicas reais (um fato do edifício, imutável independentemente da tabela de composição adotada) e o **Compositor** converte essas grandezas em quantidades de insumos, aplicando perdas e consumos normativos. Essa separação permite isolar a causa raiz de qualquer divergência e viabiliza a futura troca de tabelas de composição (SINAPI, TCPO ou índices próprios) sem alterar o código que mede o edifício.
 
 ### Dupla validação da saída do modelo
 
@@ -83,9 +119,13 @@ A rota precisa de `Buffer` para converter o PDF recebido em base64 antes de envi
 
 Os índices de consumo (`PERCENTUAL_PERDA_AREA`, `CONSUMO_ARGAMASSA_KG_M2`, `CONSUMO_REJUNTE_KG_M2`) vivem isolados em `src/lib/calculator/composicoes.ts`. Na Fase 1 são constantes; a extração para uma base de composições em banco (Supabase) na Fase 3 deve alterar apenas esse arquivo, sem tocar na lógica de `calculator.ts`.
 
-### Erros tipados de ponta a ponta
+### Motor Geométrico in-process em TypeScript (ADR 0001)
 
-`ExtractionErrorCode` distingue falhas de timeout, resposta vazia, JSON inválido, schema incompatível e erro do provedor. A rota mapeia cada código para um status HTTP apropriado (`HTTP_STATUS_BY_ERROR_CODE`), e o front-end usa a mensagem retornada para orientar o usuário — em vez de um 500 genérico para qualquer falha na cadeia de extração.
+Conforme registrado formalmente no [ADR 0001: Manutenção do Motor Geométrico em TypeScript vs. Python](./adr/0001-motor-geometrico-typescript-vs-python.md), o subsistema geométrico do Agente Quantificador (`src/lib/quantificador/geometria.ts`) permanece integralmente implementado em TypeScript no mesmo runtime da aplicação. Os dados extraídos pelo modelo multimodal são escalares e textuais (não polígonos vetoriais densos), tornando a computação in-process infinitamente mais rápida (< 2ms) e preservando 100% do orçamento de latência da rota (`GEMINI_TIMEOUT_MS = 50s`, Issue #78).
+
+### Delimitação Estrita de Insumos da Obra
+
+Para evitar promessas de quantificação impossíveis em plantas baixas ou estimativas por alucinação, todos os materiais suportados pelo sistema estão mapeados em [docs/COBERTURA-MATERIAIS.md](./COBERTURA-MATERIAIS.md) com suas respectivas classes de dados (Lido, Derivado, Parametrizado) e documentos de origem.
 
 ## Testes
 
