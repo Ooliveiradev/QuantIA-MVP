@@ -61,6 +61,15 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Argamassa de Assentamento Traço 1:2:8 (Junta 12mm)",
       "Cimento CP-II para Assentamento de Blocos",
       "Areia Média para Assentamento de Blocos",
+      "Concreto Usinado Bombeável Fck 25 MPa",
+      "Vigas de Respaldo e Cintamento em Concreto Armado",
+      "Pilares de Amarração em Concreto Armado",
+      "Armadura de Aço CA-50 para Estruturas",
+      "Armadura de Aço CA-60 para Estribos",
+      "Fôrmas de Madeira Compensada Resinada para Estruturas",
+      "Laje Pré-Moldada Treliçada Unidirecional H=12cm (EPS/Vigotas)",
+      "Concreto Usinado Fck 25 MPa para Capa de Laje (esp. 5cm)",
+      "Malha de Aço Soldada Q-61 para Distribuição em Laje",
     ]);
   });
 

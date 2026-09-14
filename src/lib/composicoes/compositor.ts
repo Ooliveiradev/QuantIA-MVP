@@ -35,6 +35,8 @@ import {
 import { calcularImpermeabilizacao } from "@/lib/calculator/impermeabilizacao";
 import { calcularFachadaExterna } from "@/lib/calculator/fachada";
 import { calcularAlvenariaBlocos } from "@/lib/calculator/alvenaria";
+import { calcularEstruturaParametrica } from "@/lib/calculator/estrutura";
+import { calcularLajeTrelicada } from "@/lib/calculator/laje";
 import { arredondar4Casas, arredondar2Casas } from "@/lib/quantificador/geometria";
 import { resolverComposicao } from "./resolvedor";
 import type { FiltroResolucaoComposicao } from "@/types/composicao";
@@ -291,9 +293,36 @@ export function aplicarComposicoes(
     );
   }
 
-  // 6. Disciplina Estrutural (Issue #87 e #85)
-  if (deveIncluir("estrutura") && grandezas.volumeConcretoEstruturalM3) {
-    itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+  // 6. Disciplina Estrutural (Issue #87, #85 e Peça 1 Fase 3)
+  if (deveIncluir("estrutura")) {
+    if (
+      grandezas.volumeConcretoEstruturalM3 &&
+      grandezas.volumeConcretoEstruturalM3.valor > 0
+    ) {
+      itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+    } else {
+      itens.push(
+        ...calcularEstruturaParametrica(
+          validos,
+          opcoes?.peDireitoM,
+          opcoes?.esquadrias,
+          {
+            modoCalculo,
+            margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+            totalDeAmbientes,
+            filtroResolucao: opcoes?.filtroResolucao,
+          },
+        ),
+      );
+      itens.push(
+        ...calcularLajeTrelicada(validos, {
+          modoCalculo,
+          margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+          totalDeAmbientes,
+          filtroResolucao: opcoes?.filtroResolucao,
+        }),
+      );
+    }
   }
 
   // 7. Disciplina Elétrica (Issue #87 e #85)

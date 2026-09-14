@@ -55,3 +55,5 @@ export function calcularQuantitativos(
 
 export { quantificarGrandezas } from "@/lib/quantificador/quantificador";
 export { aplicarComposicoes } from "@/lib/composicoes/compositor";
+export { calcularEstruturaParametrica } from "@/lib/calculator/estrutura";
+export { calcularLajeTrelicada } from "@/lib/calculator/laje";
