@@ -32,6 +32,10 @@ function createPdfRequest(
     ip?: string;
     omitFile?: boolean;
     emptyBody?: boolean;
+    scope?: string[];
+    estimativaEstrutura?: boolean;
+    lajeConfirmada?: boolean;
+    areaLaje?: string;
   } = {},
 ): Request {
   const ip =
@@ -49,6 +53,10 @@ function createPdfRequest(
   }
 
   const formData = new FormData();
+  if (options.scope) formData.append("scope", JSON.stringify(options.scope));
+  if (options.estimativaEstrutura) formData.append("estimativaEstruturaConfirmada", "true");
+  if (options.lajeConfirmada) formData.append("lajeTrelicadaConfirmada", "true");
+  if (options.areaLaje !== undefined) formData.append("areaLajeTrelicadaM2", options.areaLaje);
   if (!options.omitFile) {
     const fileName = options.fileName ?? "projeto-teste.pdf";
     const mimeType = options.mimeType ?? "application/pdf";
@@ -72,6 +80,35 @@ describe("Route Handler: POST /api/extract", () => {
   });
 
   describe("Validação de requisição e entrada", () => {
+    it("rejeita confirmação de laje sem área positiva antes de chamar a IA", async () => {
+      const response = await POST(createPdfRequest({ scope: ["estrutura"], lajeConfirmada: true, areaLaje: "0" }));
+      expect(response.status).toBe(400);
+      expect(mockedExtractAmbientes).not.toHaveBeenCalled();
+    });
+
+    it("não ativa estrutura paramétrica só por incluir a disciplina no escopo", async () => {
+      mockedExtractAmbientes.mockResolvedValueOnce({
+        projeto: "Casa", ambientes: [{ nome: "Sala", area_m2: 20, tipo_acabamento_informado: null }],
+      });
+      const response = await POST(createPdfRequest({ scope: ["estrutura"] }));
+      const json = (await response.json()) as ExtractApiSuccessResponse;
+      expect(response.status).toBe(200);
+      expect(json.resultado.itens).toEqual([]);
+    });
+
+    it("ativa laje independente de vigas e pilares após confirmação e área", async () => {
+      mockedExtractAmbientes.mockResolvedValueOnce({
+        projeto: "Casa", ambientes: [{ nome: "Sala", area_m2: 20, tipo_acabamento_informado: null }],
+      });
+      const response = await POST(createPdfRequest({
+        scope: ["estrutura"], lajeConfirmada: true, areaLaje: "12",
+      }));
+      const json = (await response.json()) as ExtractApiSuccessResponse;
+      expect(response.status).toBe(200);
+      expect(json.resultado.itens).toHaveLength(3);
+      expect(json.resultado.itens[0].quantidadeProjeto).toBe(12);
+    });
+
     it("rejeita requisição quando o corpo não pode ser lido como FormData", async () => {
       const request = createPdfRequest({ emptyBody: true });
       const response = await POST(request);

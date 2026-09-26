@@ -9,7 +9,7 @@ export interface OrigemDadoCalculo {
   /** Pranchas ou páginas do PDF onde os dados foram lidos. */
   paginas: number[];
   /** Se o dado foi lido diretamente da prancha ou derivado. */
-  classeDado?: "lido" | "derivado";
+  classeDado?: "lido" | "derivado" | "informado_usuario";
 }
 
 /**
@@ -27,12 +27,27 @@ export interface ReferenciaComposicao {
 /**
  * Memória de cálculo estruturada: auditável elo a elo (Issue #84).
  */
+export type ModoCalculo = "sinapi_oficial" | "compra_canteiro";
+
+/** Hipóteses estruturais confirmadas pelo usuário, independentes da leitura da prancha. */
+export interface PremissasEstruturaisConfirmadas {
+  estimativaEstrutura: boolean;
+  /** Área da laje treliçada confirmada pelo usuário (m²). */
+  areaLajeTrelicadaM2?: number;
+}
+
+/**
+ * Memória de cálculo estruturada: auditável elo a elo (Issue #84).
+ */
 export interface MemoriaCalculoEstruturada {
   origem: OrigemDadoCalculo;
   grandezaBase: number;
   unidadeBase: string;
   perdaAplicadaPercentual: number;
   grandezaComPerda: number;
+  quantidadeProjeto?: number;
+  quantidadeCompra?: number;
+  modoCalculo?: ModoCalculo;
   composicao?: ReferenciaComposicao;
   textoFormatado: string;
 }
@@ -45,6 +60,12 @@ export interface ItemCalculo {
   material: string;
   unidade: string;
   quantidade: number;
+  /** Quantidade geométrica pura de projeto (sem perdas adicionadas), para alimentar o SINAPI oficial. */
+  quantidadeProjeto?: number;
+  /** Quantidade comercial recomendada para compras e canteiro (com perdas TCPO). */
+  quantidadeCompra?: number;
+  /** Modo de cálculo ativo (SINAPI Oficial ou Compra/Canteiro). */
+  modoCalculo?: ModoCalculo;
   /** Texto explicativo de como a quantidade foi obtida (memória de cálculo). */
   memoria: string;
   /** Memória de cálculo estruturada e tipada para auditoria e exportação (Issue #84). */
@@ -56,6 +77,7 @@ export interface ItemCalculo {
 export interface ResultadoCalculo {
   areaTotalM2: number;
   areaComPerdaM2: number;
+  modoCalculo?: ModoCalculo;
   itens: ItemCalculo[];
 }
 
@@ -111,7 +133,17 @@ export interface GrandezaEsquadrias {
   vaoPortasM2: number;
   vaoJanelasM2: number;
   areaTotalVaosM2: number;
+  /** Área de dedução efetiva segundo o critério normativo SINAPI/TCPO (Regra dos 2,00 m²). */
+  areaDescontoVaosNormativoM2: number;
   vaoPortasLinearM: number;
+  /** Comprimento total de vergas lineares (m) considerando transpasse normativo de 20cm cada lado. */
+  comprimentoVergasM?: number;
+  /** Comprimento total de contravergas lineares (m) sob janelas com transpasse de 20cm cada lado. */
+  comprimentoContravergasM?: number;
+  /** Comprimento linear total de soleiras de granito sob portas (m). */
+  comprimentoSoleirasM?: number;
+  /** Comprimento linear total de peitoris de granito sob janelas (m). */
+  comprimentoPeitorisM?: number;
   origemVaos: "quadro_esquadrias" | "parametrico";
   itens: ItemEsquadriaCalculada[];
 }
@@ -177,4 +209,3 @@ export interface GrandezasFisicas {
   /** Comprimento total de tubulação PVC água fria (m) (Issue #87) */
   tubulacaoAguaFriaM?: GrandezaValor;
 }
-

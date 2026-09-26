@@ -18,14 +18,18 @@ import {
 
 describe("Catálogo de Escopo e Modelos Prontos", () => {
   it("contém todos os itens previstos nas categorias esperadas", () => {
-    expect(SCOPE_ITEMS.length).toBe(9);
+    expect(SCOPE_ITEMS.length).toBe(13);
     expect(ALL_SCOPE_ITEM_IDS).toEqual([
       "piso",
       "argamassa",
       "rejunte",
+      "impermeabilizacao",
       "rodape",
       "emboco_reboco",
       "pintura",
+      "revestimento_parede",
+      "fachada",
+      "alvenaria",
       "estrutura",
       "eletrica",
       "hidrossanitario",
@@ -42,12 +46,24 @@ describe("Catálogo de Escopo e Modelos Prontos", () => {
     expect(grupos.has("Hidrossanitário")).toBe(true);
 
     const pisos = grupos.get("Pisos & Pavimentação");
-    expect(pisos?.length).toBe(3);
+    expect(pisos?.length).toBe(4);
+    const paredes = grupos.get("Paredes & Revestimentos");
+    expect(paredes?.length).toBe(5);
   });
 
   it("identifica preset correspondente para uma lista idêntica de itens", () => {
     const padrao = encontrarPresetCorrespondente(
-      ["piso", "argamassa", "rejunte", "rodape", "emboco_reboco", "pintura"],
+      [
+        "piso",
+        "argamassa",
+        "rejunte",
+        "impermeabilizacao",
+        "rodape",
+        "emboco_reboco",
+        "pintura",
+        "revestimento_parede",
+        "alvenaria",
+      ],
       TEMPLATE_PRESETS,
     );
     expect(padrao?.id).toBe("padrao-completo");

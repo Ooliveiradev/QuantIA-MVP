@@ -11,6 +11,7 @@ import {
   calcularConfiancaAmbiente,
   combinarConfiancas,
 } from "@/lib/auditor/confianca";
+import { extrairPaginasAmbientes } from "@/lib/origem";
 import {
   arredondar2Casas,
   arredondar4Casas,
@@ -28,11 +29,13 @@ export interface OpcoesQuantificador {
   /** Quadro de esquadrias lido na prancha (portas e janelas). */
   readonly esquadrias?: readonly Esquadria[];
   /** Dados estruturais complementares (Issue #87). */
-  readonly estrutural?: import("@/types/multidocumento").ExtracaoEstrutural | null;
+  readonly estrutural?:
+    import("@/types/multidocumento").ExtracaoEstrutural | null;
   /** Dados elétricos complementares (Issue #87). */
   readonly eletrico?: import("@/types/multidocumento").ExtracaoEletrico | null;
   /** Dados hidrossanitários complementares (Issue #87). */
-  readonly hidrossanitario?: import("@/types/multidocumento").ExtracaoHidrossanitario | null;
+  readonly hidrossanitario?:
+    import("@/types/multidocumento").ExtracaoHidrossanitario | null;
 }
 
 /**
@@ -68,7 +71,7 @@ export function quantificarGrandezas(
 
   // 2. Área total de piso
   const areaTotalPisoValor = somar(validos, (a) => a.area_m2);
-  const paginasValidas = extrairPaginas(validos);
+  const paginasValidas = extrairPaginasAmbientes(validos);
 
   const areaTotalPisoM2: GrandezaValor = {
     valor: areaTotalPisoValor,
@@ -109,7 +112,8 @@ export function quantificarGrandezas(
     confianca: "media",
     ambientes: validos.map((a) => a.nome),
     paginas: paginasValidas,
-    detalhes: "Perímetro bruto deduzindo vãos de portas por tipologia de cômodo.",
+    detalhes:
+      "Perímetro bruto deduzindo vãos de portas por tipologia de cômodo.",
   };
 
   // 4. Pé-direito
@@ -149,7 +153,7 @@ export function quantificarGrandezas(
     confianca: "media",
     ambientes: validos.map((a) => a.nome),
     paginas: paginasValidas,
-    detalhes: `Área bruta (${areaParedesBruta}m²) − vãos de esquadrias (${esquadrias.areaTotalVaosM2}m²).`,
+    detalhes: `Área bruta (${areaParedesBruta}m²) − área total dos vãos (${esquadrias.areaTotalVaosM2}m²). O critério de medição de cada serviço deve ser aplicado na composição correspondente.`,
   };
 
   // 7. Volume total
@@ -169,7 +173,7 @@ export function quantificarGrandezas(
     const vaoPorta = estimarVaoPorta(amb.nome);
     const pLiquido = arredondar2Casas(Math.max(0, pBruto - vaoPorta));
     const aParedesBruta = arredondar2Casas(pBruto * peDireito);
-    // Vão estimado do ambiente individual
+    // Vãos paramétricos individuais, com dedução geométrica integral.
     const vaoAmbM2 = arredondar2Casas(
       vaoPorta * 2.1 + (amb.area_m2 >= 5 ? 1.44 : 0.36),
     );
@@ -202,7 +206,9 @@ export function quantificarGrandezas(
 
   if (opcoes?.estrutural) {
     const est = opcoes.estrutural;
-    const vol = est.volumeConcretoTotalM3 ?? (est.elementos.length > 0 ? somar(est.elementos, (e) => e.volumeM3) : 0);
+    const vol =
+      est.volumeConcretoTotalM3 ??
+      (est.elementos.length > 0 ? somar(est.elementos, (e) => e.volumeM3) : 0);
     if (vol > 0) {
       volumeConcretoEstruturalM3 = {
         valor: arredondar2Casas(vol),
@@ -212,25 +218,32 @@ export function quantificarGrandezas(
         detalhes: "Volume de concreto usinado extraído do projeto estrutural.",
       };
 
-      const massaAco = est.massaTotalAcoKg ?? (est.taxaAcoKgM3 ? vol * est.taxaAcoKgM3 : somar(est.elementos, (e) => e.armaduraKg ?? 0));
+      const massaAco =
+        est.massaTotalAcoKg ??
+        (est.taxaAcoKgM3
+          ? vol * est.taxaAcoKgM3
+          : somar(est.elementos, (e) => e.armaduraKg ?? 0));
       if (massaAco > 0) {
         massaAcoEstruturalKg = {
           valor: arredondar2Casas(massaAco),
           unidade: "kg",
           origem: est.massaTotalAcoKg ? "lido" : "derivado",
           confianca: "alta",
-          detalhes: "Massa de armadura de aço CA-50 extraída do projeto estrutural.",
+          detalhes:
+            "Massa de armadura de aço CA-50 extraída do projeto estrutural.",
         };
       }
 
-      const formas = est.areaFormasM2 ?? somar(est.elementos, (e) => e.areaFormasM2 ?? 0);
+      const formas =
+        est.areaFormasM2 ?? somar(est.elementos, (e) => e.areaFormasM2 ?? 0);
       if (formas > 0) {
         areaFormasEstruturalM2 = {
           valor: arredondar2Casas(formas),
           unidade: "m²",
           origem: est.areaFormasM2 ? "lido" : "derivado",
           confianca: "alta",
-          detalhes: "Área de contato de formas de madeira extraída do projeto estrutural.",
+          detalhes:
+            "Área de contato de formas de madeira extraída do projeto estrutural.",
         };
       }
     }
@@ -257,7 +270,8 @@ export function quantificarGrandezas(
         unidade: "m",
         origem: "lido",
         confianca: "alta",
-        detalhes: "Metragem linear de eletrodutos flexíveis lida do projeto elétrico.",
+        detalhes:
+          "Metragem linear de eletrodutos flexíveis lida do projeto elétrico.",
       };
     }
     if (el.comprimentoCabosFiosM > 0) {
@@ -266,7 +280,8 @@ export function quantificarGrandezas(
         unidade: "m",
         origem: "lido",
         confianca: "alta",
-        detalhes: "Metragem linear de condutores de cobre lida do projeto elétrico.",
+        detalhes:
+          "Metragem linear de condutores de cobre lida do projeto elétrico.",
       };
     }
   }
@@ -282,7 +297,8 @@ export function quantificarGrandezas(
         unidade: "m",
         origem: "lido",
         confianca: "alta",
-        detalhes: "Metragem linear de tubulação de esgoto PVC lida do projeto hidrossanitário.",
+        detalhes:
+          "Metragem linear de tubulação de esgoto PVC lida do projeto hidrossanitário.",
       };
     }
     if (hid.comprimentoTubulacaoAguaFriaM > 0) {
@@ -291,7 +307,8 @@ export function quantificarGrandezas(
         unidade: "m",
         origem: "lido",
         confianca: "alta",
-        detalhes: "Metragem linear de tubulação de água fria PVC lida do projeto hidrossanitário.",
+        detalhes:
+          "Metragem linear de tubulação de água fria PVC lida do projeto hidrossanitário.",
       };
     }
   }
@@ -324,19 +341,6 @@ function ambientesComArea(ambientes: Ambiente[]): AmbienteValido[] {
   );
 }
 
-function extrairPaginas(ambientes: readonly Ambiente[]): number[] {
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
-}
-
 function somar<T>(itens: readonly T[], valor: (item: T) => number): number {
   return arredondar4Casas(
     itens.reduce((total, item) => total + valor(item), 0),
@@ -349,7 +353,8 @@ function agruparPisosPorAcabamento(
   const grupos = new Map<string, GrandezaPisoPorAcabamento>();
 
   for (const amb of ambientes) {
-    const chave = amb.tipo_acabamento_informado?.trim() || "__SEM_ESPECIFICACAO__";
+    const chave =
+      amb.tipo_acabamento_informado?.trim() || "__SEM_ESPECIFICACAO__";
     const confianca = amb.confianca ?? calcularConfiancaAmbiente(amb);
 
     const existente = grupos.get(chave);
@@ -368,7 +373,10 @@ function agruparPisosPorAcabamento(
         existente.paginas.push(amb.pagina_origem);
         existente.paginas.sort((a, b) => a - b);
       }
-      existente.confianca = combinarConfiancas([existente.confianca, confianca]);
+      existente.confianca = combinarConfiancas([
+        existente.confianca,
+        confianca,
+      ]);
     }
   }
 
@@ -385,19 +393,36 @@ function quantificarEsquadrias(
     let vaoPortasM2 = 0;
     let vaoJanelasM2 = 0;
     let vaoPortasLinearM = 0;
+    let areaDescontoNormativoTotal = 0;
+    let compVergas = 0;
+    let compContravergas = 0;
+    let compSoleiras = 0;
+    let compPeitoris = 0;
 
     const itens: ItemEsquadriaCalculada[] = esquadrias.map((esq) => {
       const qtd = esq.quantidade && esq.quantidade > 0 ? esq.quantidade : 1;
-      const areaVaoTotal = arredondar2Casas(esq.largura_m * esq.altura_m * qtd);
+      const areaUnitaria = esq.largura_m * esq.altura_m;
+      const areaVaoTotal = arredondar2Casas(areaUnitaria * qtd);
       const isPorta = esq.tipo === "porta";
+
+      // Regra dos 2,00m² SINAPI/TCPO:
+      const excesso = Math.max(0, areaUnitaria - 2.0);
+      areaDescontoNormativoTotal += excesso * qtd;
+
+      // Vergas (portas e janelas, 20cm transpasse cada lado)
+      compVergas += (esq.largura_m + 0.4) * qtd;
 
       if (isPorta) {
         totalPortas += qtd;
         vaoPortasM2 += areaVaoTotal;
         vaoPortasLinearM += esq.largura_m * qtd;
+        compSoleiras += esq.largura_m * qtd;
       } else {
         totalJanelas += qtd;
         vaoJanelasM2 += areaVaoTotal;
+        // Contravergas e peitoris sob janelas
+        compContravergas += (esq.largura_m + 0.4) * qtd;
+        compPeitoris += (esq.largura_m + 0.1) * qtd;
       }
 
       return {
@@ -420,7 +445,12 @@ function quantificarEsquadrias(
       vaoPortasM2: arredondar2Casas(vaoPortasM2),
       vaoJanelasM2: arredondar2Casas(vaoJanelasM2),
       areaTotalVaosM2,
+      areaDescontoVaosNormativoM2: arredondar2Casas(areaDescontoNormativoTotal),
       vaoPortasLinearM: arredondar2Casas(vaoPortasLinearM),
+      comprimentoVergasM: arredondar2Casas(compVergas),
+      comprimentoContravergasM: arredondar2Casas(compContravergas),
+      comprimentoSoleirasM: arredondar2Casas(compSoleiras),
+      comprimentoPeitorisM: arredondar2Casas(compPeitoris),
       origemVaos: "quadro_esquadrias",
       itens,
     };
@@ -432,11 +462,17 @@ function quantificarEsquadrias(
   let vaoPortasM2 = 0;
   let vaoJanelasM2 = 0;
   let vaoPortasLinearM = 0;
+  let areaDescontoNormativoTotal = 0;
+  let compVergas = 0;
+  let compContravergas = 0;
+  let compSoleiras = 0;
+  let compPeitoris = 0;
   const itens: ItemEsquadriaCalculada[] = [];
 
   for (const amb of ambientes) {
     const vaoPortaL = estimarVaoPorta(amb.nome);
     const areaPorta = arredondar2Casas(vaoPortaL * 2.1);
+    const largJanela = amb.area_m2 >= 5 ? 1.2 : 0.6;
     const areaJanela = amb.area_m2 >= 5 ? 1.44 : 0.36;
 
     totalPortas += 1;
@@ -444,6 +480,15 @@ function quantificarEsquadrias(
     vaoPortasM2 += areaPorta;
     vaoJanelasM2 += areaJanela;
     vaoPortasLinearM += vaoPortaL;
+
+    const excessoPorta = Math.max(0, areaPorta - 2.0);
+    const excessoJanela = Math.max(0, areaJanela - 2.0);
+    areaDescontoNormativoTotal += excessoPorta + excessoJanela;
+
+    compVergas += vaoPortaL + 0.4 + (largJanela + 0.4);
+    compContravergas += largJanela + 0.4;
+    compSoleiras += vaoPortaL;
+    compPeitoris += largJanela + 0.1;
 
     itens.push({
       tipo: "porta",
@@ -456,8 +501,8 @@ function quantificarEsquadrias(
 
     itens.push({
       tipo: "janela",
-      larguraM: amb.area_m2 >= 5 ? 1.2 : 0.6,
-      alturaM: amb.area_m2 >= 5 ? 1.2 : 0.6,
+      larguraM: largJanela,
+      alturaM: largJanela,
       quantidade: 1,
       areaVaoTotalM2: areaJanela,
       ambiente: amb.nome,
@@ -473,7 +518,12 @@ function quantificarEsquadrias(
     vaoPortasM2: arredondar2Casas(vaoPortasM2),
     vaoJanelasM2: arredondar2Casas(vaoJanelasM2),
     areaTotalVaosM2,
+    areaDescontoVaosNormativoM2: arredondar2Casas(areaDescontoNormativoTotal),
     vaoPortasLinearM: arredondar2Casas(vaoPortasLinearM),
+    comprimentoVergasM: arredondar2Casas(compVergas),
+    comprimentoContravergasM: arredondar2Casas(compContravergas),
+    comprimentoSoleirasM: arredondar2Casas(compSoleiras),
+    comprimentoPeitorisM: arredondar2Casas(compPeitoris),
     origemVaos: "parametrico",
     itens,
   };

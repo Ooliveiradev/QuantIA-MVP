@@ -1,4 +1,5 @@
 import type { DadosExportacao } from "@/lib/export/types";
+import { obterQuantidadesItem } from "@/lib/calculator/quantidades";
 
 function escaparCsv(campo: string | number | null | undefined): string {
   if (campo === null || campo === undefined) return "";
@@ -14,8 +15,8 @@ function escaparCsv(campo: string | number | null | undefined): string {
   return texto;
 }
 
-function formatarNumeroCsv(valor: number): string {
-  return valor.toFixed(2).replace(".", ",");
+function formatarNumeroCsv(valor: number, casas = 2): string {
+  return valor.toFixed(casas).replace(".", ",");
 }
 
 /**
@@ -37,7 +38,7 @@ export function gerarRelatorioCsv(dados: DadosExportacao): string {
     )}`,
   );
   linhas.push(
-    `Premissas de Obra;Perda Global: ${dados.premissas.margemPerdaPercentual}% | Pé-direito: ${dados.premissas.peDireitoM}m`,
+    `Premissas de Obra;Regime: ${dados.premissas.modoCalculo === "sinapi_oficial" ? "SINAPI Oficial" : "Compra / Canteiro"} | ${dados.margemGlobalAtiva ? `Perda Global: ${dados.premissas.margemPerdaPercentual}%` : "Perdas padrão por material"} | Pé-direito: ${dados.premissas.peDireitoM}m`,
   );
   linhas.push(
     `Área Total Bruta (m²);${formatarNumeroCsv(dados.resultado.areaTotalM2)}`,
@@ -50,11 +51,12 @@ export function gerarRelatorioCsv(dados: DadosExportacao): string {
   // 2. Quantitativo de Materiais
   linhas.push("# 2. QUANTITATIVO DE MATERIAIS");
   linhas.push(
-    "Material;Unidade;Quantidade;Perda (%);Confiança;Fonte Normativa;Vigência",
+    "Material;Unidade;Qtd. Projeto;Perda Comercial (%);Qtd. Compra;Confiança;Fonte Normativa;Vigência",
   );
   for (const item of dados.resultado.itens) {
     const mem = item.memoriaEstruturada;
-    const perda = mem ? `${mem.perdaAplicadaPercentual}%` : "-";
+    const { projeto, compra, perdaComercial } = obterQuantidadesItem(item);
+    const casas = item.unidade === "m³" ? 4 : 2;
     const confianca = item.confianca
       ? item.confianca === "alta"
         ? "Alta"
@@ -62,15 +64,16 @@ export function gerarRelatorioCsv(dados: DadosExportacao): string {
           ? "Média"
           : "Baixa"
       : "Alta";
-    const fonte = mem?.composicao?.fonte ?? "SINAPI / TCPO PINI";
+    const fonte = mem?.composicao?.fonte ?? "Não informada";
     const vigencia = mem?.composicao?.dataVigencia ?? "-";
 
     linhas.push(
       [
         escaparCsv(item.material),
         escaparCsv(item.unidade),
-        formatarNumeroCsv(item.quantidade),
-        escaparCsv(perda),
+        formatarNumeroCsv(projeto, casas),
+        formatarNumeroCsv(perdaComercial * 100),
+        formatarNumeroCsv(compra, casas),
         escaparCsv(confianca),
         escaparCsv(fonte),
         escaparCsv(vigencia),
@@ -82,17 +85,20 @@ export function gerarRelatorioCsv(dados: DadosExportacao): string {
   // 3. Memória de Cálculo Estruturada
   linhas.push("# 3. MEMÓRIA DE CÁLCULO E RASTREABILIDADE DOS MATERIAIS");
   linhas.push(
-    "Material;Quantidade;Unidade;Ambientes de Origem;Pranchas/Páginas;Memória de Cálculo Completa",
+    "Material;Qtd. Projeto;Qtd. Compra;Unidade;Ambientes de Origem;Pranchas/Páginas;Memória de Cálculo Completa",
   );
   for (const item of dados.resultado.itens) {
     const mem = item.memoriaEstruturada;
     const ambientes = mem?.origem.ambientes.join(", ") || "Todos";
     const paginas = mem?.origem.paginas.join(", ") || "-";
+    const { projeto, compra } = obterQuantidadesItem(item);
+    const casas = item.unidade === "m³" ? 4 : 2;
 
     linhas.push(
       [
         escaparCsv(item.material),
-        formatarNumeroCsv(item.quantidade),
+        formatarNumeroCsv(projeto, casas),
+        formatarNumeroCsv(compra, casas),
         escaparCsv(item.unidade),
         escaparCsv(ambientes),
         escaparCsv(paginas),

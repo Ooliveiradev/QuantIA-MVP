@@ -14,10 +14,16 @@ import {
 } from "@/components/dashboard/project-parameters-bar";
 import { auditarCadeia } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
+import { auditarMedicoesConfirmadas } from "@/lib/auditor/medicoes";
+import { ResultsPrintHeader } from "@/components/dashboard/results-print-header";
 import { ExportMenu } from "@/components/dashboard/export-menu";
 import type { DadosExportacao } from "@/lib/export/types";
 import type { Inconsistencia } from "@/types/auditor";
-import type { ResultadoCalculo } from "@/types/calculo";
+import type {
+  PremissasEstruturaisConfirmadas,
+  ResultadoCalculo,
+} from "@/types/calculo";
+import type { ExtracaoMultiDocumento } from "@/types/multidocumento";
 import type { Ambiente, Esquadria } from "@/types/extraction";
 import type { ContextoTecnicoReporte } from "@/types/reporte";
 import type { ScopeItemId } from "@/types/scope";
@@ -32,6 +38,9 @@ type ResultsDashboardProps = {
   esquadrias?: Esquadria[];
   peDireitoExtraido?: number | null;
   scopeItemIds?: readonly ScopeItemId[];
+  premissasEstruturais?: PremissasEstruturaisConfirmadas;
+  multiDocumento?: ExtracaoMultiDocumento;
+  dataReferencia?: string;
   contextoTecnico?: Partial<ContextoTecnicoReporte>;
   onReset: () => void;
 };
@@ -39,17 +48,8 @@ type ResultsDashboardProps = {
 const PREMISSAS_PADRAO: PremissasObra = {
   margemPerdaPercentual: 8,
   peDireitoM: 2.7,
+  modoCalculo: "compra_canteiro",
 };
-
-function formatarDataSegura(iso?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (!Number.isFinite(d.getTime())) return "—";
-  const dia = String(d.getUTCDate()).padStart(2, "0");
-  const mes = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const ano = d.getUTCFullYear();
-  return `${dia}/${mes}/${ano}`;
-}
 
 /**
  * Layout do dashboard de resultados: visão geral, tabela de ambientes auditados
@@ -63,6 +63,9 @@ function ResultsDashboard({
   esquadrias,
   peDireitoExtraido,
   scopeItemIds,
+  premissasEstruturais,
+  multiDocumento,
+  dataReferencia,
   contextoTecnico,
   onReset,
 }: ResultsDashboardProps) {
@@ -73,11 +76,16 @@ function ResultsDashboard({
       typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
         ? peDireitoExtraido
         : PREMISSAS_PADRAO.peDireitoM,
+    modoCalculo: "compra_canteiro",
   }));
   const [isCustomizado, setIsCustomizado] = useState(false);
+  const [margemGlobalAtiva, setMargemGlobalAtiva] = useState(false);
   const [modoVisualizacao, setModoVisualizacao] = useState<ViewMode>("todos");
 
   function handlePremissasChange(novas: PremissasObra) {
+    if (novas.margemPerdaPercentual !== premissas.margemPerdaPercentual) {
+      setMargemGlobalAtiva(true);
+    }
     setPremissas(novas);
     setIsCustomizado(true);
   }
@@ -89,21 +97,27 @@ function ResultsDashboard({
         typeof peDireitoExtraido === "number" && peDireitoExtraido > 0
           ? peDireitoExtraido
           : PREMISSAS_PADRAO.peDireitoM,
+      modoCalculo: "compra_canteiro",
     });
     setIsCustomizado(false);
+    setMargemGlobalAtiva(false);
   }
 
   // Recálculo determinístico em memória quando ambientes ou premissas mudam
   const { resultado, inconsistencias } = useMemo(() => {
     // Se não houver ambientes passados (fallback de compatibilidade), usa o inicial
-    if (ambientes.length === 0 && ambientesIniciais.length === 0) {
+    if (
+      ambientes.length === 0 &&
+      ambientesIniciais.length === 0 &&
+      !isCustomizado
+    ) {
       return {
         resultado: resultadoInicial,
         inconsistencias: inconsistenciasIniciais,
       };
     }
 
-    const margemPerdaGlobal = isCustomizado
+    const margemPerdaGlobal = margemGlobalAtiva
       ? premissas.margemPerdaPercentual / 100
       : undefined;
 
@@ -116,12 +130,24 @@ function ResultsDashboard({
       margemPerdaGlobal,
       peDireitoM: premissas.peDireitoM,
       esquadrias: listaEsquadrias,
+      modoCalculo: premissas.modoCalculo,
+      premissasEstruturais,
+      multiDocumento,
+      filtroResolucao: { dataReferencia },
+      areaAlvenariaLiquidaM2: premissas.areaAlvenariaLiquidaM2,
+      areaFachadaLiquidaM2: premissas.areaFachadaLiquidaM2,
+      areaRevestimentoParedeM2: premissas.areaRevestimentoParedeM2,
+      incluirSoleirasGranito: premissas.incluirSoleirasGranito,
+      incluirPeitorisGranito: premissas.incluirPeitorisGranito,
     });
 
     const novasInconsistencias = auditarCadeia({
       ambientes,
       resultado: novoResultado,
     });
+    novasInconsistencias.push(
+      ...auditarMedicoesConfirmadas(ambientes, { ...premissas, scopeItemIds }),
+    );
 
     return {
       resultado: novoResultado,
@@ -134,9 +160,13 @@ function ResultsDashboard({
     esquadrias,
     inconsistenciasIniciais,
     isCustomizado,
+    margemGlobalAtiva,
     premissas,
     resultadoInicial,
     scopeItemIds,
+    premissasEstruturais,
+    multiDocumento,
+    dataReferencia,
   ]);
 
   const dadosExportacao: DadosExportacao = useMemo(
@@ -146,6 +176,7 @@ function ResultsDashboard({
       modeloIa: contextoTecnico?.geminiModel ?? undefined,
       versaoPrompt: contextoTecnico?.promptVersion ?? undefined,
       premissas,
+      margemGlobalAtiva,
       resultado,
       ambientes,
       inconsistencias,
@@ -157,6 +188,7 @@ function ResultsDashboard({
       contextoTecnico?.promptVersion,
       fileName,
       inconsistencias,
+      margemGlobalAtiva,
       premissas,
       resultado,
     ],
@@ -164,49 +196,24 @@ function ResultsDashboard({
 
   return (
     <div className="flex w-full flex-col gap-6">
-      {/* Cabeçalho Executivo de Impressão (visível apenas na impressão/PDF) */}
-      <div className="hidden print:block border-b-2 border-primary pb-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              QUANTIA — Relatório Executivo de Quantitativos
-            </h1>
-            <p className="text-xs text-muted-foreground mt-1">
-              Extração arquitetônica e quantificação determinística de materiais
-            </p>
-          </div>
-          <div className="text-right text-xs text-muted-foreground">
-            <p className="font-semibold text-foreground">
-              Prancha: {fileName.replace(/\.pdf$/i, "")}
-            </p>
-            <p>Emissão: {formatarDataSegura(contextoTecnico?.timestamp)}</p>
-          </div>
-        </div>
-        <div className="mt-3 grid grid-cols-4 gap-2 text-xs border-t border-border pt-2 text-muted-foreground">
-          <div>
-            <span className="font-semibold text-foreground">Área Bruta:</span>{" "}
-            {resultado.areaTotalM2.toFixed(2)} m²
-          </div>
-          <div>
-            <span className="font-semibold text-foreground">Área c/ Perda:</span>{" "}
-            {resultado.areaComPerdaM2.toFixed(2)} m²
-          </div>
-          <div>
-            <span className="font-semibold text-foreground">Perda Global:</span>{" "}
-            {premissas.margemPerdaPercentual}%
-          </div>
-          <div>
-            <span className="font-semibold text-foreground">Pé-direito:</span>{" "}
-            {premissas.peDireitoM} m
-          </div>
-        </div>
-      </div>
-
+      <ResultsPrintHeader
+        fileName={fileName}
+        timestamp={contextoTecnico?.timestamp}
+        resultado={resultado}
+        premissas={premissas}
+        margemGlobalAtiva={margemGlobalAtiva}
+      />
       {/* Barra de título do arquivo (oculta na impressão) */}
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center print:hidden">
         <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-          <Icon name="task_alt" size={18} className="shrink-0 text-foreground" />
-          <span className="truncate text-foreground font-medium">{fileName}</span>
+          <Icon
+            name="task_alt"
+            size={18}
+            className="shrink-0 text-foreground"
+          />
+          <span className="truncate text-foreground font-medium">
+            {fileName}
+          </span>
           <span className="shrink-0 text-xs text-muted-foreground">
             processado com sucesso
           </span>
@@ -227,6 +234,11 @@ function ResultsDashboard({
           onChange={handlePremissasChange}
           onReset={handleResetPremissas}
           isCustomizado={isCustomizado}
+          margemGlobalAtiva={margemGlobalAtiva}
+          onToggleMargemGlobal={(ativa) => {
+            setMargemGlobalAtiva(ativa);
+            setIsCustomizado(true);
+          }}
           peDireitoExtraido={peDireitoExtraido}
         />
       </div>
@@ -286,21 +298,22 @@ function ResultsDashboard({
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Icon name="room_preferences" size={20} className="text-primary" />
+                  <Icon
+                    name="room_preferences"
+                    size={20}
+                    className="text-primary"
+                  />
                   Ambientes Auditados na Prancha
                 </CardTitle>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Revise os nomes, áreas e acabamentos extraídos. Qualquer ajuste
-                  recalcula os materiais instantaneamente.
+                  Revise os nomes, áreas e acabamentos extraídos. Qualquer
+                  ajuste recalcula os materiais instantaneamente.
                 </p>
               </div>
             </div>
           </CardHeader>
           <CardContent>
-            <AmbientesTable
-              ambientes={ambientes}
-              onChange={setAmbientes}
-            />
+            <AmbientesTable ambientes={ambientes} onChange={setAmbientes} />
           </CardContent>
         </Card>
       )}

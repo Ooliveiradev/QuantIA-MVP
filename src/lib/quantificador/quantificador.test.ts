@@ -56,6 +56,14 @@ describe("Agente Quantificador (src/lib/quantificador)", () => {
     expect(grandezas.areaParedesBrutaM2.valor).toBe(118.8);
     expect(grandezas.areaParedesLiquidaM2.valor).toBeGreaterThan(0);
     expect(grandezas.areaParedesLiquidaM2.valor).toBeLessThan(118.8);
+    expect(grandezas.areaParedesLiquidaM2.detalhes).toContain(
+      `− área total dos vãos (${grandezas.esquadrias.areaTotalVaosM2}m²)`,
+    );
+    expect(grandezas.areaParedesLiquidaM2.valor).toBeCloseTo(
+      grandezas.areaParedesBrutaM2.valor - grandezas.esquadrias.areaTotalVaosM2,
+      2,
+    );
+    expect(grandezas.areaParedesLiquidaM2.detalhes).not.toContain("2,00m²");
 
     // 5. Contagem de esquadrias (un) no modo paramétrico
     expect(grandezas.esquadrias.origemVaos).toBe("parametrico");

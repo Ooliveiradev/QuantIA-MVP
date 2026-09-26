@@ -8,6 +8,10 @@ export type ScopeItemId =
   | "rodape"
   | "emboco_reboco"
   | "pintura"
+  | "revestimento_parede"
+  | "impermeabilizacao"
+  | "fachada"
+  | "alvenaria"
   | "estrutura"
   | "eletrica"
   | "hidrossanitario";

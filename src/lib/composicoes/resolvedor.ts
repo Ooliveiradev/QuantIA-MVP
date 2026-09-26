@@ -56,14 +56,16 @@ export function resolverComposicao(
   const candidatosDoEstado = candidatos.filter(
     (c) => c.estado === estadoAlvo || c.estado === "GERAL",
   );
-  const pool = candidatosDoEstado.length > 0 ? candidatosDoEstado : candidatos;
+  const pool = candidatosDoEstado;
+  if (pool.length === 0) return null;
 
   // 2. Resolução Temporal por Data de Referência (dataVigencia <= dataReferencia)
   const dataRef = filtro?.dataReferencia || new Date().toISOString().slice(0, 10);
   const compativeis = pool.filter((c) => c.dataVigencia <= dataRef);
+  if (compativeis.length === 0) return null;
 
   // Ordena decrescente por dataVigencia para obter a versão vigente mais recente
-  const ordenados = (compativeis.length > 0 ? compativeis : pool).slice().sort((a, b) =>
+  const ordenados = compativeis.slice().sort((a, b) =>
     b.dataVigencia.localeCompare(a.dataVigencia),
   );
 
