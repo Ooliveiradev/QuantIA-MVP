@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Símbolo QuantIA</title>
+  <path d="M3 11V3h8M21 3h8v8M3 21v8h8" stroke="#F8FAFC" stroke-width="2.5" stroke-linecap="square"/>
+  <path d="M21 29h8v-8" stroke="#6EE7B7" stroke-width="2.5" stroke-linecap="square"/>
+  <path d="M16 10v12M10 16h12" stroke="#F8FAFC" stroke-width="1.5"/>
+</svg>
