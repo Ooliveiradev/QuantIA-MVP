@@ -8,7 +8,7 @@ import { auditarAmbientes } from "@/lib/auditor/auditor";
 import { salvarNoHistorico, type HistoricoItem } from "@/lib/history/storage";
 import type { ProjetoAmostra } from "@/lib/samples/projects";
 import type { Inconsistencia } from "@/types/auditor";
-import type { ResultadoCalculo } from "@/types/calculo";
+import type { PremissasEstruturaisConfirmadas, ResultadoCalculo } from "@/types/calculo";
 import type { ExtractionResult } from "@/types/extraction";
 import type { ScopeItemId } from "@/types/scope";
 import type { ExtractApiResponse } from "@/types/upload";
@@ -26,6 +26,8 @@ type UploadState =
       promptVersion?: string;
       modelo?: string;
       multiDocumento?: import("@/types/multidocumento").ExtracaoMultiDocumento;
+      premissasEstruturais?: PremissasEstruturaisConfirmadas;
+      dataReferencia?: string;
     }
   | { stage: "error"; message: string };
 
@@ -70,7 +72,7 @@ function useFileUpload() {
   }, []);
 
   const processarRespostaApi = useCallback(
-    async (response: Response) => {
+    async (response: Response, premissasEstruturais?: PremissasEstruturaisConfirmadas, dataReferencia?: string) => {
       clearTimers();
 
       const payload = (await response
@@ -107,13 +109,15 @@ function useFileUpload() {
         promptVersion: payload.promptVersion,
         modelo: payload.modelo,
         multiDocumento: payload.multiDocumento,
+        premissasEstruturais,
+        dataReferencia,
       });
     },
     [clearTimers],
   );
 
   const selectFile = useCallback(
-    async (file: File, scopeItemIds?: readonly import("@/types/scope").ScopeItemId[]) => {
+    async (file: File, scopeItemIds?: readonly ScopeItemId[], premissasEstruturais?: PremissasEstruturaisConfirmadas) => {
       clearTimers();
       setSelectedFileName(file.name);
 
@@ -141,13 +145,14 @@ function useFileUpload() {
         if (scopeItemIds && scopeItemIds.length > 0) {
           formData.append("scope", JSON.stringify(scopeItemIds));
         }
+        adicionarPremissasEstruturais(formData, premissasEstruturais);
 
         const response = await fetch("/api/extract", {
           method: "POST",
           body: formData,
         });
 
-        await processarRespostaApi(response);
+        await processarRespostaApi(response, premissasEstruturais);
       } catch {
         clearTimers();
         setState({ stage: "error", message: NETWORK_ERROR_MESSAGE });
@@ -227,6 +232,7 @@ function useFileUpload() {
       arquivos: Array<{ file: File; disciplina: import("@/types/multidocumento").DisciplinaDocumento }>,
       dataReferencia?: string,
       scopeItemIds?: readonly ScopeItemId[],
+      premissasEstruturais?: PremissasEstruturaisConfirmadas,
     ) => {
       clearTimers();
       setSelectedFileName(`${arquivos.length} pranchas`);
@@ -247,13 +253,14 @@ function useFileUpload() {
         if (scopeItemIds && scopeItemIds.length > 0) {
           formData.append("scope", JSON.stringify(scopeItemIds));
         }
+        adicionarPremissasEstruturais(formData, premissasEstruturais);
 
         const response = await fetch("/api/extract", {
           method: "POST",
           body: formData,
         });
 
-        await processarRespostaApi(response);
+        await processarRespostaApi(response, premissasEstruturais, dataReferencia);
       } catch {
         clearTimers();
         setState({ stage: "error", message: NETWORK_ERROR_MESSAGE });
@@ -274,3 +281,16 @@ function useFileUpload() {
 }
 
 export { useFileUpload };
+
+function adicionarPremissasEstruturais(
+  formData: FormData,
+  premissas?: PremissasEstruturaisConfirmadas,
+) {
+  if (premissas?.estimativaEstrutura) {
+    formData.append("estimativaEstruturaConfirmada", "true");
+  }
+  if (premissas?.areaLajeTrelicadaM2 !== undefined) {
+    formData.append("lajeTrelicadaConfirmada", "true");
+    formData.append("areaLajeTrelicadaM2", String(premissas.areaLajeTrelicadaM2));
+  }
+}

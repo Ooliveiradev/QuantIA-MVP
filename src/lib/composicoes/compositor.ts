@@ -2,6 +2,7 @@ import type {
   GrandezasFisicas,
   ItemCalculo,
   MemoriaCalculoEstruturada,
+  PremissasEstruturaisConfirmadas,
   ResultadoCalculo,
 } from "@/types/calculo";
 import type { Ambiente, Esquadria, NivelConfianca } from "@/types/extraction";
@@ -35,6 +36,8 @@ import {
 import { calcularImpermeabilizacao } from "@/lib/calculator/impermeabilizacao";
 import { calcularFachadaExterna } from "@/lib/calculator/fachada";
 import { calcularAlvenariaBlocos } from "@/lib/calculator/alvenaria";
+import { calcularEstruturaParametrica } from "@/lib/calculator/estrutura";
+import { calcularLajeTrelicada } from "@/lib/calculator/laje";
 import { arredondar4Casas, arredondar2Casas } from "@/lib/quantificador/geometria";
 import { resolverComposicao } from "./resolvedor";
 import type { FiltroResolucaoComposicao } from "@/types/composicao";
@@ -59,6 +62,8 @@ export interface OpcoesComposicoes {
   readonly modoCalculo?: ModoCalculo;
   /** Critério de dedução de vãos: SINAPI/TCPO 2,00m² ou integral 100%. */
   readonly criterioDescontoVaos?: "sinapi_normativo" | "integral";
+  /** Habilita somente as hipóteses estruturais confirmadas explicitamente. */
+  readonly premissasEstruturais?: PremissasEstruturaisConfirmadas;
 }
 
 interface GrupoDeAcabamento {
@@ -291,9 +296,46 @@ export function aplicarComposicoes(
     );
   }
 
-  // 6. Disciplina Estrutural (Issue #87 e #85)
-  if (deveIncluir("estrutura") && grandezas.volumeConcretoEstruturalM3) {
-    itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+  // 6. Disciplina Estrutural (Issue #87, #85 e Peça 1 Fase 3)
+  if (deveIncluir("estrutura")) {
+    const temConcreto = (grandezas.volumeConcretoEstruturalM3?.valor ?? 0) > 0;
+    const temAco = (grandezas.massaAcoEstruturalKg?.valor ?? 0) > 0;
+    const temFormas = (grandezas.areaFormasEstruturalM2?.valor ?? 0) > 0;
+
+    // Cada grandeza lida tem precedência sobre a hipótese correspondente.
+    if (temConcreto || temAco || temFormas) {
+      itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+    }
+
+    if (opcoes?.premissasEstruturais?.estimativaEstrutura && validos.length > 0) {
+      const [concreto, vigas, pilares, acoCA50, acoCA60, formas] =
+        calcularEstruturaParametrica(validos, peDireitoM, opcoes?.esquadrias, {
+          modoCalculo,
+          margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+          totalDeAmbientes,
+          filtroResolucao: opcoes?.filtroResolucao,
+          volumeConcretoReferenciaM3: temConcreto
+            ? grandezas.volumeConcretoEstruturalM3?.valor
+            : undefined,
+        });
+      if (!temConcreto) itens.push(concreto, vigas, pilares);
+      if (!temAco) itens.push(acoCA50, acoCA60);
+      if (!temFormas) itens.push(formas);
+    }
+
+    const areaLaje = opcoes?.premissasEstruturais?.areaLajeTrelicadaM2;
+    if (areaLaje !== undefined && Number.isFinite(areaLaje) && areaLaje > 0) {
+      const [laje, concretoCapa, malha] = calcularLajeTrelicada(validos, {
+        areaLajeConfirmadaM2: areaLaje,
+        modoCalculo,
+        margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+        totalDeAmbientes,
+        filtroResolucao: opcoes?.filtroResolucao,
+      });
+      itens.push(laje, malha);
+      // O volume estrutural global lido pode incluir a capa. Evita contabilizar concreto duas vezes.
+      if (!temConcreto) itens.push(concretoCapa);
+    }
   }
 
   // 7. Disciplina Elétrica (Issue #87 e #85)

@@ -61,6 +61,15 @@ describe("biblioteca de materiais (issue #73)", () => {
       "Argamassa de Assentamento Traço 1:2:8 (Junta 12mm)",
       "Cimento CP-II para Assentamento de Blocos",
       "Areia Média para Assentamento de Blocos",
+      "Concreto Usinado Bombeável Fck 25 MPa",
+      "Vigas de Respaldo e Cintamento em Concreto Armado",
+      "Pilares de Amarração em Concreto Armado",
+      "Armadura de Aço CA-50 para Estruturas",
+      "Armadura de Aço CA-60 para Estribos",
+      "Fôrmas de Madeira Compensada Resinada para Estruturas",
+      "Laje Pré-Moldada Treliçada Unidirecional H=12cm (EPS/Vigotas)",
+      "Concreto Usinado Fck 25 MPa para Capa de Laje (esp. 5cm)",
+      "Malha de Aço Soldada Q-61 para Distribuição em Laje",
     ]);
   });
 
@@ -121,9 +130,15 @@ describe("biblioteca de materiais (issue #73)", () => {
     });
   });
 
-  it("referencia fontes técnicas oficiais (SINAPI / TCPO) para materiais da Fase 1", () => {
-    Object.values(MATERIAIS).forEach((material) => {
-      expect(material.fonte).toContain("SINAPI");
+  it("distingue premissas preliminares de referências do catálogo", () => {
+    const premissasEstruturais = new Set([
+      "CONCRETO_USINADO_FCK25", "VIGAS_CINTAMENTO_CONCRETO",
+      "PILARES_AMARRACAO_CONCRETO", "ACO_CA50", "ACO_CA60",
+      "FORMAS_COMPENSADO_RESINADO", "LAJE_TRELICADA_EPS",
+      "CONCRETO_CAPA_LAJE_FCK25", "MALHA_ACO_SOLDA_Q61",
+    ]);
+    Object.entries(MATERIAIS).forEach(([codigo, material]) => {
+      expect(material.fonte).toContain(premissasEstruturais.has(codigo) ? "QuantIA" : "SINAPI");
       expect(material.fonte).not.toContain("sem referência bibliográfica");
     });
     expect(REVESTIMENTO_NAO_ESPECIFICADO.fonte).toContain("SINAPI");

@@ -89,6 +89,26 @@ const FONTE_SINAPI_CIMENTO_ALVENARIA =
 const FONTE_SINAPI_AREIA_ALVENARIA =
   "SINAPI / Caixa (Composição 89044)";
 
+const FONTE_SINAPI_CONCRETO_FCK25 = "Premissa paramétrica QuantIA para concreto Fck 25 MPa; sem composição SINAPI homologada";
+
+const FONTE_SINAPI_VIGAS_CINTAMENTO =
+  "Premissa geométrica QuantIA para vigas de cintamento; requer validação de projeto";
+
+const FONTE_SINAPI_PILARES_AMARRACAO = "Premissa geométrica QuantIA para pilares de amarração; requer validação de projeto";
+
+const FONTE_SINAPI_ACO_CA50 = "Taxa paramétrica QuantIA de aço CA-50; diâmetro não identificado";
+
+const FONTE_SINAPI_ACO_CA60 = "Taxa paramétrica QuantIA de aço CA-60; diâmetro não identificado";
+
+const FONTE_SINAPI_FORMAS = "Premissa geométrica QuantIA para área de contato de fôrmas";
+
+const FONTE_SINAPI_LAJE = "Premissa QuantIA para vigotas e enchimento de laje treliçada; sem capa de concreto";
+
+const FONTE_SINAPI_CONCRETO_CAPA =
+  "Premissa QuantIA para volume de concreto da capa de laje";
+
+const FONTE_SINAPI_MALHA_Q61 = "Premissa QuantIA para malha Q-61; massa por área informada separadamente";
+
 /** Data de validação e consolidação dos índices contra o dataset oficial. */
 const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
 
@@ -119,6 +139,11 @@ export const PRESETS_PERDA_TCPO = {
   tintaSelador: 0.1,
   pecasLineares: 0.05,
   vergasContravergas: 0.05,
+  concretoUsinado: 0.05,
+  acoEstrutural: 0.1,
+  formasMadeira: 0.1,
+  lajeTrelicada: 0.05,
+  malhaAco: 0.1,
 } as const;
 
 /** Revestimentos com índice próprio. Chave estável para referência em código. */
@@ -338,6 +363,87 @@ export const MATERIAIS = {
     consumoPorUnidade: 0.02,
     perdaPadrao: 0.1,
     fonte: FONTE_SINAPI_AREIA_ALVENARIA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  CONCRETO_USINADO_FCK25: {
+    material: "Concreto Usinado Bombeável Fck 25 MPa",
+    categoria: "estrutura",
+    unidade: "m³",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.05,
+    fonte: FONTE_SINAPI_CONCRETO_FCK25,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  VIGAS_CINTAMENTO_CONCRETO: {
+    material: "Vigas de Respaldo e Cintamento em Concreto Armado",
+    categoria: "estrutura",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.05,
+    fonte: FONTE_SINAPI_VIGAS_CINTAMENTO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  PILARES_AMARRACAO_CONCRETO: {
+    material: "Pilares de Amarração em Concreto Armado",
+    categoria: "estrutura",
+    unidade: "m",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.05,
+    fonte: FONTE_SINAPI_PILARES_AMARRACAO,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  ACO_CA50: {
+    material: "Armadura de Aço CA-50 para Estruturas",
+    categoria: "estrutura",
+    unidade: "kg",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_ACO_CA50,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  ACO_CA60: {
+    material: "Armadura de Aço CA-60 para Estribos",
+    categoria: "estrutura",
+    unidade: "kg",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_ACO_CA60,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  FORMAS_COMPENSADO_RESINADO: {
+    material: "Fôrmas de Madeira Compensada Resinada para Estruturas",
+    categoria: "estrutura",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_FORMAS,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  LAJE_TRELICADA_EPS: {
+    material: "Laje Pré-Moldada Treliçada Unidirecional H=12cm (EPS/Vigotas)",
+    categoria: "estrutura",
+    unidade: "m²",
+    consumoPorUnidade: 1,
+    perdaPadrao: 0.05,
+    fonte: FONTE_SINAPI_LAJE,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  CONCRETO_CAPA_LAJE_FCK25: {
+    material: "Concreto Usinado Fck 25 MPa para Capa de Laje (esp. 5cm)",
+    categoria: "estrutura",
+    unidade: "m³",
+    consumoPorUnidade: 0.05,
+    perdaPadrao: 0.05,
+    fonte: FONTE_SINAPI_CONCRETO_CAPA,
+    dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
+  },
+  MALHA_ACO_SOLDA_Q61: {
+    material: "Malha de Aço Soldada Q-61 para Distribuição em Laje",
+    categoria: "estrutura",
+    unidade: "kg",
+    consumoPorUnidade: 0.97,
+    perdaPadrao: 0.1,
+    fonte: FONTE_SINAPI_MALHA_Q61,
     dataAtualizacao: DATA_CONSOLIDACAO_INDICES,
   },
 } as const satisfies Record<string, Material>;

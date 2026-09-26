@@ -9,7 +9,7 @@ export interface OrigemDadoCalculo {
   /** Pranchas ou páginas do PDF onde os dados foram lidos. */
   paginas: number[];
   /** Se o dado foi lido diretamente da prancha ou derivado. */
-  classeDado?: "lido" | "derivado";
+  classeDado?: "lido" | "derivado" | "informado_usuario";
 }
 
 /**
@@ -28,6 +28,13 @@ export interface ReferenciaComposicao {
  * Memória de cálculo estruturada: auditável elo a elo (Issue #84).
  */
 export type ModoCalculo = "sinapi_oficial" | "compra_canteiro";
+
+/** Hipóteses estruturais confirmadas pelo usuário, independentes da leitura da prancha. */
+export interface PremissasEstruturaisConfirmadas {
+  estimativaEstrutura: boolean;
+  /** Área da laje treliçada confirmada pelo usuário (m²). */
+  areaLajeTrelicadaM2?: number;
+}
 
 /**
  * Memória de cálculo estruturada: auditável elo a elo (Issue #84).
