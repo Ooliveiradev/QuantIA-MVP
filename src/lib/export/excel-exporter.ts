@@ -3,6 +3,7 @@ import writeXlsxFile, {
   type Sheet,
   type SheetData,
 } from "write-excel-file/browser";
+import { obterQuantidadesItem } from "@/lib/calculator/quantidades";
 import {
   calcularLargurasColunas,
   criarCabecalhoTabela,
@@ -128,11 +129,14 @@ export function montarEstruturaPlanilhas(
         backgroundColor: paleta.subHeader,
       },
     ],
-    // Linha 9: Mantém B9 para fórmulas
+    // Linha 9: perda efetiva dos pisos, usada pela fórmula de área comercial.
     [
-      { value: "Margem de Perda Global", fontWeight: "bold" },
+      { value: "Perda Efetiva dos Pisos", fontWeight: "bold" },
       {
-        value: dados.premissas.margemPerdaPercentual / 100,
+        value:
+          dados.resultado.areaTotalM2 > 0
+            ? dados.resultado.areaComPerdaM2 / dados.resultado.areaTotalM2 - 1
+            : 0,
         type: Number,
         format: "0.0%",
         align: "right",
@@ -153,9 +157,12 @@ export function montarEstruturaPlanilhas(
       { value: "Regime Orçamentário", fontWeight: "bold" },
       {
         value:
-          dados.premissas.modoCalculo === "sinapi_oficial"
-            ? "SINAPI Oficial (Líquido sem perdas)"
-            : "Compra / Canteiro de Obras",
+          (dados.premissas.modoCalculo === "sinapi_oficial"
+            ? "SINAPI Oficial (medição de projeto)"
+            : "Compra / Canteiro de Obras") +
+          (dados.margemGlobalAtiva
+            ? ` | Perda global: ${dados.premissas.margemPerdaPercentual}%`
+            : " | Perdas padrão por material"),
       },
     ],
     // Linha 12
@@ -271,7 +278,12 @@ export function montarEstruturaPlanilhas(
 
   const materiaisRows: Row[] = dados.resultado.itens.map((item, idx) => {
     const mem = item.memoriaEstruturada;
-    const perdaVal = mem ? mem.perdaAplicadaPercentual / 100 : 0;
+    const {
+      projeto: qtdProjeto,
+      compra: qtdCompra,
+      perdaComercial,
+    } = obterQuantidadesItem(item);
+    const formatoQuantidade = item.unidade === "m³" ? "0.0000" : "0.00";
     const confianca = item.confianca
       ? item.confianca === "alta"
         ? "Alta"
@@ -279,10 +291,6 @@ export function montarEstruturaPlanilhas(
           ? "Média"
           : "Baixa"
       : "Alta";
-
-    const qtdProjeto =
-      item.quantidadeProjeto ??
-      (mem ? mem.grandezaBase : item.quantidade);
 
     const celulas = [
       { value: item.material, align: "left" as const },
@@ -300,24 +308,31 @@ export function montarEstruturaPlanilhas(
       {
         value: qtdProjeto,
         type: Number,
-        format: "0.00",
+        format: formatoQuantidade,
         align: "right" as const,
       },
       {
-        value: perdaVal,
+        value: perdaComercial,
         type: Number,
         format: "0.0%",
         align: "right" as const,
       },
-      {
-        type: "Formula" as const,
-        value: `=D${idx + 2}*(1+E${idx + 2})`,
-        format: "0.00",
-        align: "right" as const,
-      },
+      qtdProjeto > 0
+        ? {
+            type: "Formula" as const,
+            value: `=D${idx + 2}*(1+E${idx + 2})`,
+            format: formatoQuantidade,
+            align: "right" as const,
+          }
+        : {
+            value: qtdCompra,
+            type: Number,
+            format: formatoQuantidade,
+            align: "right" as const,
+          },
       { value: confianca, align: "center" as const },
       {
-        value: mem?.composicao?.fonte ?? "SINAPI / TCPO PINI",
+        value: mem?.composicao?.fonte ?? "Não informada",
         align: "left" as const,
       },
       { value: mem?.composicao?.dataVigencia ?? "-", align: "center" as const },
@@ -371,22 +386,22 @@ export function montarEstruturaPlanilhas(
     const mem = item.memoriaEstruturada;
     const ambientes = mem?.origem.ambientes.join(", ") || "Todos";
     const paginas = mem?.origem.paginas.join(", ") || "-";
-    const qtdProjeto =
-      item.quantidadeProjeto ??
-      (mem ? mem.grandezaBase : item.quantidade);
+    const { projeto: qtdProjeto, compra: qtdCompra } =
+      obterQuantidadesItem(item);
+    const formatoQuantidade = item.unidade === "m³" ? "0.0000" : "0.00";
 
     const celulas = [
       { value: item.material, align: "left" as const },
       {
         value: qtdProjeto,
         type: Number,
-        format: "0.00",
+        format: formatoQuantidade,
         align: "right" as const,
       },
       {
-        value: item.quantidade,
+        value: qtdCompra,
         type: Number,
-        format: "0.00",
+        format: formatoQuantidade,
         align: "right" as const,
       },
       { value: item.unidade, align: "center" as const },

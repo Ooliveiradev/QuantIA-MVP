@@ -8,12 +8,12 @@ import {
   arredondar2Casas,
   arredondar4Casas,
 } from "@/lib/quantificador/geometria";
-import { calcularAreaLiquidaParedes } from "@/lib/calculator/paredes";
-import { extrairPaginasAmbientes } from "@/lib/origem";
 
 export interface OpcoesAlvenaria {
   exigirItensZeradosSeVazio?: boolean;
   incluirInsumosBasicos?: boolean;
+  /** Área líquida das paredes físicas únicas, medida no projeto ou informada pelo responsável. */
+  areaAlvenariaInformadaM2?: number;
 }
 
 function criarItemVazioAlvenaria(
@@ -56,7 +56,7 @@ function criarItemVazioAlvenaria(
       },
       textoFormatado: mensagem,
     },
-    confianca: "alta",
+    confianca: "baixa",
   };
 }
 
@@ -71,7 +71,7 @@ function criarItemVazioAlvenaria(
  *     - Cimento CP-II: 3,75 kg/m²
  *     - Cal hidratada CH-I: 2,40 kg/m²
  *     - Areia média: 0,020 m³/m²
- * - Dedução normativa de vãos SINAPI/TCPO (regra dos 2,00m² para portas e janelas).
+ * - A medição informada deve descontar todos os vãos e evitar duplicação de paredes compartilhadas.
  */
 export function calcularAlvenariaBlocos(
   ambientes: readonly AmbienteParaRodape[],
@@ -86,13 +86,19 @@ export function calcularAlvenariaBlocos(
   const matAlvenaria = MATERIAIS.ALVENARIA_VEDACAO;
   const matBloco = MATERIAIS.BLOCO_CERAMICO_9X19X19;
   const matArgamassa = MATERIAIS.ARGAMASSA_ASSENTAMENTO_ALVENARIA;
+  void ambientes;
 
-  if (ambientes.length === 0) {
+  const areaConfirmada = opcoesAlvenaria?.areaAlvenariaInformadaM2;
+  if (
+    areaConfirmada === undefined ||
+    !Number.isFinite(areaConfirmada) ||
+    areaConfirmada <= 0
+  ) {
     if (opcoesAlvenaria?.exigirItensZeradosSeVazio) {
       const msg =
         (totalDeAmbientes ?? 0) === 0
           ? "Nenhum ambiente informado no projeto para quantificação de alvenaria."
-          : "Nenhum ambiente com área informada para aplicação de alvenaria.";
+          : "Área líquida de paredes físicas únicas não informada; perímetros de cômodos não medem alvenaria sem duplicar paredes compartilhadas.";
       return [
         criarItemVazioAlvenaria(
           matAlvenaria,
@@ -126,31 +132,15 @@ export function calcularAlvenariaBlocos(
     return [];
   }
 
-  const {
-    areaBrutaM2,
-    areaVaosM2,
-    areaVaosBrutaM2,
-    areaDescontoNormativoM2,
-    areaLiquidaM2,
-    origemVaos,
-  } = calcularAreaLiquidaParedes(
-    ambientes,
-    peDireitoM,
-    esquadrias,
-    criterioDesconto,
-  );
+  // A área informada já deve estar líquida de todos os vãos e sem paredes duplicadas.
+  const areaLiquidaM2 = arredondar2Casas(areaConfirmada);
 
-  const nomesAmbientes = ambientes.map((a) => a.nome);
-  const paginas = extrairPaginasAmbientes(ambientes);
-  const confianca = esquadrias && esquadrias.length > 0 ? "alta" : "media";
-
-  const descontoEfetivoM2 =
-    criterioDesconto === "integral" ? areaVaosM2 : areaDescontoNormativoM2;
-
-  const descOrigemVaos =
-    descontoEfetivoM2 === 0 && areaVaosBrutaM2 > 0
-      ? `dedução de 0,00m² segundo norma SINAPI/TCPO (${formatarNumeroPtBr(areaVaosBrutaM2)}m² de vãos ≤ 2,00m² compensam requadração)`
-      : `deduzindo ${formatarNumeroPtBr(descontoEfetivoM2)}m² de vãos excedentes a 2,00m² (${origemVaos === "quadro_esquadrias" ? "quadro de esquadrias" : "estimativa paramétrica"})`;
+  const nomesAmbientes = ["Alvenaria total informada"];
+  const paginas: number[] = [];
+  const confianca = "media";
+  void esquadrias;
+  void criterioDesconto;
+  void peDireitoM;
 
   // 1. Alvenaria de Vedação (m²)
   const perdaAlvenaria =
@@ -171,9 +161,7 @@ export function calcularAlvenariaBlocos(
       : `+ ${formatarNumeroPtBr(percPerdaAlvenaria, 0)}% de perda canteiro = ${formatarNumeroPtBr(qtdCompraAlvenaria)}m² de ${matAlvenaria.material}. `;
 
   const textoAlvenaria =
-    `Área bruta de paredes [perímetro total × pé-direito ${formatarNumeroPtBr(peDireitoM)}m] = ` +
-    `${formatarNumeroPtBr(areaBrutaM2)}m² - ${descOrigemVaos} = ` +
-    `${formatarNumeroPtBr(areaLiquidaM2)}m² de alvenaria líquida. ` +
+    `Área líquida de paredes físicas únicas informada pelo usuário: ${formatarNumeroPtBr(areaLiquidaM2)}m², com vãos já descontados. ` +
     detalheModoAlvenaria +
     `Fonte do índice: ${matAlvenaria.fonte} (atualizado em ${matAlvenaria.dataAtualizacao}).`;
 
@@ -189,7 +177,7 @@ export function calcularAlvenariaBlocos(
       origem: {
         ambientes: nomesAmbientes,
         paginas,
-        classeDado: "derivado",
+        classeDado: "informado_usuario",
       },
       grandezaBase: areaLiquidaM2,
       unidadeBase: "m²",

@@ -53,7 +53,9 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    const button = screen.getByRole("button", { name: /enviar outro arquivo/i });
+    const button = screen.getByRole("button", {
+      name: /enviar outro arquivo/i,
+    });
     fireEvent.click(button);
 
     expect(onReset).toHaveBeenCalledTimes(1);
@@ -107,8 +109,10 @@ describe("ResultsDashboard Component", () => {
     );
 
     expect(screen.getByRole("alert")).toBeDefined();
-    expect(screen.getByText("1 ambiente precisa de atenção")).toBeDefined();
-    expect(screen.getByText("Cozinha: sem área informada na planta.")).toBeDefined();
+    expect(screen.getByText("1 ponto precisa de atenção")).toBeDefined();
+    expect(
+      screen.getByText("Cozinha: sem área informada na planta."),
+    ).toBeDefined();
   });
 
   it("mantém layout limpo sem banners intrusivos de reporte no dashboard", () => {
@@ -208,8 +212,20 @@ describe("ResultsDashboard Component", () => {
     ];
 
     const esquadrias = [
-      { codigo: "P1", tipo: "porta" as const, largura_m: 0.8, altura_m: 2.1, quantidade: 1 },
-      { codigo: "J1", tipo: "janela" as const, largura_m: 1.5, altura_m: 1.2, quantidade: 1 },
+      {
+        codigo: "P1",
+        tipo: "porta" as const,
+        largura_m: 0.8,
+        altura_m: 2.1,
+        quantidade: 1,
+      },
+      {
+        codigo: "J1",
+        tipo: "janela" as const,
+        largura_m: 1.5,
+        altura_m: 1.2,
+        quantidade: 1,
+      },
     ];
 
     render(
@@ -229,7 +245,48 @@ describe("ResultsDashboard Component", () => {
     expect(screen.getByText(/Pé-direito extraído \(2.90m\)/i)).toBeDefined();
     // Deve conter Emboço e Pintura na tabela
     expect(screen.getByText("Emboço e Reboco Interno")).toBeDefined();
-    expect(screen.getByText("Pintura Acrílica Interna (2 demãos)")).toBeDefined();
+    expect(
+      screen.getByText("Pintura Acrílica Interna (2 demãos)"),
+    ).toBeDefined();
+  });
+
+  it("avisa sobre alvenaria sem medição e calcula após entrada explícita", () => {
+    render(
+      <ResultsDashboard
+        fileName="planta.pdf"
+        resultado={RESULTADO_EXEMPLO}
+        inconsistencias={[]}
+        ambientes={[
+          {
+            nome: "Sala",
+            area_m2: 25,
+            tipo_acabamento_informado: null,
+            pagina_origem: 1,
+          },
+        ]}
+        scopeItemIds={["alvenaria"]}
+        onReset={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Área de alvenaria líquida de paredes únicas não informada/i,
+      ),
+    ).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Ajustar premissas/i }));
+    fireEvent.change(
+      screen.getByLabelText(
+        "Bloco cerâmico 9×19×19 e argamassa 1:2:8 (m² líquidos)",
+      ),
+      { target: { value: "40" } },
+    );
+    expect(
+      screen.queryByText(
+        /Área de alvenaria líquida de paredes únicas não informada/i,
+      ),
+    ).toBeNull();
+    expect(
+      screen.getByText("Alvenaria de Vedação Bloco Cerâmico 9x19x19cm"),
+    ).toBeDefined();
   });
 });
-

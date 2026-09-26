@@ -17,16 +17,19 @@ describe("AuditorWarning Component", () => {
       {
         tipo: "AREA_AUSENTE",
         ambiente: "Banheiro",
-        mensagem: "Banheiro: ambiente identificado na planta, mas sem área informada.",
+        mensagem:
+          "Banheiro: ambiente identificado na planta, mas sem área informada.",
       },
     ];
 
     render(<AuditorWarning inconsistencias={inconsistencias} />);
 
     expect(screen.getByRole("alert")).toBeDefined();
-    expect(screen.getByText("1 ambiente precisa de atenção")).toBeDefined();
+    expect(screen.getByText("1 ponto precisa de atenção")).toBeDefined();
     expect(
-      screen.getByText("Banheiro: ambiente identificado na planta, mas sem área informada."),
+      screen.getByText(
+        "Banheiro: ambiente identificado na planta, mas sem área informada.",
+      ),
     ).toBeDefined();
   });
 
@@ -46,7 +49,7 @@ describe("AuditorWarning Component", () => {
 
     render(<AuditorWarning inconsistencias={inconsistencias} />);
 
-    expect(screen.getByText("2 ambientes precisam de atenção")).toBeDefined();
+    expect(screen.getByText("2 pontos precisam de atenção")).toBeDefined();
     expect(screen.getByText("Banheiro 1: sem área informada.")).toBeDefined();
     expect(screen.getByText("Varanda: sem área informada.")).toBeDefined();
   });

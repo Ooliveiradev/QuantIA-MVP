@@ -28,10 +28,14 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     // Total com perda: 38.88 m²
     expect(resultado.areaComPerdaM2).toBeCloseTo(38.88, 4);
 
-    const porcelanato = resultado.itens.find((i) => i.material === "Porcelanato 90x90");
+    const porcelanato = resultado.itens.find(
+      (i) => i.material === "Porcelanato 90x90",
+    );
     expect(porcelanato).toBeDefined();
     expect(porcelanato?.quantidade).toBeCloseTo(25.92, 4);
-    expect(porcelanato?.memoriaEstruturada?.composicao?.fonte).toContain("SINAPI");
+    expect(porcelanato?.memoriaEstruturada?.composicao?.fonte).toContain(
+      "SINAPI",
+    );
 
     const argamassa = resultado.itens.find((i) =>
       i.material.includes("Argamassa"),
@@ -49,9 +53,13 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
       ambientes,
     );
 
-    const itemPiso = resultado.itens.find((i) => i.material.includes("Porcelanato"));
+    const itemPiso = resultado.itens.find((i) =>
+      i.material.includes("Porcelanato"),
+    );
     expect(itemPiso?.quantidade).toBe(115);
-    expect(itemPiso?.memoria).toContain("+ 15% de perda (premissa de obra configurada)");
+    expect(itemPiso?.memoria).toContain(
+      "+ 15% de perda (premissa de obra configurada)",
+    );
   });
 
   it("filtra itens conforme os IDs de escopo especificados", () => {
@@ -65,7 +73,9 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     );
 
     expect(resultado.itens.length).toBe(1);
-    expect(resultado.itens[0].material).toBe(MATERIAIS.ARGAMASSA_COLANTE_ACIII.material);
+    expect(resultado.itens[0].material).toBe(
+      MATERIAIS.ARGAMASSA_COLANTE_ACIII.material,
+    );
   });
 
   it("produz resultado coerente a partir apenas de GrandezasFisicas sem lista original de ambientes", () => {
@@ -111,7 +121,9 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     });
 
     // Estrutura
-    const concreto = resultado.itens.find((i) => i.material.includes("Concreto Usinado"));
+    const concreto = resultado.itens.find((i) =>
+      i.material.includes("Concreto Usinado"),
+    );
     expect(concreto).toBeDefined();
     expect(concreto?.quantidade).toBeCloseTo(20 * 1.03, 2); // 20.6 m³
     expect(concreto?.memoriaEstruturada?.composicao?.codigo).toBe("94970");
@@ -125,11 +137,15 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     expect(formas?.quantidade).toBeCloseTo(150 * 1.05, 2); // 157.5 m²
 
     // Elétrica
-    const pontos = resultado.itens.find((i) => i.material.includes("Pontos de Tomada"));
+    const pontos = resultado.itens.find((i) =>
+      i.material.includes("Pontos de Tomada"),
+    );
     expect(pontos).toBeDefined();
     expect(pontos?.quantidade).toBe(30);
 
-    const eletrodutos = resultado.itens.find((i) => i.material.includes("Eletroduto"));
+    const eletrodutos = resultado.itens.find((i) =>
+      i.material.includes("Eletroduto"),
+    );
     expect(eletrodutos).toBeDefined();
     expect(eletrodutos?.quantidade).toBeCloseTo(60 * 1.05, 2);
 
@@ -141,13 +157,24 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     const agua = resultado.itens.find((i) => i.material.includes("Água Fria"));
     expect(agua).toBeDefined();
     expect(agua?.quantidade).toBeCloseTo(25 * 1.05, 2);
+
+    const oficial = aplicarComposicoes(grandezas, {
+      scopeItemIds: ["estrutura", "eletrica", "hidrossanitario"],
+      modoCalculo: "sinapi_oficial",
+    });
+    for (const nome of ["Concreto Usinado", "Eletroduto", "Esgoto"]) {
+      const item = oficial.itens.find((i) => i.material.includes(nome));
+      expect(item?.quantidade).toBe(item?.quantidadeProjeto);
+      expect(item?.quantidadeCompra).toBeGreaterThan(
+        item?.quantidadeProjeto ?? 0,
+      );
+      expect(item?.memoriaEstruturada?.perdaAplicadaPercentual).toBe(0);
+      expect(item?.memoria).toContain("Medição de projeto");
+    }
   });
 
   it("calcula revestimento cerâmico de parede quando o escopo incluir revestimento_parede", () => {
-    const ambientes = [
-      criarAmbiente("Banheiro", 4),
-      criarAmbiente("Sala", 20),
-    ];
+    const ambientes = [criarAmbiente("Banheiro", 4), criarAmbiente("Sala", 20)];
     const grandezas = quantificarGrandezas(ambientes, { peDireitoM: 2.5 });
 
     const resultado = aplicarComposicoes(
@@ -155,6 +182,7 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
       {
         scopeItemIds: ["revestimento_parede"],
         peDireitoM: 2.5,
+        areaRevestimentoParedeM2: 20,
       },
       ambientes,
     );
@@ -194,6 +222,7 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
       {
         scopeItemIds: ["revestimento_parede", "pintura"],
         peDireitoM: 2.5,
+        areaRevestimentoParedeM2: 20,
       },
       ambientes,
     );
@@ -205,7 +234,7 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     expect(azulejo).toBeDefined();
     expect(azulejo?.quantidadeProjeto).toBe(20);
     expect(azulejo?.quantidadeCompra).toBe(21);
-    expect(azulejo?.memoria).toContain("Banheiro");
+    expect(azulejo?.memoria).toContain("informada pelo usuário");
     expect(azulejo?.memoria).not.toContain("Quarto");
 
     // 2. Pintura acrílica incide EXCLUSIVAMENTE no Quarto (evita sobrepreço de pintura sobre azulejo)
@@ -220,6 +249,116 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     // Garante que o Banheiro não inflou a área líquida de pintura (que seria 60m² se houvesse dupla contagem)
     expect(pintura?.quantidadeProjeto).not.toBe(60);
   });
+
+  it.each([undefined, 0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    "preserva pintura e seus vãos sem área válida de azulejo (%s)",
+    (areaRevestimentoParedeM2) => {
+      const ambientes = [criarAmbiente("Banheiro", 4)];
+      const grandezas = quantificarGrandezas(ambientes);
+      const resultado = aplicarComposicoes(
+        grandezas,
+        {
+          scopeItemIds: ["pintura", "revestimento_parede"],
+          areaRevestimentoParedeM2,
+          peDireitoM: 2.5,
+          criterioDescontoVaos: "integral",
+          esquadrias: [
+            {
+              codigo: "P1",
+              tipo: "porta",
+              largura_m: 1,
+              altura_m: 2,
+              quantidade: 1,
+              ambiente: "Banheiro",
+            },
+          ],
+        },
+        ambientes,
+      );
+      expect(resultado.itens).toHaveLength(1);
+      expect(resultado.itens[0].quantidadeProjeto).toBe(18);
+      expect(resultado.itens[0].quantidadeCompra).toBe(18.9);
+    },
+  );
+
+  it("só inclui soleiras e peitoris de granito quando confirmados", () => {
+    const ambientes = [criarAmbiente("Sala", 16)];
+    const grandezas = quantificarGrandezas(ambientes);
+    const opcoes = {
+      scopeItemIds: ["rodape"] as const,
+      esquadrias: [
+        {
+          codigo: "P1",
+          tipo: "porta" as const,
+          largura_m: 1,
+          altura_m: 2,
+          quantidade: 1,
+        },
+        {
+          codigo: "J1",
+          tipo: "janela" as const,
+          largura_m: 1.2,
+          altura_m: 1,
+          quantidade: 1,
+        },
+      ],
+    };
+    expect(aplicarComposicoes(grandezas, opcoes, ambientes).itens).toHaveLength(
+      1,
+    );
+    const confirmado = aplicarComposicoes(
+      grandezas,
+      {
+        ...opcoes,
+        incluirSoleirasGranito: true,
+        incluirPeitorisGranito: true,
+      },
+      ambientes,
+    );
+    expect(confirmado.itens).toHaveLength(3);
+    expect(
+      confirmado.itens.some((item) => item.material.includes("Soleira")),
+    ).toBe(true);
+    expect(
+      confirmado.itens.some((item) => item.material.includes("Peitoril")),
+    ).toBe(true);
+  });
+
+  it.each([0, 0.08, 0.15])(
+    "mantém medição e compra das disciplinas ao alternar o modo com margem %s",
+    (margemPerdaGlobal) => {
+      const grandezas = quantificarGrandezas([criarAmbiente("Sala", 16)], {
+        eletrico: {
+          totalPontosTomadaIluminacao: 8,
+          comprimentoEletrodutosM: 20,
+          comprimentoCabosFiosM: 60,
+          totalQuadrosDistribuicao: 1,
+          pontosPorAmbiente: [],
+        },
+      });
+      const opcoes = { scopeItemIds: ["eletrica"] as const, margemPerdaGlobal };
+      const compra = aplicarComposicoes(grandezas, {
+        ...opcoes,
+        modoCalculo: "compra_canteiro",
+      });
+      const oficial = aplicarComposicoes(grandezas, {
+        ...opcoes,
+        modoCalculo: "sinapi_oficial",
+      });
+      for (const item of oficial.itens) {
+        const comercial = compra.itens.find(
+          (candidato) => candidato.material === item.material,
+        )!;
+        expect(item.quantidade).toBe(item.quantidadeProjeto);
+        expect(item.quantidadeCompra).toBe(comercial.quantidade);
+        const fator = item.unidade === "un" ? 1 : 1 + margemPerdaGlobal;
+        expect(item.quantidadeCompra).toBeCloseTo(
+          item.quantidadeProjeto! * fator,
+          2,
+        );
+      }
+    },
+  );
 
   it("quantifica impermeabilização polimérica quando o escopo incluir impermeabilizacao", () => {
     const ambientes = [
@@ -258,6 +397,7 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
       grandezas,
       {
         scopeItemIds: ["fachada", "emboco_reboco"],
+        areaFachadaLiquidaM2: 48,
       },
       ambientes,
     );
@@ -276,12 +416,12 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
     expect(chapisco).toBeDefined();
     expect(embocoHidrofugo).toBeDefined();
     expect(pinturaExt).toBeDefined();
-    expect(chapisco?.memoria).toContain("Varanda Gourmet");
+    expect(chapisco?.memoria).toContain("fachada externa informada");
     expect(chapisco?.memoria).not.toContain("Sala de Estar");
 
     // 2. Emboço e Reboco Interno deve incidir EXCLUSIVAMENTE na Sala de Estar (evita sobrepreço de reboco duplo)
-    const embocoInterno = resultado.itens.find((i) =>
-      i.material === MATERIAIS.EMBOCO_REBOCO_INTERNO.material,
+    const embocoInterno = resultado.itens.find(
+      (i) => i.material === MATERIAIS.EMBOCO_REBOCO_INTERNO.material,
     );
     expect(embocoInterno).toBeDefined();
     expect(embocoInterno?.quantidadeProjeto).toBe(54); // Apenas Sala de Estar (54m² bruto), Varanda (48m²) não foi duplicada
@@ -298,6 +438,7 @@ describe("Agente de Composições (src/lib/composicoes)", () => {
       grandezas,
       {
         scopeItemIds: ["alvenaria"],
+        areaAlvenariaLiquidaM2: 50,
       },
       ambientes,
     );

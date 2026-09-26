@@ -23,8 +23,10 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     );
 
     expect(screen.getByText("Premissas de Obra")).toBeDefined();
-    expect(screen.getByText("Padrão SINAPI")).toBeDefined();
-    expect(screen.getByText(/Perda global: 8% • Pé-direito: 2.70m/i)).toBeDefined();
+    expect(screen.getByText("Premissas padrão")).toBeDefined();
+    expect(
+      screen.getByText(/Perdas padrão por material.*Pé-direito:.*2.70m/i),
+    ).toBeDefined();
   });
 
   it("expande os controles de ajuste ao clicar no botão", () => {
@@ -41,7 +43,9 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     fireEvent.click(btn);
 
     expect(screen.getByLabelText("Margem de Perda Global (%)")).toBeDefined();
-    expect(screen.getByLabelText("Pé-Direito Padrão (h em metros)")).toBeDefined();
+    expect(
+      screen.getByLabelText("Pé-Direito Padrão (h em metros)"),
+    ).toBeDefined();
   });
 
   it("dispara onChange ao alterar a margem de perda", () => {
@@ -118,7 +122,45 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     expect(handleChange).toHaveBeenCalledWith({
       ...premissasIniciais,
       modoCalculo: "sinapi_oficial",
+      margemPerdaPercentual: 8,
+    });
+  });
+
+  it("permite margem zero no modo compra sem alterar o regime", () => {
+    const handleChange = vi.fn();
+    render(
+      <ProjectParametersBar
+        premissas={premissasIniciais}
+        onChange={handleChange}
+        onReset={vi.fn()}
+        isCustomizado={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ajustar premissas/i }));
+    fireEvent.change(screen.getByLabelText("Margem de Perda Global (%)"), {
+      target: { value: "0" },
+    });
+    expect(handleChange).toHaveBeenCalledWith({
+      ...premissasIniciais,
       margemPerdaPercentual: 0,
     });
+  });
+
+  it("permite ativar a margem global mesmo quando o valor permanece 8%", () => {
+    const onToggle = vi.fn();
+    render(
+      <ProjectParametersBar
+        premissas={premissasIniciais}
+        onChange={vi.fn()}
+        onReset={vi.fn()}
+        isCustomizado={false}
+        onToggleMargemGlobal={onToggle}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Ajustar premissas/i }));
+    fireEvent.click(
+      screen.getByLabelText("Aplicar esta margem a todos os materiais"),
+    );
+    expect(onToggle).toHaveBeenCalledWith(true);
   });
 });

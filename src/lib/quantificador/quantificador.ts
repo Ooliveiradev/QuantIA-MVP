@@ -153,11 +153,7 @@ export function quantificarGrandezas(
     confianca: "media",
     ambientes: validos.map((a) => a.nome),
     paginas: paginasValidas,
-    detalhes:
-      esquadrias.areaDescontoVaosNormativoM2 === 0 &&
-      esquadrias.areaTotalVaosM2 > 0
-        ? `Área bruta (${areaParedesBruta}m²) com 0,00m² deduzidos segundo norma SINAPI/TCPO (${esquadrias.areaTotalVaosM2}m² de vãos ≤ 2,00m² compensam requadração).`
-        : `Área bruta (${areaParedesBruta}m²) − dedução normativa SINAPI/TCPO (${esquadrias.areaDescontoVaosNormativoM2}m²).`,
+    detalhes: `Área bruta (${areaParedesBruta}m²) − área total dos vãos (${esquadrias.areaTotalVaosM2}m²). O critério de medição de cada serviço deve ser aplicado na composição correspondente.`,
   };
 
   // 7. Volume total
@@ -177,7 +173,7 @@ export function quantificarGrandezas(
     const vaoPorta = estimarVaoPorta(amb.nome);
     const pLiquido = arredondar2Casas(Math.max(0, pBruto - vaoPorta));
     const aParedesBruta = arredondar2Casas(pBruto * peDireito);
-    // Vão estimado do ambiente individual
+    // Vãos paramétricos individuais, com dedução geométrica integral.
     const vaoAmbM2 = arredondar2Casas(
       vaoPorta * 2.1 + (amb.area_m2 >= 5 ? 1.44 : 0.36),
     );

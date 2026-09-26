@@ -39,8 +39,8 @@ function AuditorWarning({ inconsistencias }: AuditorWarningProps) {
 
   const titulo =
     inconsistencias.length === 1
-      ? "1 ambiente precisa de atenção"
-      : `${inconsistencias.length} ambientes precisam de atenção`;
+      ? "1 ponto precisa de atenção"
+      : `${inconsistencias.length} pontos precisam de atenção`;
 
   return (
     <div
@@ -53,7 +53,9 @@ function AuditorWarning({ inconsistencias }: AuditorWarningProps) {
       </div>
       <ul className="list-disc space-y-1.5 pl-6 text-amber-900/80 dark:text-amber-300/90">
         {inconsistencias.map((inconsistencia) => (
-          <li key={`${inconsistencia.tipo}:${inconsistencia.ambiente}:${inconsistencia.mensagem}`}>
+          <li
+            key={`${inconsistencia.tipo}:${inconsistencia.ambiente}:${inconsistencia.mensagem}`}
+          >
             {getBadgeSeveridade(inconsistencia.severidade)}
             <span>{inconsistencia.mensagem}</span>
           </li>

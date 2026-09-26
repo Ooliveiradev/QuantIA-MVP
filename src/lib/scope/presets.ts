@@ -1,4 +1,8 @@
-import type { ScopeItemDefinition, ScopeItemId, ScopePreset } from "@/types/scope";
+import type {
+  ScopeItemDefinition,
+  ScopeItemId,
+  ScopePreset,
+} from "@/types/scope";
 
 export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
   {
@@ -7,7 +11,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "pisos",
     categoryLabel: "Pisos & Pavimentação",
     unit: "m²",
-    description: "Área de piso por ambiente com perda diferenciada por acabamento.",
+    description:
+      "Área de piso por ambiente com perda diferenciada por acabamento.",
   },
   {
     id: "argamassa",
@@ -31,7 +36,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "pisos",
     categoryLabel: "Pisos & Pavimentação",
     unit: "m²",
-    description: "Impermeabilização de pisos, rodapés (h=20cm) e paredes do box (h=2,10m) em áreas molhadas.",
+    description:
+      "Impermeabilização de pisos, rodapés (h=20cm) e paredes do box (h=2,10m) em áreas molhadas.",
     badge: "Derivado",
   },
   {
@@ -40,7 +46,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "rodapes",
     categoryLabel: "Rodapés & Acabamentos",
     unit: "m",
-    description: "Perímetro dos ambientes com dedução matemática de vãos de portas.",
+    description:
+      "Perímetro dos ambientes com dedução matemática de vãos de portas.",
     badge: "Derivado",
   },
   {
@@ -49,7 +56,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "paredes",
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
-    description: "Área de paredes (perímetro × pé-direito) deduzindo portas e janelas.",
+    description:
+      "Área de paredes (perímetro × pé-direito) deduzindo portas e janelas.",
     badge: "Derivado",
   },
   {
@@ -58,7 +66,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "paredes",
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
-    description: "Pintura em paredes internas com fundo preparador e duas demãos.",
+    description:
+      "Pintura em paredes internas com fundo preparador e duas demãos.",
     badge: "Derivado",
   },
   {
@@ -67,7 +76,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "paredes",
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
-    description: "Azulejos até o teto em áreas molhadas (banheiros, cozinhas e lavanderias).",
+    description:
+      "Requer área líquida de aplicação e acabamento cerâmico confirmados nas premissas.",
     badge: "Derivado",
   },
   {
@@ -76,7 +86,7 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "paredes",
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
-    description: "Chapisco, emboço com hidrófugo e pintura acrílica externa resistente a intempéries.",
+    description: "Requer área líquida medida da fachada externa nas premissas.",
     badge: "Derivado",
   },
   {
@@ -85,7 +95,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "paredes",
     categoryLabel: "Paredes & Revestimentos",
     unit: "m²",
-    description: "Alvenaria de blocos cerâmicos 9x19x19cm com argamassa traço 1:2:8 e junta 12mm.",
+    description:
+      "Requer área líquida medida de paredes únicas, sem duplicação entre cômodos.",
     badge: "Derivado",
   },
   {
@@ -94,7 +105,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "estrutura",
     categoryLabel: "Estrutural",
     unit: "m³",
-    description: "Concreto usinado Fck 30 MPa, armadura CA-50 e formas de madeira compensada.",
+    description:
+      "Concreto usinado Fck 30 MPa, armadura CA-50 e formas de madeira compensada.",
     badge: "Multi-Doc",
   },
   {
@@ -103,7 +115,8 @@ export const SCOPE_ITEMS: readonly ScopeItemDefinition[] = [
     category: "eletrica",
     categoryLabel: "Elétrica",
     unit: "un",
-    description: "Pontos de tomada/luz, eletrodutos flexíveis e condutores de cobre.",
+    description:
+      "Pontos de tomada/luz, eletrodutos flexíveis e condutores de cobre.",
     badge: "Multi-Doc",
   },
   {
@@ -121,7 +134,8 @@ export const TEMPLATE_PRESETS: readonly ScopePreset[] = [
   {
     id: "padrao-completo",
     name: "Padrão Completo",
-    description: "Quantifica pisos, argamassa, rejunte, rodapés e acabamentos de paredes.",
+    description:
+      "Quantifica pisos, argamassa, rejunte, rodapés e acabamentos de paredes.",
     itemIds: [
       "piso",
       "argamassa",
@@ -138,7 +152,8 @@ export const TEMPLATE_PRESETS: readonly ScopePreset[] = [
   {
     id: "todas-disciplinas",
     name: "Todas as Disciplinas (Global)",
-    description: "Arquitetura completa + Estrutural + Elétrica + Hidrossanitária.",
+    description:
+      "Arquitetura completa + Estrutural + Elétrica + Hidrossanitária.",
     itemIds: [
       "piso",
       "argamassa",

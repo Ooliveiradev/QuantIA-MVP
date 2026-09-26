@@ -4,14 +4,10 @@ import type { Material } from "@/types/material";
 import type { AmbienteParaRodape } from "@/lib/calculator/perimetro";
 import { MATERIAIS } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
-import { isAmbienteExterno } from "@/lib/calculator/acabamento";
 import { arredondar2Casas } from "@/lib/quantificador/geometria";
-import { normalizarTexto } from "@/lib/texto";
-import { calcularAreaLiquidaParedes } from "@/lib/calculator/paredes";
-import { extrairPaginasAmbientes } from "@/lib/origem";
 
 export interface OpcoesFachada {
-  perimetroExternoM?: number;
+  /** Área líquida externa já medida, com vãos descontados. */
   areaFachadaInformadaM2?: number;
   exigirItensZeradosSeVazio?: boolean;
 }
@@ -53,7 +49,7 @@ function criarItemVazioFachada(
       },
       textoFormatado: mensagem,
     },
-    confianca: "alta",
+    confianca: "baixa",
   };
 }
 
@@ -64,7 +60,7 @@ function criarItemVazioFachada(
  * - Caixa/SINAPI 87530: Emboço para fachada externa com argamassa traço 1:1:6 com aditivo impermeabilizante/hidrófugo (m²).
  * - Caixa/SINAPI 90107: Pintura acrílica externa em 2 demãos para fachadas e áreas externas (m²).
  * - NBR 13749, NBR 7200 e TCPO PINI (perda de canteiro recomendada: 10%).
- * - Dedução normativa de vãos SINAPI/TCPO (regra dos 2,00m² para vãos de sacadas, terraços e fachadas).
+ * - Requer medição líquida explícita da fachada; nomes de ambientes não definem a envoltória externa.
  */
 export function calcularFachadaExterna(
   ambientes: readonly AmbienteParaRodape[],
@@ -79,16 +75,20 @@ export function calcularFachadaExterna(
   const matChapisco = MATERIAIS.CHAPISCO_FACHADA;
   const matEmboco = MATERIAIS.EMBOCO_FACHADA_HIDROFUGO;
   const matPintura = MATERIAIS.PINTURA_EXTERNA_FACHADA;
+  void ambientes;
 
-  const ambientesExternos = ambientes.filter((a) => isAmbienteExterno(a.nome));
+  const areaConfirmada = opcoesFachada?.areaFachadaInformadaM2;
 
-  // Se não houver ambientes externos identificados
-  if (ambientesExternos.length === 0) {
+  if (
+    areaConfirmada === undefined ||
+    !Number.isFinite(areaConfirmada) ||
+    areaConfirmada <= 0
+  ) {
     if (opcoesFachada?.exigirItensZeradosSeVazio) {
       const msg =
         (totalDeAmbientes ?? 0) === 0
           ? "Nenhum ambiente informado no projeto para quantificação de fachada."
-          : "Nenhum ambiente externo (varanda, sacada, terraço, etc.) identificado no projeto para aplicação de fachada externa.";
+          : "Área líquida da fachada externa não informada; nomes de cômodos não determinam a envoltória da edificação.";
       return [
         criarItemVazioFachada(matChapisco, "87878", modoCalculo, msg),
         criarItemVazioFachada(matEmboco, "87530", modoCalculo, msg),
@@ -98,39 +98,11 @@ export function calcularFachadaExterna(
     return [];
   }
 
-  // Filtragem de esquadrias vinculadas aos ambientes externos
-  let esquadriasExternas: readonly Esquadria[] | undefined;
-  if (esquadrias && esquadrias.length > 0) {
-    const temEsquadriaComAmbiente = esquadrias.some((e) => Boolean(e.ambiente));
-    if (temEsquadriaComAmbiente) {
-      esquadriasExternas = esquadrias.filter(
-        (e) =>
-          e.ambiente &&
-          (isAmbienteExterno(e.ambiente) ||
-            ambientesExternos.some(
-              (a) => normalizarTexto(a.nome) === normalizarTexto(e.ambiente!),
-            )),
-      );
-    } else if (ambientes.length === ambientesExternos.length) {
-      esquadriasExternas = esquadrias;
-    } else {
-      esquadriasExternas = undefined;
-    }
-  }
-
-  const {
-    areaBrutaM2,
-    areaVaosM2,
-    areaVaosBrutaM2,
-    areaDescontoNormativoM2,
-    areaLiquidaM2,
-    origemVaos,
-  } = calcularAreaLiquidaParedes(
-    ambientesExternos,
-    peDireitoM,
-    esquadriasExternas,
-    criterioDesconto,
-  );
+  // O valor informado já deve conter o desconto de todos os vãos.
+  const areaLiquidaM2 = arredondar2Casas(areaConfirmada);
+  void peDireitoM;
+  void esquadrias;
+  void criterioDesconto;
 
   const perdaEfetiva =
     margemPerdaGlobal !== undefined
@@ -142,14 +114,6 @@ export function calcularFachadaExterna(
   const qtdCompra = arredondar2Casas(areaLiquidaM2 * (1 + perdaEfetiva));
   const quantidade = modoCalculo === "sinapi_oficial" ? qtdProjeto : qtdCompra;
 
-  const descontoEfetivoM2 =
-    criterioDesconto === "integral" ? areaVaosM2 : areaDescontoNormativoM2;
-
-  const descOrigemVaos =
-    descontoEfetivoM2 === 0 && areaVaosBrutaM2 > 0
-      ? `dedução de 0,00m² segundo norma SINAPI/TCPO (${formatarNumeroPtBr(areaVaosBrutaM2)}m² de vãos ≤ 2,00m² compensam requadração)`
-      : `deduzindo ${formatarNumeroPtBr(descontoEfetivoM2)}m² de vãos excedentes a 2,00m² (${origemVaos === "quadro_esquadrias" ? "quadro de esquadrias" : "estimativa paramétrica"})`;
-
   const avisoCustom =
     perdaEfetiva !== matChapisco.perdaPadrao
       ? " (premissa de obra configurada)"
@@ -160,16 +124,13 @@ export function calcularFachadaExterna(
       ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(qtdProjeto)}m² (perdas embutidas na composição oficial). `
       : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda canteiro${avisoCustom} = ${formatarNumeroPtBr(qtdCompra)}m². `;
 
-  const nomesAmbientes = ambientesExternos.map((a) => a.nome);
-  const paginas = extrairPaginasAmbientes(ambientesExternos);
-  const confianca =
-    esquadriasExternas && esquadriasExternas.length > 0 ? "alta" : "media";
+  const nomesAmbientes = ["Fachada externa"];
+  const paginas: number[] = [];
+  const confianca = "media";
 
   const criarItem = (mat: Material, codigoSinapi: string): ItemCalculo => {
     const textoFormatado =
-      `Área bruta de paredes externas (${nomesAmbientes.join(", ")}) [perímetro total × pé-direito ${formatarNumeroPtBr(peDireitoM)}m] = ` +
-      `${formatarNumeroPtBr(areaBrutaM2)}m² - ${descOrigemVaos} = ` +
-      `${formatarNumeroPtBr(areaLiquidaM2)}m² de área líquida de fachada. ` +
+      `Área líquida da fachada externa informada pelo usuário: ${formatarNumeroPtBr(areaLiquidaM2)}m², com vãos já descontados. ` +
       detalheModo +
       `Fonte do índice: ${mat.fonte} (atualizado em ${mat.dataAtualizacao}).`;
 
@@ -185,7 +146,7 @@ export function calcularFachadaExterna(
         origem: {
           ambientes: nomesAmbientes,
           paginas,
-          classeDado: "derivado",
+          classeDado: "informado_usuario",
         },
         grandezaBase: areaLiquidaM2,
         unidadeBase: "m²",

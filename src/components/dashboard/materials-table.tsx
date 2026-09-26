@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
+import { obterQuantidadesItem } from "@/lib/calculator/quantidades";
 import type { ItemCalculo } from "@/types/calculo";
 
 type MaterialsTableProps = {
@@ -48,11 +49,35 @@ function renderBadgeConfianca(
 }
 
 function isItemDerivado(item: ItemCalculo): boolean {
+  if (item.memoriaEstruturada?.origem.classeDado) {
+    return item.memoriaEstruturada.origem.classeDado === "derivado";
+  }
   return (
     item.unidade === "m" ||
     item.material === "Emboço e Reboco Interno" ||
     item.material.startsWith("Pintura Acrílica")
   );
+}
+
+const APRESENTACAO_ORIGEM = {
+  derivado: {
+    classe:
+      "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
+    rotulo: "Valor Derivado",
+  },
+  informado_usuario: {
+    classe: "bg-sky-500/10 text-sky-700 dark:text-sky-400 border-sky-500/30",
+    rotulo: "Informado pelo Usuário",
+  },
+  lido: {
+    classe:
+      "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
+    rotulo: "Lido da Prancha",
+  },
+};
+
+function formatarQuantidade(valor: number, unidade: string): string {
+  return formatarNumeroPtBr(valor, unidade === "m³" ? 4 : 2);
 }
 
 interface PainelMemoriaCalculoProps {
@@ -65,6 +90,7 @@ interface PainelMemoriaCalculoProps {
  */
 function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
   const mem = item.memoriaEstruturada;
+  const { compra, perdaComercial } = obterQuantidadesItem(item);
 
   if (!mem) {
     return (
@@ -77,15 +103,8 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
     );
   }
 
-  const {
-    origem,
-    grandezaBase,
-    unidadeBase,
-    perdaAplicadaPercentual,
-    grandezaComPerda,
-    composicao,
-  } = mem;
-  const isDerivado = origem.classeDado === "derivado";
+  const { origem, grandezaBase, unidadeBase, composicao } = mem;
+  const apresentacaoOrigem = APRESENTACAO_ORIGEM[origem.classeDado ?? "lido"];
 
   return (
     <div className="space-y-3 py-3 px-1 sm:px-2">
@@ -100,12 +119,10 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
             </div>
             <span
               className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium border ${
-                isDerivado
-                  ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30"
-                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
+                apresentacaoOrigem.classe
               }`}
             >
-              {isDerivado ? "Valor Derivado" : "Lido da Prancha"}
+              {apresentacaoOrigem.rotulo}
             </span>
           </div>
           <div className="mt-2 space-y-2 text-xs">
@@ -135,7 +152,7 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
               <span>
                 {origem.paginas.length > 0
                   ? `Prancha(s): Pág. ${origem.paginas.join(", ")}`
-                  : "Prancha 01"}
+                  : "Página não informada"}
               </span>
             </div>
           </div>
@@ -149,31 +166,36 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
           </div>
           <div className="mt-2 space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Medição Bruta:</span>
+              <span className="text-muted-foreground">Grandeza Base:</span>
               <span className="font-semibold text-foreground tabular-nums">
-                {formatarNumeroPtBr(grandezaBase)} {unidadeBase}
+                {formatarQuantidade(grandezaBase, unidadeBase)} {unidadeBase}
               </span>
             </div>
             {item.quantidadeProjeto !== undefined ? (
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Qtd. Projeto (Líq.):</span>
+                <span className="text-muted-foreground">
+                  Qtd. Projeto (Líq.):
+                </span>
                 <span className="font-semibold text-foreground tabular-nums">
-                  {formatarNumeroPtBr(item.quantidadeProjeto)} {item.unidade}
+                  {formatarQuantidade(item.quantidadeProjeto, item.unidade)}{" "}
+                  {item.unidade}
                 </span>
               </div>
             ) : null}
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Margem de Perda:</span>
+              <span className="text-muted-foreground">
+                Acréscimo Comercial:
+              </span>
               <span className="font-medium text-foreground tabular-nums">
-                +{formatarNumeroPtBr(perdaAplicadaPercentual, 1)}%
+                +{formatarNumeroPtBr(perdaComercial * 100, 1)}%
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-border/40 pt-1.5">
               <span className="text-muted-foreground font-medium">
-                Base c/ Perda:
+                Qtd. Compra:
               </span>
               <span className="font-bold text-foreground tabular-nums">
-                {formatarNumeroPtBr(grandezaComPerda)} {unidadeBase}
+                {formatarQuantidade(compra, item.unidade)} {item.unidade}
               </span>
             </div>
           </div>
@@ -190,9 +212,9 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
               <span className="text-muted-foreground">Referência:</span>
               <span
                 className="font-semibold text-foreground truncate max-w-[150px]"
-                title={composicao?.fonte ?? "SINAPI / TCPO PINI"}
+                title={composicao?.fonte ?? "Não informada"}
               >
-                {composicao?.fonte ?? "SINAPI / TCPO PINI"}
+                {composicao?.fonte ?? "Não informada"}
               </span>
             </div>
             {composicao?.consumoPorUnidade !== undefined ? (
@@ -249,11 +271,17 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
       <TableHeader>
         <TableRow>
           <TableHead>Material</TableHead>
-          <TableHead className="text-right" title="Quantidade líquida de projeto sem perdas (padrão SINAPI)">
+          <TableHead
+            className="text-right"
+            title="Quantidade líquida de projeto sem perdas (padrão SINAPI)"
+          >
             Qtd. Projeto
           </TableHead>
-          <TableHead className="text-right" title="Quantidade com perda para compras / canteiro">
-            Quantidade Total
+          <TableHead
+            className="text-right"
+            title="Quantidade com perda para compras / canteiro"
+          >
+            Qtd. Compra
           </TableHead>
           <TableHead>Unidade</TableHead>
           <TableHead>Confiança</TableHead>
@@ -297,13 +325,22 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground font-mono text-xs sm:text-sm">
                   {item.quantidadeProjeto !== undefined
-                    ? formatarNumeroPtBr(item.quantidadeProjeto)
+                    ? formatarNumeroPtBr(
+                        item.quantidadeProjeto,
+                        item.unidade === "m³" ? 4 : 2,
+                      )
                     : item.memoriaEstruturada?.grandezaBase !== undefined
-                      ? formatarNumeroPtBr(item.memoriaEstruturada.grandezaBase)
+                      ? formatarNumeroPtBr(
+                          item.memoriaEstruturada.grandezaBase,
+                          item.unidade === "m³" ? 4 : 2,
+                        )
                       : "—"}
                 </TableCell>
                 <TableCell className="text-right tabular-nums font-semibold">
-                  {formatarNumeroPtBr(item.quantidade)}
+                  {formatarNumeroPtBr(
+                    obterQuantidadesItem(item).compra,
+                    item.unidade === "m³" ? 4 : 2,
+                  )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {item.unidade}

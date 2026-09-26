@@ -8,10 +8,9 @@ import {
   estimarVaoPorta,
 } from "@/lib/calculator/perimetro";
 import { MATERIAIS } from "@/lib/calculator/composicoes";
+import { calcularAlvenariaBlocos } from "@/lib/calculator/alvenaria";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
-import { isAreaMolhadaInterna } from "@/lib/calculator/acabamento";
 import { extrairPaginasAmbientes } from "@/lib/origem";
-import { normalizarTexto } from "@/lib/texto";
 
 /**
  * Calcula a área bruta vertical total das paredes internas dos ambientes (Perímetro × Pé-direito).
@@ -486,8 +485,7 @@ export function calcularPinturaInterna(
 }
 
 /**
- * Motor de cálculo de Alvenaria de Vedação em Bloco Cerâmico (SINAPI 89044):
- * Medição da área líquida vertical segundo os critérios do SINAPI/TCPO.
+ * Compatibilidade com a API antiga de alvenaria. Exige área líquida confirmada.
  */
 export function calcularAlvenariaVedacao(
   ambientes: readonly AmbienteParaRodape[],
@@ -497,66 +495,22 @@ export function calcularAlvenariaVedacao(
   totalDeAmbientes?: number,
   modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
   criterioDesconto: "sinapi_normativo" | "integral" = "sinapi_normativo",
+  areaAlvenariaInformadaM2?: number,
 ): ItemCalculo {
-  const material = MATERIAIS.ALVENARIA_VEDACAO;
-  const perdaEfetiva =
-    margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
-
-  if (ambientes.length === 0) {
-    return criarItemVazioParede(
-      material,
-      totalDeAmbientes,
-      "Área de alvenaria = 0m².",
-    );
-  }
-
-  const {
-    areaBrutaM2,
-    areaVaosM2,
-    areaVaosBrutaM2,
-    areaDescontoNormativoM2,
-    areaLiquidaM2,
-    origemVaos,
-  } = calcularAreaLiquidaParedes(
+  const [item] = calcularAlvenariaBlocos(
     ambientes,
     peDireitoM,
     esquadrias,
-    criterioDesconto,
-  );
-
-  const quantidadeComPerda = arredondar2Casas(
-    areaLiquidaM2 * (1 + perdaEfetiva),
-  );
-  const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
-  const descontoEfetivoM2 =
-    criterioDesconto === "integral" ? areaVaosM2 : areaDescontoNormativoM2;
-
-  const descOrigemVaos =
-    descontoEfetivoM2 === 0 && areaVaosBrutaM2 > 0
-      ? `dedução de 0,00m² segundo norma SINAPI/TCPO (${formatarNumeroPtBr(areaVaosBrutaM2)}m² de vãos ≤ 2,00m² compensam requadração)`
-      : `deduzindo ${formatarNumeroPtBr(descontoEfetivoM2)}m² de vãos excedentes a 2,00m² (${origemVaos === "quadro_esquadrias" ? "quadro de esquadrias" : "estimativa paramétrica"})`;
-
-  const detalheModo =
-    modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(areaLiquidaM2)}m². `
-      : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de quebra/transporte = ${formatarNumeroPtBr(quantidadeComPerda)}m² de ${material.material}. `;
-
-  const textoFormatado =
-    `Área bruta de alvenaria [perímetro total × pé-direito ${formatarNumeroPtBr(peDireitoM)}m] = ` +
-    `${formatarNumeroPtBr(areaBrutaM2)}m² - ${descOrigemVaos} = ` +
-    `${formatarNumeroPtBr(areaLiquidaM2)}m² de alvenaria líquida. ` +
-    detalheModo +
-    `Fonte do índice: ${material.fonte}.`;
-
-  return montarItemParede(
-    material,
-    ambientes,
-    areaLiquidaM2,
-    quantidadeComPerda,
-    percentualPerda,
-    textoFormatado,
+    margemPerdaGlobal,
+    totalDeAmbientes,
     modoCalculo,
+    criterioDesconto,
+    {
+      areaAlvenariaInformadaM2,
+      exigirItensZeradosSeVazio: true,
+    },
   );
+  return item;
 }
 
 /**
@@ -623,12 +577,10 @@ export function calcularItemVergasContravergas(
 }
 
 /**
- * Motor de cálculo de Revestimento Cerâmico de Parede em Áreas Molhadas (Azulejos até o Teto - SINAPI 87265):
- * - Identifica áreas molhadas internas (banheiros, lavabos, cozinhas, áreas de serviço, copas).
- * - Calcula a área bruta das paredes (Perímetro × Pé-direito).
- * - Aplica a regra normativa de dedução de vãos SINAPI/TCPO (vãos ≤ 2,00m² não descontam; > 2,00m² desconta apenas o excesso).
+ * Motor de cálculo de revestimento cerâmico de parede quando a área líquida
+ * de aplicação é informada explicitamente pelo usuário.
  * - Gera três itens de cálculo com rastreabilidade estruturada e duas colunas:
- *   1. Revestimento Cerâmico de Parede (m²): Perda TCPO de 5% no modo canteiro (0% no SINAPI oficial).
+ *   1. Revestimento Cerâmico de Parede (m²): medição líquida e compra com perda.
  *   2. Argamassa Colante AC-II para Parede (kg): Consumo de 6,0 kg/m² (SINAPI 87281).
  *   3. Rejunte Cimentício para Parede (kg): Consumo de 0,4 kg/m² (SINAPI 87265).
  */
@@ -640,44 +592,21 @@ export function calcularRevestimentoCeramicoParede(
   totalDeAmbientes?: number,
   modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
   criterioDesconto: "sinapi_normativo" | "integral" = "sinapi_normativo",
+  areaRevestimentoInformadaM2?: number,
 ): ItemCalculo[] {
-  const areasMolhadas = ambientes.filter((a) => isAreaMolhadaInterna(a.nome));
-  if (areasMolhadas.length === 0) {
+  if (
+    areaRevestimentoInformadaM2 === undefined ||
+    !Number.isFinite(areaRevestimentoInformadaM2) ||
+    areaRevestimentoInformadaM2 <= 0
+  ) {
     return [];
   }
-
-  let esquadriasMolhadas: readonly Esquadria[] | undefined;
-  if (esquadrias && esquadrias.length > 0) {
-    const temEsquadriaComAmbiente = esquadrias.some((e) => Boolean(e.ambiente));
-    if (temEsquadriaComAmbiente) {
-      esquadriasMolhadas = esquadrias.filter(
-        (e) =>
-          e.ambiente &&
-          (isAreaMolhadaInterna(e.ambiente) ||
-            areasMolhadas.some(
-              (a) => normalizarTexto(a.nome) === normalizarTexto(e.ambiente!),
-            )),
-      );
-    } else if (ambientes.length === areasMolhadas.length) {
-      esquadriasMolhadas = esquadrias;
-    } else {
-      esquadriasMolhadas = undefined;
-    }
-  }
-
-  const {
-    areaBrutaM2,
-    areaVaosM2,
-    areaVaosBrutaM2,
-    areaDescontoNormativoM2,
-    areaLiquidaM2,
-    origemVaos,
-  } = calcularAreaLiquidaParedes(
-    areasMolhadas,
-    peDireitoM,
-    esquadriasMolhadas,
-    criterioDesconto,
-  );
+  const areaLiquidaM2 = arredondar2Casas(areaRevestimentoInformadaM2);
+  void ambientes;
+  void peDireitoM;
+  void esquadrias;
+  void totalDeAmbientes;
+  void criterioDesconto;
 
   const matRevestimento = MATERIAIS.REVESTIMENTO_CERAMICO_PAREDE;
   const matArgamassa = MATERIAIS.ARGAMASSA_COLANTE_ACII_PAREDE;
@@ -719,14 +648,6 @@ export function calcularRevestimentoCeramicoParede(
   const qtdRejunte =
     modoCalculo === "sinapi_oficial" ? qtdProjetoRejunte : qtdCompraRejunte;
 
-  const descontoEfetivoM2 =
-    criterioDesconto === "integral" ? areaVaosM2 : areaDescontoNormativoM2;
-
-  const descOrigemVaos =
-    descontoEfetivoM2 === 0 && areaVaosBrutaM2 > 0
-      ? `dedução de 0,00m² via regra normatizada SINAPI/TCPO (${formatarNumeroPtBr(areaVaosBrutaM2)}m² de vãos ≤ 2,00m² compensam requadração)`
-      : `deduzindo ${formatarNumeroPtBr(descontoEfetivoM2)}m² de vãos (${origemVaos === "quadro_esquadrias" ? "quadro de esquadrias" : "estimativa paramétrica"})`;
-
   const avisoCustom =
     perdaEfetiva !== matRevestimento.perdaPadrao
       ? " (premissa de obra configurada)"
@@ -738,9 +659,7 @@ export function calcularRevestimentoCeramicoParede(
       : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda${avisoCustom} = ${formatarNumeroPtBr(qtdCompraRevestimento)}m² de ${matRevestimento.material}. `;
 
   const textoRevestimento =
-    `Área bruta de paredes de áreas molhadas (${areasMolhadas.map((a) => a.nome).join(", ")}) [perímetro total × pé-direito ${formatarNumeroPtBr(peDireitoM)}m] = ` +
-    `${formatarNumeroPtBr(areaBrutaM2)}m² - ${descOrigemVaos} = ` +
-    `${formatarNumeroPtBr(areaLiquidaM2)}m² de área líquida. ` +
+    `Área líquida de revestimento cerâmico de parede informada pelo usuário: ${formatarNumeroPtBr(areaLiquidaM2)}m², conforme especificação de acabamento e com vãos já descontados. ` +
     detalheModoRevestimento +
     `Fonte do índice: ${matRevestimento.fonte} (atualizado em ${matRevestimento.dataAtualizacao}).`;
 
@@ -768,10 +687,9 @@ export function calcularRevestimentoCeramicoParede(
     detalheModoRejunte +
     `Fonte do índice: ${matRejunte.fonte} (atualizado em ${matRejunte.dataAtualizacao}).`;
 
-  const nomesAmbientes = areasMolhadas.map((a) => a.nome);
-  const paginas = extrairPaginasAmbientes(areasMolhadas);
-  const confianca =
-    esquadriasMolhadas && esquadriasMolhadas.length > 0 ? "alta" : "media";
+  const nomesAmbientes = ["Revestimento de parede especificado"];
+  const paginas: number[] = [];
+  const confianca = "media";
 
   const itemRevestimento: ItemCalculo = {
     material: matRevestimento.material,
@@ -785,7 +703,7 @@ export function calcularRevestimentoCeramicoParede(
       origem: {
         ambientes: nomesAmbientes,
         paginas,
-        classeDado: "derivado",
+        classeDado: "informado_usuario",
       },
       grandezaBase: areaLiquidaM2,
       unidadeBase: "m²",

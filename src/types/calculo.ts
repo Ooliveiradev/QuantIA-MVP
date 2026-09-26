@@ -209,4 +209,3 @@ export interface GrandezasFisicas {
   /** Comprimento total de tubulação PVC água fria (m) (Issue #87) */
   tubulacaoAguaFriaM?: GrandezaValor;
 }
-

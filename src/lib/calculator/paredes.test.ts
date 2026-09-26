@@ -21,7 +21,9 @@ describe("calcularAreaBrutaParedes", () => {
 
   it("retorna 0 para lista vazia ou pé-direito nulo", () => {
     expect(calcularAreaBrutaParedes([], 2.7)).toBe(0);
-    expect(calcularAreaBrutaParedes([{ nome: "Sala", area_m2: 25 }], 0)).toBe(0);
+    expect(calcularAreaBrutaParedes([{ nome: "Sala", area_m2: 25 }], 0)).toBe(
+      0,
+    );
   });
 });
 
@@ -245,7 +247,7 @@ describe("calcularPinturaInterna", () => {
 });
 
 describe("calcularRevestimentoCeramicoParede", () => {
-  it("calcula revestimento cerâmico, argamassa AC-II e rejunte para banheiro e cozinha com azulejos até o teto", () => {
+  it("calcula revestimento cerâmico, argamassa AC-II e rejunte para área líquida especificada", () => {
     const ambientes = [
       { nome: "Banheiro Social", area_m2: 4, pagina_origem: 1 }, // P = 8m * 2.7 = 21.6m²
       { nome: "Cozinha Americana", area_m2: 9, pagina_origem: 2 }, // P = 12m * 2.7 = 32.4m²
@@ -286,6 +288,7 @@ describe("calcularRevestimentoCeramicoParede", () => {
       undefined,
       "compra_canteiro",
       "sinapi_normativo",
+      54,
     );
 
     expect(itens).toHaveLength(3);
@@ -299,10 +302,12 @@ describe("calcularRevestimentoCeramicoParede", () => {
     expect(revestimento?.quantidadeProjeto).toBe(54);
     expect(revestimento?.quantidadeCompra).toBe(56.7);
     expect(revestimento?.quantidade).toBe(56.7);
-    expect(revestimento?.memoria).toContain("54,00m² de área líquida");
+    expect(revestimento?.memoria).toContain("54,00m²");
     expect(revestimento?.memoria).toContain("87265");
-    expect(revestimento?.confianca).toBe("alta");
-    expect(revestimento?.memoriaEstruturada?.composicao?.fonte).toContain("87265");
+    expect(revestimento?.confianca).toBe("media");
+    expect(revestimento?.memoriaEstruturada?.composicao?.fonte).toContain(
+      "87265",
+    );
 
     // 2. Argamassa Colante AC-II (6 kg/m² segundo SINAPI 87281)
     const argamassa = itens.find((i) =>
@@ -332,7 +337,7 @@ describe("calcularRevestimentoCeramicoParede", () => {
     expect(rejunte?.memoriaEstruturada?.unidadeBase).toBe("kg");
   });
 
-  it("não desconta vãos ≤ 2,00m² segundo critério normativo SINAPI/TCPO", () => {
+  it("exige a medição explícita da área já líquida de vãos", () => {
     const ambientes = [{ nome: "Banheiro", area_m2: 4 }]; // P = 8m * 2.5m = 20m²
     const esquadrias: Esquadria[] = [
       {
@@ -359,14 +364,15 @@ describe("calcularRevestimentoCeramicoParede", () => {
       undefined,
       "compra_canteiro",
       "sinapi_normativo",
+      20,
     );
 
     const revestimento = itens[0];
     expect(revestimento.quantidadeProjeto).toBe(20);
-    expect(revestimento.memoria).toContain("dedução de 0,00m² via regra normatizada SINAPI/TCPO");
+    expect(revestimento.memoria).toContain("vãos já descontados");
   });
 
-  it("desconta apenas a área excedente a 2,00m² por vão quando > 2,00m²", () => {
+  it("preserva a área líquida informada sem deduzir novamente os vãos", () => {
     const ambientes = [{ nome: "Cozinha", area_m2: 16 }]; // P = 16m * 3.0m = 48.00m²
     const esquadrias: Esquadria[] = [
       {
@@ -375,7 +381,7 @@ describe("calcularRevestimentoCeramicoParede", () => {
         largura_m: 2.0,
         altura_m: 2.5,
         quantidade: 1,
-      }, // 5.00m² -> excedente = 3.00m²
+      }, // O vão já foi considerado na medição informada.
     ];
 
     const itens = calcularRevestimentoCeramicoParede(
@@ -386,13 +392,14 @@ describe("calcularRevestimentoCeramicoParede", () => {
       undefined,
       "compra_canteiro",
       "sinapi_normativo",
+      45,
     );
 
     const revestimento = itens[0];
-    // 48.00 - 3.00 = 45.00m² líquido
+    // Usa os 45m² informados, independentemente da geometria estimada.
     expect(revestimento.quantidadeProjeto).toBe(45);
     expect(revestimento.quantidadeCompra).toBe(47.25); // 45 * 1.05
-    expect(revestimento.memoria).toContain("deduzindo 3,00m² de vãos");
+    expect(revestimento.memoria).toContain("45,00m²");
 
     const argamassa = itens[1];
     expect(argamassa.quantidadeProjeto).toBe(270); // 45 * 6
@@ -414,16 +421,11 @@ describe("calcularRevestimentoCeramicoParede", () => {
     expect(calcularRevestimentoCeramicoParede([])).toEqual([]);
   });
 
-  it("gera quantidades zeradas quando área molhada tem área 0", () => {
+  it("omite revestimento sem área de aplicação especificada", () => {
     const ambientesZero = [{ nome: "Banheiro", area_m2: 0 }];
     const itens = calcularRevestimentoCeramicoParede(ambientesZero);
 
-    expect(itens).toHaveLength(3);
-    itens.forEach((item) => {
-      expect(item.quantidade).toBe(0);
-      expect(item.quantidadeProjeto).toBe(0);
-      expect(item.quantidadeCompra).toBe(0);
-    });
+    expect(itens).toEqual([]);
   });
 
   it("diferencia modo SINAPI Oficial (takeoff líquido sem perda) de Modo Compra Canteiro (com perdas TCPO)", () => {
@@ -437,13 +439,17 @@ describe("calcularRevestimentoCeramicoParede", () => {
       undefined,
       undefined,
       "sinapi_oficial",
+      "sinapi_normativo",
+      20,
     );
     const revOficial = itensOficial[0];
     expect(revOficial.quantidade).toBe(20);
     expect(revOficial.quantidadeProjeto).toBe(20);
     expect(revOficial.quantidadeCompra).toBe(21);
     expect(revOficial.memoriaEstruturada?.perdaAplicadaPercentual).toBe(0);
-    expect(revOficial.memoria).toContain("Takeoff Líquido Oficial SINAPI: 20,00m²");
+    expect(revOficial.memoria).toContain(
+      "Takeoff Líquido Oficial SINAPI: 20,00m²",
+    );
 
     const argOficial = itensOficial[1];
     expect(argOficial.quantidade).toBe(120); // 20 * 6
@@ -463,6 +469,8 @@ describe("calcularRevestimentoCeramicoParede", () => {
       undefined,
       undefined,
       "compra_canteiro",
+      "sinapi_normativo",
+      20,
     );
     const revCanteiro = itensCanteiro[0];
     expect(revCanteiro.quantidade).toBe(21); // 20 * 1.05
@@ -488,12 +496,18 @@ describe("calcularRevestimentoCeramicoParede", () => {
       2.5,
       [],
       0.1, // 10% de perda configurada
+      undefined,
+      "compra_canteiro",
+      "sinapi_normativo",
+      20,
     );
 
     const rev = itens[0];
     expect(rev.quantidade).toBe(22); // 20 * 1.10
     expect(rev.quantidadeCompra).toBe(22);
-    expect(rev.memoria).toContain("+ 10% de perda (premissa de obra configurada)");
+    expect(rev.memoria).toContain(
+      "+ 10% de perda (premissa de obra configurada)",
+    );
 
     const arg = itens[1];
     expect(arg.quantidade).toBe(132); // 22 * 6

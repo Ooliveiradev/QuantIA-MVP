@@ -60,7 +60,7 @@ describe("MaterialsTable Component", () => {
       screen.getByRole("columnheader", { name: "Qtd. Projeto" }),
     ).toBeDefined();
     expect(
-      screen.getByRole("columnheader", { name: "Quantidade Total" }),
+      screen.getByRole("columnheader", { name: "Qtd. Compra" }),
     ).toBeDefined();
     expect(screen.getByRole("columnheader", { name: "Unidade" })).toBeDefined();
     expect(
@@ -149,12 +149,14 @@ describe("MaterialsTable Component", () => {
     expect(screen.getByText("+8,0%")).toBeDefined();
   });
 
-  it("renderiza Qtd. Projeto e Quantidade Total quando quantidadeProjeto está informada", () => {
+  it("renderiza Qtd. Projeto e Qtd. Compra quando ambas estão informadas", () => {
     const itemComProjeto: ItemCalculo[] = [
       {
         material: "Piso Porcelanato 80x80",
         quantidadeProjeto: 50.0,
-        quantidade: 54.0,
+        quantidade: 50.0,
+        quantidadeCompra: 54.0,
+        modoCalculo: "sinapi_oficial",
         unidade: "m²",
         memoria: "50m² + 8% perda = 54m²",
       },

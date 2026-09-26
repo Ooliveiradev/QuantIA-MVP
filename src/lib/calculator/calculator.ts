@@ -1,5 +1,8 @@
 import type { Ambiente, Esquadria } from "@/types/extraction";
-import type { PremissasEstruturaisConfirmadas, ResultadoCalculo } from "@/types/calculo";
+import type {
+  PremissasEstruturaisConfirmadas,
+  ResultadoCalculo,
+} from "@/types/calculo";
 import type { ScopeItemId } from "@/types/scope";
 import type { ExtracaoMultiDocumento } from "@/types/multidocumento";
 import type { FiltroResolucaoComposicao } from "@/types/composicao";
@@ -24,6 +27,11 @@ export interface OpcoesCalculo {
   readonly premissasEstruturais?: PremissasEstruturaisConfirmadas;
   readonly multiDocumento?: ExtracaoMultiDocumento;
   readonly filtroResolucao?: FiltroResolucaoComposicao;
+  readonly areaAlvenariaLiquidaM2?: number;
+  readonly areaFachadaLiquidaM2?: number;
+  readonly areaRevestimentoParedeM2?: number;
+  readonly incluirSoleirasGranito?: boolean;
+  readonly incluirPeitorisGranito?: boolean;
 }
 
 /**
@@ -58,6 +66,11 @@ export function calcularQuantitativos(
       criterioDescontoVaos: opcoes?.criterioDescontoVaos,
       premissasEstruturais: opcoes?.premissasEstruturais,
       filtroResolucao: opcoes?.filtroResolucao,
+      areaAlvenariaLiquidaM2: opcoes?.areaAlvenariaLiquidaM2,
+      areaFachadaLiquidaM2: opcoes?.areaFachadaLiquidaM2,
+      areaRevestimentoParedeM2: opcoes?.areaRevestimentoParedeM2,
+      incluirSoleirasGranito: opcoes?.incluirSoleirasGranito,
+      incluirPeitorisGranito: opcoes?.incluirPeitorisGranito,
     },
     ambientes,
   );
