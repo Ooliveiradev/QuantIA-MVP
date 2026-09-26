@@ -32,6 +32,13 @@ describe("Resolvedor de Composições e Temporalidade (Issue #85)", () => {
 
     const resEsgoto = resolverComposicao("tubo_esgoto");
     expect(resEsgoto?.composicao.codigo).toBe("89714");
+
+    expect(resolverComposicao("forma_viga")).toBeNull();
+    expect(resolverComposicao("forma_pilar")).toBeNull();
+    expect(resolverComposicao("92760")).toBeNull();
+    expect(resolverComposicao("92761")).toBeNull();
+    expect(resolverComposicao("92763")).toBeNull();
+    expect(resolverComposicao("92722")).toBeNull();
   });
 
   it("aplica resolução temporal devolvendo a versão vigente para a data do orçamento", () => {
@@ -47,6 +54,8 @@ describe("Resolvedor de Composições e Temporalidade (Issue #85)", () => {
     });
     expect(resSetembro?.versaoUtilizada).toBe("2026-09");
     expect(resSetembro?.dataVigenciaUtilizada).toBe("2026-09-01");
+
+    expect(resolverComposicao("87251", { dataReferencia: "2026-07-31" })).toBeNull();
   });
 
   it("aplica precedência de parâmetros próprios do usuário sobrepondo a referência pública", () => {

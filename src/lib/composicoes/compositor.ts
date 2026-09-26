@@ -2,12 +2,17 @@ import type {
   GrandezasFisicas,
   ItemCalculo,
   MemoriaCalculoEstruturada,
+  PremissasEstruturaisConfirmadas,
   ResultadoCalculo,
 } from "@/types/calculo";
 import type { Ambiente, Esquadria, NivelConfianca } from "@/types/extraction";
 import type { Material } from "@/types/material";
 import type { ScopeItemId } from "@/types/scope";
-import { resolverMaterialDoAcabamento } from "@/lib/calculator/acabamento";
+import {
+  resolverMaterialDoAcabamento,
+  isAreaMolhadaInterna,
+  isAmbienteExterno,
+} from "@/lib/calculator/acabamento";
 import {
   MATERIAIS,
   REVESTIMENTO_NAO_ESPECIFICADO,
@@ -17,14 +22,29 @@ import {
   calcularConfiancaAmbiente,
   combinarConfiancas,
 } from "@/lib/auditor/confianca";
-import { calcularRodapeLinear } from "@/lib/calculator/perimetro";
 import {
   calcularEmbocoReboco,
   calcularPinturaInterna,
+  calcularItemVergasContravergas,
+  calcularRevestimentoCeramicoParede,
 } from "@/lib/calculator/paredes";
-import { arredondar4Casas, arredondar2Casas } from "@/lib/quantificador/geometria";
+import {
+  calcularRodapeLinear,
+  calcularSoleirasPortas,
+  calcularPeitorisJanelas,
+} from "@/lib/calculator/perimetro";
+import { calcularImpermeabilizacao } from "@/lib/calculator/impermeabilizacao";
+import { calcularFachadaExterna } from "@/lib/calculator/fachada";
+import { calcularAlvenariaBlocos } from "@/lib/calculator/alvenaria";
+import { calcularEstruturaParametrica } from "@/lib/calculator/estrutura";
+import { calcularLajeTrelicada } from "@/lib/calculator/laje";
+import {
+  arredondar4Casas,
+  arredondar2Casas,
+} from "@/lib/quantificador/geometria";
 import { resolverComposicao } from "./resolvedor";
 import type { FiltroResolucaoComposicao } from "@/types/composicao";
+import type { ModoCalculo } from "@/types/calculo";
 
 /**
  * Opções de parametrização para o Agente de Composições.
@@ -41,6 +61,17 @@ export interface OpcoesComposicoes {
   readonly totalAmbientesInformados?: number;
   /** Filtro de resolução temporal e parâmetros próprios do usuário (Issue #85). */
   readonly filtroResolucao?: FiltroResolucaoComposicao;
+  /** Regime orçamentário: Oficial SINAPI (perda zero no takeoff) ou Compra/Canteiro (perdas TCPO). */
+  readonly modoCalculo?: ModoCalculo;
+  /** Critério de dedução de vãos: SINAPI/TCPO 2,00m² ou integral 100%. */
+  readonly criterioDescontoVaos?: "sinapi_normativo" | "integral";
+  /** Habilita somente as hipóteses estruturais confirmadas explicitamente. */
+  readonly premissasEstruturais?: PremissasEstruturaisConfirmadas;
+  readonly areaAlvenariaLiquidaM2?: number;
+  readonly areaFachadaLiquidaM2?: number;
+  readonly areaRevestimentoParedeM2?: number;
+  readonly incluirSoleirasGranito?: boolean;
+  readonly incluirPeitorisGranito?: boolean;
 }
 
 interface GrupoDeAcabamento {
@@ -83,7 +114,9 @@ export function aplicarComposicoes(
 
   const totalDeAmbientes =
     opcoes?.totalAmbientesInformados ??
-    (ambientesOriginais ? ambientesOriginais.length : grandezas.ambientesDetalhados.length);
+    (ambientesOriginais
+      ? ambientesOriginais.length
+      : grandezas.ambientesDetalhados.length);
 
   const grupos = agruparPorAcabamento(validos, opcoes?.margemPerdaGlobal);
 
@@ -97,10 +130,11 @@ export function aplicarComposicoes(
     validos.map((a) => a.confianca ?? calcularConfiancaAmbiente(a)),
   );
 
+  const modoCalculo = opcoes?.modoCalculo ?? "compra_canteiro";
   const itens: ItemCalculo[] = [];
 
   if (deveIncluir("piso")) {
-    itens.push(...calcularRevestimentos(grupos, totalDeAmbientes));
+    itens.push(...calcularRevestimentos(grupos, totalDeAmbientes, modoCalculo));
   }
 
   if (deveIncluir("rodape")) {
@@ -110,6 +144,7 @@ export function aplicarComposicoes(
         opcoes?.margemPerdaGlobal,
         undefined,
         totalDeAmbientes,
+        modoCalculo,
       ),
     );
   }
@@ -121,6 +156,8 @@ export function aplicarComposicoes(
         areaComPerdaM2,
         confiancaGlobal,
         validos,
+        areaTotalM2,
+        modoCalculo,
       ),
     );
   }
@@ -132,52 +169,316 @@ export function aplicarComposicoes(
         areaComPerdaM2,
         confiancaGlobal,
         validos,
+        areaTotalM2,
+        modoCalculo,
       ),
     );
+  }
+
+  if (deveIncluir("impermeabilizacao")) {
+    const itemImpermeabilizacao = calcularImpermeabilizacao(
+      validos,
+      opcoes?.margemPerdaGlobal,
+      totalDeAmbientes,
+      modoCalculo,
+    );
+    if (
+      (itemImpermeabilizacao.quantidadeProjeto ?? 0) > 0 ||
+      (scope && scope.includes("impermeabilizacao"))
+    ) {
+      itens.push(itemImpermeabilizacao);
+    }
   }
 
   const peDireitoM = opcoes?.peDireitoM ?? grandezas.peDireitoM.valor ?? 2.7;
 
   if (deveIncluir("emboco_reboco")) {
+    const ambientesParaEmboco = deveIncluir("fachada")
+      ? validos.filter((a) => !isAmbienteExterno(a.nome))
+      : validos;
+
+    const esquadriasParaEmboco =
+      opcoes?.esquadrias && opcoes.esquadrias.some((e) => Boolean(e.ambiente))
+        ? opcoes.esquadrias.filter(
+            (e) =>
+              !e.ambiente ||
+              (deveIncluir("fachada") ? !isAmbienteExterno(e.ambiente) : true),
+          )
+        : opcoes?.esquadrias;
+
     itens.push(
       calcularEmbocoReboco(
+        ambientesParaEmboco,
+        peDireitoM,
+        esquadriasParaEmboco,
+        opcoes?.margemPerdaGlobal,
+        totalDeAmbientes,
+        modoCalculo,
+        opcoes?.criterioDescontoVaos,
+      ),
+    );
+  }
+
+  if (deveIncluir("revestimento_parede")) {
+    itens.push(
+      ...calcularRevestimentoCeramicoParede(
         validos,
         peDireitoM,
         opcoes?.esquadrias,
         opcoes?.margemPerdaGlobal,
         totalDeAmbientes,
+        modoCalculo,
+        opcoes?.criterioDescontoVaos,
+        opcoes?.areaRevestimentoParedeM2,
+      ),
+    );
+  }
+
+  if (deveIncluir("fachada")) {
+    itens.push(
+      ...calcularFachadaExterna(
+        validos,
+        peDireitoM,
+        opcoes?.esquadrias,
+        opcoes?.margemPerdaGlobal,
+        totalDeAmbientes,
+        modoCalculo,
+        opcoes?.criterioDescontoVaos,
+        {
+          exigirItensZeradosSeVazio: Boolean(
+            scope && scope.includes("fachada"),
+          ),
+          areaFachadaInformadaM2: opcoes?.areaFachadaLiquidaM2,
+        },
       ),
     );
   }
 
   if (deveIncluir("pintura")) {
+    const areaRevestimento = opcoes?.areaRevestimentoParedeM2;
+    const temRevestimentoConfirmado =
+      deveIncluir("revestimento_parede") &&
+      areaRevestimento !== undefined &&
+      Number.isFinite(areaRevestimento) &&
+      areaRevestimento > 0;
+    let ambientesParaPintura = validos;
+    if (temRevestimentoConfirmado) {
+      ambientesParaPintura = ambientesParaPintura.filter(
+        (a) => !isAreaMolhadaInterna(a.nome),
+      );
+    }
+    if (deveIncluir("fachada")) {
+      ambientesParaPintura = ambientesParaPintura.filter(
+        (a) => !isAmbienteExterno(a.nome),
+      );
+    }
+
+    const esquadriasParaPintura =
+      opcoes?.esquadrias && opcoes.esquadrias.some((e) => Boolean(e.ambiente))
+        ? opcoes.esquadrias.filter(
+            (e) =>
+              (!temRevestimentoConfirmado ||
+                !e.ambiente ||
+                !isAreaMolhadaInterna(e.ambiente)) &&
+              (!deveIncluir("fachada") ||
+                !e.ambiente ||
+                !isAmbienteExterno(e.ambiente)),
+          )
+        : opcoes?.esquadrias;
+
     itens.push(
       calcularPinturaInterna(
+        ambientesParaPintura,
+        peDireitoM,
+        esquadriasParaPintura,
+        opcoes?.margemPerdaGlobal,
+        totalDeAmbientes,
+        modoCalculo,
+        opcoes?.criterioDescontoVaos,
+      ),
+    );
+  }
+
+  if (deveIncluir("alvenaria")) {
+    itens.push(
+      ...calcularAlvenariaBlocos(
         validos,
         peDireitoM,
         opcoes?.esquadrias,
         opcoes?.margemPerdaGlobal,
         totalDeAmbientes,
+        modoCalculo,
+        opcoes?.criterioDescontoVaos,
+        {
+          exigirItensZeradosSeVazio: Boolean(
+            scope && scope.includes("alvenaria"),
+          ),
+          areaAlvenariaInformadaM2: opcoes?.areaAlvenariaLiquidaM2,
+        },
       ),
     );
   }
 
-  // 6. Disciplina Estrutural (Issue #87 e #85)
-  if (deveIncluir("estrutura") && grandezas.volumeConcretoEstruturalM3) {
-    itens.push(...calcularEstrutura(grandezas, opcoes?.filtroResolucao));
+  // 6. Disciplina Estrutural (Issue #87, #85 e Peça 1 Fase 3)
+  if (deveIncluir("estrutura")) {
+    const temConcreto = (grandezas.volumeConcretoEstruturalM3?.valor ?? 0) > 0;
+    const temAco = (grandezas.massaAcoEstruturalKg?.valor ?? 0) > 0;
+    const temFormas = (grandezas.areaFormasEstruturalM2?.valor ?? 0) > 0;
+
+    // Cada grandeza lida tem precedência sobre a hipótese correspondente.
+    if (temConcreto || temAco || temFormas) {
+      itens.push(
+        ...normalizarItensLegados(
+          calcularEstrutura(grandezas, opcoes?.filtroResolucao),
+          modoCalculo,
+          opcoes?.margemPerdaGlobal,
+        ),
+      );
+    }
+
+    if (
+      opcoes?.premissasEstruturais?.estimativaEstrutura &&
+      validos.length > 0
+    ) {
+      const [concreto, vigas, pilares, acoCA50, acoCA60, formas] =
+        calcularEstruturaParametrica(validos, peDireitoM, opcoes?.esquadrias, {
+          modoCalculo,
+          margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+          totalDeAmbientes,
+          filtroResolucao: opcoes?.filtroResolucao,
+          volumeConcretoReferenciaM3: temConcreto
+            ? grandezas.volumeConcretoEstruturalM3?.valor
+            : undefined,
+        });
+      if (!temConcreto) itens.push(concreto, vigas, pilares);
+      if (!temAco) itens.push(acoCA50, acoCA60);
+      if (!temFormas) itens.push(formas);
+    }
+
+    const areaLaje = opcoes?.premissasEstruturais?.areaLajeTrelicadaM2;
+    if (areaLaje !== undefined && Number.isFinite(areaLaje) && areaLaje > 0) {
+      const [laje, concretoCapa, malha] = calcularLajeTrelicada(validos, {
+        areaLajeConfirmadaM2: areaLaje,
+        modoCalculo,
+        margemPerdaGlobal: opcoes?.margemPerdaGlobal,
+        totalDeAmbientes,
+        filtroResolucao: opcoes?.filtroResolucao,
+      });
+      itens.push(laje, malha);
+      // O volume estrutural global lido pode incluir a capa. Evita contabilizar concreto duas vezes.
+      if (!temConcreto) itens.push(concretoCapa);
+    }
   }
 
   // 7. Disciplina Elétrica (Issue #87 e #85)
   if (deveIncluir("eletrica")) {
-    itens.push(...calcularEletrica(grandezas, opcoes?.filtroResolucao));
+    itens.push(
+      ...normalizarItensLegados(
+        calcularEletrica(grandezas, opcoes?.filtroResolucao),
+        modoCalculo,
+        opcoes?.margemPerdaGlobal,
+      ),
+    );
   }
 
   // 8. Disciplina Hidrossanitária (Issue #87 e #85)
   if (deveIncluir("hidrossanitario")) {
-    itens.push(...calcularHidrossanitario(grandezas, opcoes?.filtroResolucao));
+    itens.push(
+      ...normalizarItensLegados(
+        calcularHidrossanitario(grandezas, opcoes?.filtroResolucao),
+        modoCalculo,
+        opcoes?.margemPerdaGlobal,
+      ),
+    );
   }
 
-  return { areaTotalM2, areaComPerdaM2, itens };
+  // 9. Insumos complementares de vedação e esquadrias (quando houver esquadrias)
+  if (opcoes?.esquadrias && opcoes.esquadrias.length > 0) {
+    if (!scope || scope.includes("estrutura")) {
+      itens.push(
+        calcularItemVergasContravergas(
+          opcoes.esquadrias,
+          validos,
+          opcoes?.margemPerdaGlobal,
+          modoCalculo,
+        ),
+      );
+    }
+    if (
+      (!scope || scope.includes("rodape")) &&
+      opcoes?.incluirSoleirasGranito
+    ) {
+      itens.push(
+        calcularSoleirasPortas(
+          opcoes.esquadrias,
+          validos,
+          opcoes?.margemPerdaGlobal,
+          modoCalculo,
+        ),
+      );
+    }
+    if (
+      (!scope || scope.includes("rodape")) &&
+      opcoes?.incluirPeitorisGranito
+    ) {
+      itens.push(
+        calcularPeitorisJanelas(
+          opcoes.esquadrias,
+          validos,
+          opcoes?.margemPerdaGlobal,
+          modoCalculo,
+        ),
+      );
+    }
+  }
+
+  return { areaTotalM2, areaComPerdaM2, modoCalculo, itens };
+}
+
+/** Preserva medição e compra nos itens de disciplinas com fórmulas legadas. */
+function normalizarItensLegados(
+  itens: ItemCalculo[],
+  modoCalculo: ModoCalculo,
+  margemPerdaGlobal?: number,
+): ItemCalculo[] {
+  return itens.map((item) => {
+    const mem = item.memoriaEstruturada;
+    const projeto = mem?.grandezaBase ?? item.quantidade;
+    const compra =
+      mem && mem.perdaAplicadaPercentual > 0 && margemPerdaGlobal !== undefined
+        ? arredondar2Casas(projeto * (1 + margemPerdaGlobal))
+        : item.quantidade;
+    const quantidade = modoCalculo === "sinapi_oficial" ? projeto : compra;
+    const houveOverride =
+      margemPerdaGlobal !== undefined && mem && mem.perdaAplicadaPercentual > 0;
+    const descricao =
+      modoCalculo === "compra_canteiro" && !houveOverride
+        ? item.memoria
+        : `${item.material}: grandeza de projeto registrada. Fonte: ${mem?.composicao?.fonte ?? "não informada"}.`;
+    const memoria = `${descricao} Medição de projeto: ${formatarNumeroPtBr(projeto)} ${item.unidade}; compra: ${formatarNumeroPtBr(compra)} ${item.unidade}${houveOverride ? ` (perda global configurada: ${formatarNumeroPtBr(margemPerdaGlobal * 100)}%)` : ""}.`;
+    return {
+      ...item,
+      quantidade,
+      quantidadeProjeto: projeto,
+      quantidadeCompra: compra,
+      modoCalculo,
+      memoria,
+      memoriaEstruturada: mem && {
+        ...mem,
+        perdaAplicadaPercentual:
+          modoCalculo === "sinapi_oficial"
+            ? 0
+            : projeto > 0
+              ? arredondar2Casas((compra / projeto - 1) * 100)
+              : 0,
+        grandezaComPerda: quantidade,
+        quantidadeProjeto: projeto,
+        quantidadeCompra: compra,
+        modoCalculo,
+        textoFormatado: memoria,
+      },
+    };
+  });
 }
 
 function agruparPorAcabamento(
@@ -233,6 +534,7 @@ function somar<T>(itens: readonly T[], valor: (item: T) => number): number {
 function calcularRevestimentos(
   grupos: GrupoDeAcabamento[],
   totalDeAmbientes: number,
+  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
 ): ItemCalculo[] {
   if (grupos.length === 0) {
     return [revestimentoVazio(totalDeAmbientes)];
@@ -254,6 +556,11 @@ function calcularRevestimentos(
       ),
     ).sort((a, b) => a - b);
 
+    const qtdProjeto = grupo.areaBrutaM2;
+    const qtdCompra = grupo.areaComPerdaM2;
+    const quantidade =
+      modoCalculo === "sinapi_oficial" ? qtdProjeto : qtdCompra;
+
     const memoriaEstruturada: MemoriaCalculoEstruturada = {
       origem: {
         ambientes: grupo.ambientes.map((a) => a.nome),
@@ -262,8 +569,14 @@ function calcularRevestimentos(
       },
       grandezaBase: grupo.areaBrutaM2,
       unidadeBase: "m²",
-      perdaAplicadaPercentual: arredondar4Casas(grupo.perdaEfetiva * 100),
-      grandezaComPerda: grupo.areaComPerdaM2,
+      perdaAplicadaPercentual:
+        modoCalculo === "sinapi_oficial"
+          ? 0
+          : arredondar4Casas(grupo.perdaEfetiva * 100),
+      grandezaComPerda: quantidade,
+      quantidadeProjeto: qtdProjeto,
+      quantidadeCompra: qtdCompra,
+      modoCalculo,
       composicao: {
         fonte: grupo.material.fonte,
         consumoPorUnidade: grupo.material.consumoPorUnidade,
@@ -276,7 +589,10 @@ function calcularRevestimentos(
     return {
       material: grupo.material.material,
       unidade: grupo.material.unidade,
-      quantidade: grupo.areaComPerdaM2,
+      quantidade,
+      quantidadeProjeto: qtdProjeto,
+      quantidadeCompra: qtdCompra,
+      modoCalculo,
       memoria: textoFormatado,
       memoriaEstruturada,
       confianca: combinarConfiancas(confiancas),
@@ -295,6 +611,8 @@ function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
     material: REVESTIMENTO_NAO_ESPECIFICADO.material,
     unidade: REVESTIMENTO_NAO_ESPECIFICADO.unidade,
     quantidade: 0,
+    quantidadeProjeto: 0,
+    quantidadeCompra: 0,
     memoria: textoFormatado,
     memoriaEstruturada: {
       origem: {
@@ -306,6 +624,8 @@ function revestimentoVazio(totalDeAmbientes: number): ItemCalculo {
       unidadeBase: "m²",
       perdaAplicadaPercentual: 0,
       grandezaComPerda: 0,
+      quantidadeProjeto: 0,
+      quantidadeCompra: 0,
       textoFormatado,
     },
     confianca: "baixa",
@@ -341,11 +661,19 @@ function calcularConsumoPorArea(
   material: Material,
   areaComPerdaM2: number,
   confianca?: NivelConfianca,
-  ambientes: ReadonlyArray<{ nome: string; pagina_origem?: number | null }> = [],
+  ambientes: ReadonlyArray<{
+    nome: string;
+    pagina_origem?: number | null;
+  }> = [],
+  areaBrutaBaseM2?: number,
+  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
 ): ItemCalculo {
-  const quantidade = arredondar4Casas(
+  const baseLiquida = areaBrutaBaseM2 ?? areaComPerdaM2;
+  const qtdProjeto = arredondar4Casas(baseLiquida * material.consumoPorUnidade);
+  const qtdCompra = arredondar4Casas(
     areaComPerdaM2 * material.consumoPorUnidade,
   );
+  const quantidade = modoCalculo === "sinapi_oficial" ? qtdProjeto : qtdCompra;
   const { unidade, consumoPorUnidade } = material;
 
   const textoFormatado =
@@ -370,10 +698,13 @@ function calcularConsumoPorArea(
       paginas: paginas.length > 0 ? paginas : [1],
       classeDado: "derivado",
     },
-    grandezaBase: areaComPerdaM2,
+    grandezaBase: baseLiquida,
     unidadeBase: "m²",
     perdaAplicadaPercentual: 0,
     grandezaComPerda: quantidade,
+    quantidadeProjeto: qtdProjeto,
+    quantidadeCompra: qtdCompra,
+    modoCalculo,
     composicao: {
       fonte: material.fonte,
       consumoPorUnidade: material.consumoPorUnidade,
@@ -385,8 +716,11 @@ function calcularConsumoPorArea(
 
   return {
     material: material.material,
-    unidade,
+    unidade: material.unidade,
     quantidade,
+    quantidadeProjeto: qtdProjeto,
+    quantidadeCompra: qtdCompra,
+    modoCalculo,
     memoria: textoFormatado,
     memoriaEstruturada,
     confianca: confianca ?? "alta",
@@ -520,7 +854,10 @@ function calcularEletrica(
 ): ItemCalculo[] {
   const itens: ItemCalculo[] = [];
 
-  if (grandezas.totalPontosEletricos && grandezas.totalPontosEletricos.valor > 0) {
+  if (
+    grandezas.totalPontosEletricos &&
+    grandezas.totalPontosEletricos.valor > 0
+  ) {
     const compPonto = resolverComposicao("91946", filtroResolucao);
     const pts = grandezas.totalPontosEletricos.valor;
     const texto = `Total de ${pts} ponto(s) elétrico(s) extraído(s) da prancha elétrica (${compPonto?.procedenciaExplicativa ?? "SINAPI 91946"}).`;
@@ -554,7 +891,10 @@ function calcularEletrica(
     });
   }
 
-  if (grandezas.comprimentoEletrodutosM && grandezas.comprimentoEletrodutosM.valor > 0) {
+  if (
+    grandezas.comprimentoEletrodutosM &&
+    grandezas.comprimentoEletrodutosM.valor > 0
+  ) {
     const compEletro = resolverComposicao("91834", filtroResolucao);
     const mBase = grandezas.comprimentoEletrodutosM.valor;
     const mComPerda = arredondar2Casas(mBase * 1.05);
@@ -589,7 +929,10 @@ function calcularEletrica(
     });
   }
 
-  if (grandezas.comprimentoCabosEletricosM && grandezas.comprimentoCabosEletricosM.valor > 0) {
+  if (
+    grandezas.comprimentoCabosEletricosM &&
+    grandezas.comprimentoCabosEletricosM.valor > 0
+  ) {
     const compCabo = resolverComposicao("91926", filtroResolucao);
     const mBase = grandezas.comprimentoCabosEletricosM.valor;
     const mComPerda = arredondar2Casas(mBase * 1.05);

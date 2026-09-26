@@ -27,6 +27,7 @@ export interface DadosExportacao {
   modeloIa?: string;
   versaoPrompt?: string;
   premissas: PremissasObra;
+  margemGlobalAtiva?: boolean;
   resultado: ResultadoCalculo;
   ambientes: Ambiente[];
   inconsistencias: Inconsistencia[];

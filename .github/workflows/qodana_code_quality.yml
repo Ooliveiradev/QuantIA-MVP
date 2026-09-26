@@ -22,6 +22,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }} # to check out the actual pull request commit, not the merge commit
           fetch-depth: 0 # a full history is required for pull request analysis
       - name: "Qodana Scan"
+        id: qodana_scan
         uses: JetBrains/qodana-action@v2026.2
         with:
           pr-mode: false
@@ -33,26 +34,34 @@ jobs:
       - name: "Publicar Detalhes dos Achados na PR"
         if: github.event_name == 'pull_request' && always()
         uses: actions/github-script@v7
+        env:
+          QODANA_SCAN_OUTCOME: ${{ steps.qodana_scan.outcome }}
         with:
           script: |
             const fs = require('fs');
             const sarifPath = `${process.env.RUNNER_TEMP}/qodana/results/qodana.sarif.json`;
 
+            let sarif = { runs: [] };
+            let scanUnavailableReason = process.env.QODANA_SCAN_OUTCOME === 'success'
+              ? null
+              : 'O scan Qodana não terminou com sucesso.';
             if (!fs.existsSync(sarifPath)) {
-              console.log(`SARIF não encontrado em: ${sarifPath}`);
-              return;
+              scanUnavailableReason = 'O scan não produziu um arquivo SARIF.';
+            } else {
+              try {
+                sarif = JSON.parse(fs.readFileSync(sarifPath, 'utf8'));
+              } catch (err) {
+                console.error('Erro ao ler ou fazer parse do SARIF:', err);
+                scanUnavailableReason = 'O arquivo SARIF não pôde ser lido.';
+              }
             }
 
-            let sarif;
-            try {
-              sarif = JSON.parse(fs.readFileSync(sarifPath, 'utf8'));
-            } catch (err) {
-              console.error('Erro ao ler ou fazer parse do SARIF:', err);
-              return;
+            if (!scanUnavailableReason && (!Array.isArray(sarif?.runs) || sarif.runs.length === 0)) {
+              scanUnavailableReason = 'O arquivo SARIF não contém uma execução de análise.';
             }
 
-            const runs = sarif.runs || [];
-            const results = runs.flatMap(r => r.results || []);
+            const runs = Array.isArray(sarif?.runs) ? sarif.runs : [];
+            const results = runs.flatMap(r => Array.isArray(r?.results) ? r.results : []);
 
             const headSha = context.payload.pull_request?.head?.sha || context.sha;
             const shortSha = headSha.substring(0, 7);
@@ -76,7 +85,9 @@ jobs:
             let body = `${marker}\n`;
             body += `## 🔍 Qodana Code Quality Report\n\n`;
 
-            if (results.length === 0) {
+            if (scanUnavailableReason) {
+              body += `❌ **Análise não concluída para este commit.** ${scanUnavailableReason} Consulte a [execução do workflow](${repoUrl}/actions/runs/${context.runId}) para identificar a causa. Nenhum resultado anterior deve ser interpretado como aprovação deste commit.\n\n`;
+            } else if (results.length === 0) {
               body += `✅ **Nenhum problema encontrado no código analisado!**\n\n`;
             } else {
               body += `⚠️ **Foram identificados ${results.length} apontamento(s)** no código.\n\n`;
@@ -117,7 +128,7 @@ jobs:
 
             body += `---\n*Relatório gerado para o commit [\`${shortSha}\`](${repoUrl}/commit/${headSha})*`;
 
-            const { data: comments } = await github.rest.issues.listComments({
+            const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.payload.pull_request.number,

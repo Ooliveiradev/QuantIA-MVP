@@ -72,14 +72,19 @@ export interface DetalhePerimetroAmbiente {
 
 /**
  * Calcula o detalhamento geométrico do perímetro para um ambiente específico.
+ * Se informado `vaoPortaCustomM`, prioriza a dedução exata das esquadrias daquele cômodo.
  */
 export function calcularPerimetroLiquidoAmbiente(
   nome: string,
   areaM2: number,
   paginaOrigem?: number | null,
+  vaoPortaCustomM?: number | null,
 ): DetalhePerimetroAmbiente {
   const perimetroBrutoM = estimarPerimetroBruto(areaM2);
-  const vaoPortaM = estimarVaoPorta(nome);
+  const vaoPortaM =
+    typeof vaoPortaCustomM === "number" && vaoPortaCustomM >= 0
+      ? vaoPortaCustomM
+      : estimarVaoPorta(nome);
   const perimetroLiquidoM = arredondar2Casas(
     Math.max(0, perimetroBrutoM - vaoPortaM),
   );
@@ -92,4 +97,28 @@ export function calcularPerimetroLiquidoAmbiente(
     perimetroLiquidoM,
     paginaOrigem,
   };
+}
+
+/**
+ * Calcula o comprimento linear total de soleiras de granito em portas.
+ * Comprimento = soma das larguras de todas as portas (m linear).
+ */
+export function calcularComprimentoSoleiras(
+  largurasPortas: readonly number[],
+): number {
+  return arredondar2Casas(
+    largurasPortas.reduce((acc, l) => acc + (l > 0 ? l : 0), 0),
+  );
+}
+
+/**
+ * Calcula o comprimento linear total de peitoris de granito com pingadeira em janelas.
+ * Comprimento unitário = largura da janela + 0,10m (5cm de transpasse lateral para pingadeira).
+ */
+export function calcularComprimentoPeitoris(
+  largurasJanelas: readonly number[],
+): number {
+  return arredondar2Casas(
+    largurasJanelas.reduce((acc, l) => acc + (l > 0 ? l + 0.1 : 0), 0),
+  );
 }

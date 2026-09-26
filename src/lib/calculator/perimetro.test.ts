@@ -3,6 +3,8 @@ import {
   arredondar2Casas,
   calcularPerimetroLiquidoAmbiente,
   calcularRodapeLinear,
+  calcularSoleirasPortas,
+  calcularPeitorisJanelas,
   estimarPerimetroBruto,
   estimarVaoPorta,
 } from "./perimetro";
@@ -130,5 +132,52 @@ describe("calcularRodapeLinear", () => {
     expect(item.confianca).toBe("media");
     expect(item.memoria).toContain("Nenhum ambiente informado");
     expect(item.memoriaEstruturada?.origem.classeDado).toBe("derivado");
+  });
+});
+
+describe("calcularSoleirasPortas", () => {
+  it("calcula soleiras de granito com base nas larguras das portas informadas", () => {
+    const esquadrias = [
+      { codigo: "P1", tipo: "porta" as const, largura_m: 0.8, altura_m: 2.1, quantidade: 2 },
+      { codigo: "P2", tipo: "porta" as const, largura_m: 0.9, altura_m: 2.1, quantidade: 1 },
+    ];
+    // 2 * 0.8 + 1 * 0.9 = 2.50m
+    // Perda 5%: 2.50 * 1.05 = 2.63m
+    const item = calcularSoleirasPortas(esquadrias);
+    expect(item.material).toBe("Soleira em Granito Polido L=15cm");
+    expect(item.unidade).toBe("m");
+    expect(item.quantidadeProjeto).toBe(2.5);
+    expect(item.quantidade).toBe(2.63);
+    expect(item.memoria).toContain("2,50m linear");
+  });
+
+  it("calcula soleiras em modo oficial SINAPI sem margem de perda no takeoff", () => {
+    const esquadrias = [
+      { codigo: "P1", tipo: "porta" as const, largura_m: 0.8, altura_m: 2.1, quantidade: 1 },
+    ];
+    const item = calcularSoleirasPortas(
+      esquadrias,
+      [],
+      undefined,
+      "sinapi_oficial",
+    );
+    expect(item.quantidade).toBe(0.8);
+    expect(item.quantidadeProjeto).toBe(0.8);
+  });
+});
+
+describe("calcularPeitorisJanelas", () => {
+  it("calcula peitoris com pingadeira com transpasse lateral de 5cm por lado (10cm total)", () => {
+    const esquadrias = [
+      { codigo: "J1", tipo: "janela" as const, largura_m: 1.2, altura_m: 1.2, quantidade: 2 },
+    ];
+    // Cada peitoril: 1.20 + 0.10 = 1.30m. Total 2 janelas = 2.60m
+    // Perda 5%: 2.60 * 1.05 = 2.73m
+    const item = calcularPeitorisJanelas(esquadrias);
+    expect(item.material).toBe("Peitoril em Granito Polido com Pingadeira L=15cm");
+    expect(item.unidade).toBe("m");
+    expect(item.quantidadeProjeto).toBe(2.6);
+    expect(item.quantidade).toBe(2.73);
+    expect(item.memoria).toContain("2,60m linear");
   });
 });

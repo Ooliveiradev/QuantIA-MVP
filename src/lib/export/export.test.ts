@@ -114,6 +114,60 @@ describe("sanitizador de nome de arquivo (Issue #89)", () => {
 });
 
 describe("gerador de CSV universal (Issue #89)", () => {
+  it("exporta projeto e compra separadamente mesmo em regime oficial", () => {
+    const dados: DadosExportacao = {
+      ...DADOS_EXEMPLO,
+      premissas: { ...DADOS_EXEMPLO.premissas, modoCalculo: "sinapi_oficial" },
+      resultado: {
+        ...DADOS_EXEMPLO.resultado,
+        itens: [
+          {
+            material: "Argamassa AC-III",
+            unidade: "kg",
+            quantidade: 100,
+            quantidadeProjeto: 100,
+            quantidadeCompra: 108,
+            modoCalculo: "sinapi_oficial",
+            memoria: "Consumo de projeto 100 kg; compra 108 kg.",
+          },
+        ],
+      },
+    };
+    const linha = gerarRelatorioCsv(dados)
+      .split("\r\n")
+      .find((texto) => texto.startsWith("Argamassa AC-III;kg;"));
+    expect(linha).toContain(";100,00;8,00;108,00;");
+    const { sheets } = montarEstruturaPlanilhas(dados);
+    const materiais = sheets[1];
+    const memoria = sheets[2];
+    expect(materiais.data[1][3]).toMatchObject({ value: 100 });
+    expect((materiais.data[1][4] as { value: number }).value).toBeCloseTo(0.08);
+    expect(materiais.data[1][5]).toMatchObject({ value: "=D2*(1+E2)" });
+    expect(memoria.data[1][2]).toMatchObject({ value: 108 });
+
+    const volume: DadosExportacao = {
+      ...dados,
+      resultado: {
+        ...dados.resultado,
+        itens: [
+          {
+            material: "Argamassa de Assentamento",
+            unidade: "m³",
+            quantidade: 0.015,
+            quantidadeProjeto: 0.015,
+            quantidadeCompra: 0.0165,
+            memoria: "Volume medido e compra.",
+          },
+        ],
+      },
+    };
+    expect(gerarRelatorioCsv(volume)).toContain(
+      "Argamassa de Assentamento;m³;0,0150;10,00;0,0165",
+    );
+    expect(montarEstruturaPlanilhas(volume).sheets[1].data[1][3]).toMatchObject(
+      { format: "0.0000" },
+    );
+  });
   it("inclui BOM UTF-8 no início do arquivo", () => {
     const csv = gerarRelatorioCsv(DADOS_EXEMPLO);
     expect(csv.charCodeAt(0)).toBe(0xfeff);
@@ -211,6 +265,9 @@ describe("montador de estrutura Excel (Issue #89)", () => {
     const textoMateriais = JSON.stringify(materiais);
     expect(textoMateriais).toContain("Porcelanato 90x90");
     expect(textoMateriais).toContain("SINAPI 87879");
+    expect(textoMateriais).toContain("Qtd. Projeto (Líq.)");
+    expect(textoMateriais).toContain("Qtd. Compra (Comercial)");
+    expect(textoMateriais).toContain("=D2*(1+E2)");
     expect(textoMateriais).toContain("Total de Itens Orçados");
     expect(textoMateriais).toContain("=COUNTA(A2:A2)");
 
@@ -323,9 +380,7 @@ describe("montador de estrutura Excel (Issue #89)", () => {
     expect(jsonResumo).toContain("Torre Bella Vita");
     expect(jsonResumo).toContain("Incorporadora ABC");
     expect(jsonResumo).toContain("Eng. Ana Paula - CREA 54321");
-    expect(jsonResumo).toContain(
-      "Parecer técnico customizado de homologação.",
-    );
+    expect(jsonResumo).toContain("Parecer técnico customizado de homologação.");
     expect(jsonResumo).toContain("#064E3B"); // Cor primária do tema emerald
   });
 });

@@ -10,12 +10,14 @@ type DropzoneProps = {
   onFileSelected: (file: File) => void;
   selectedFileName?: string | null;
   className?: string;
+  disabled?: boolean;
 };
 
 function Dropzone({
   onFileSelected,
   selectedFileName,
   className,
+  disabled = false,
 }: DropzoneProps) {
   const inputId = useId();
   const [isDragging, setIsDragging] = useState(false);
@@ -34,8 +36,8 @@ function Dropzone({
     event.preventDefault();
     setIsDragging(false);
 
-    const file = event.dataTransfer.files?.[0];
-    if (file) onFileSelected(file);
+    const file = disabled ? undefined : event.dataTransfer.files?.[0];
+    if (file && !disabled) onFileSelected(file);
   }
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -51,11 +53,13 @@ function Dropzone({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
       data-dragging={isDragging || undefined}
+      aria-disabled={disabled}
       className={cn(
         "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center transition-colors",
         "hover:border-ring hover:bg-muted/50",
         "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
         "data-[dragging]:border-ring data-[dragging]:bg-muted/60",
+        disabled && "cursor-not-allowed opacity-50",
         className,
       )}
     >
@@ -63,6 +67,7 @@ function Dropzone({
         id={inputId}
         type="file"
         accept={`${ACCEPTED_FILE_MIME_TYPE},.pdf`}
+        disabled={disabled}
         onChange={handleChange}
         className="sr-only"
       />

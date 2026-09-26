@@ -13,7 +13,8 @@ export type InconsistenciaTipo =
   | "AREA_FORA_DE_FAIXA"
   | "AMBIENTE_DUPLICADO"
   | "CONFIANCA_BAIXA"
-  | "DIVERGENCIA_DISCIPLINAS";
+  | "DIVERGENCIA_DISCIPLINAS"
+  | "MEDICAO_AUSENTE";
 
 export interface Inconsistencia {
   tipo: InconsistenciaTipo;
