@@ -8,29 +8,12 @@ import { isAmbienteExterno } from "@/lib/calculator/acabamento";
 import { arredondar2Casas } from "@/lib/quantificador/geometria";
 import { normalizarTexto } from "@/lib/texto";
 import { calcularAreaLiquidaParedes } from "@/lib/calculator/paredes";
+import { extrairPaginasAmbientes } from "@/lib/origem";
 
 export interface OpcoesFachada {
   perimetroExternoM?: number;
   areaFachadaInformadaM2?: number;
   exigirItensZeradosSeVazio?: boolean;
-}
-
-/**
- * Extrai os números das páginas de origem dos ambientes para rastreabilidade auditável.
- */
-function extrairPaginasAmbientes(
-  ambientes: readonly AmbienteParaRodape[],
-): number[] {
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
 }
 
 function criarItemVazioFachada(
@@ -97,9 +80,7 @@ export function calcularFachadaExterna(
   const matEmboco = MATERIAIS.EMBOCO_FACHADA_HIDROFUGO;
   const matPintura = MATERIAIS.PINTURA_EXTERNA_FACHADA;
 
-  const ambientesExternos = ambientes.filter((a) =>
-    isAmbienteExterno(a.nome),
-  );
+  const ambientesExternos = ambientes.filter((a) => isAmbienteExterno(a.nome));
 
   // Se não houver ambientes externos identificados
   if (ambientesExternos.length === 0) {
@@ -159,8 +140,7 @@ export function calcularFachadaExterna(
 
   const qtdProjeto = areaLiquidaM2;
   const qtdCompra = arredondar2Casas(areaLiquidaM2 * (1 + perdaEfetiva));
-  const quantidade =
-    modoCalculo === "sinapi_oficial" ? qtdProjeto : qtdCompra;
+  const quantidade = modoCalculo === "sinapi_oficial" ? qtdProjeto : qtdCompra;
 
   const descontoEfetivoM2 =
     criterioDesconto === "integral" ? areaVaosM2 : areaDescontoNormativoM2;
@@ -185,10 +165,7 @@ export function calcularFachadaExterna(
   const confianca =
     esquadriasExternas && esquadriasExternas.length > 0 ? "alta" : "media";
 
-  const criarItem = (
-    mat: Material,
-    codigoSinapi: string,
-  ): ItemCalculo => {
+  const criarItem = (mat: Material, codigoSinapi: string): ItemCalculo => {
     const textoFormatado =
       `Área bruta de paredes externas (${nomesAmbientes.join(", ")}) [perímetro total × pé-direito ${formatarNumeroPtBr(peDireitoM)}m] = ` +
       `${formatarNumeroPtBr(areaBrutaM2)}m² - ${descOrigemVaos} = ` +

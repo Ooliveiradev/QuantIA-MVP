@@ -1,5 +1,9 @@
-import type { ItemCalculo, MemoriaCalculoEstruturada } from "@/types/calculo";
-import type { Ambiente, NivelConfianca } from "@/types/extraction";
+import type {
+  ItemCalculo,
+  MemoriaCalculoEstruturada,
+  ModoCalculo,
+} from "@/types/calculo";
+import type { Ambiente, Esquadria, NivelConfianca } from "@/types/extraction";
 import type { Material } from "@/types/material";
 import { MATERIAIS } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
@@ -168,30 +172,25 @@ export function calcularRodapeLinear(
  * Determina o comprimento total de soleiras na transição de pisos em portas.
  */
 export function calcularSoleirasPortas(
-  esquadrias?: readonly import("@/types/extraction").Esquadria[],
+  esquadrias?: readonly Esquadria[],
   ambientes: AmbienteParaRodape[] = [],
   margemPerdaGlobal?: number,
-  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
+  modoCalculo: ModoCalculo = "compra_canteiro",
 ): ItemCalculo {
   const material = MATERIAIS.SOLEIRA_GRANITO;
   const perdaEfetiva =
     margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
 
-  let compProjeto = 0;
-  let totalPortas = 0;
-
-  if (esquadrias && esquadrias.length > 0) {
-    const portas = esquadrias.filter((e) => e.tipo === "porta");
-    compProjeto = calcularComprimentoSoleiras(
-      portas.flatMap((p) => Array(p.quantidade || 1).fill(p.largura_m)),
-    );
-    totalPortas = portas.reduce((acc, p) => acc + (p.quantidade || 1), 0);
-  } else {
-    // Estimativa paramétrica: 1 porta por ambiente
-    const larguras = ambientes.map((a) => estimarVaoPorta(a.nome));
-    compProjeto = calcularComprimentoSoleiras(larguras);
-    totalPortas = ambientes.length;
-  }
+  const portas = esquadrias?.length
+    ? esquadrias.filter((e) => e.tipo === "porta")
+    : undefined;
+  const larguras = portas
+    ? portas.flatMap((p) => Array(p.quantidade || 1).fill(p.largura_m))
+    : ambientes.map((a) => estimarVaoPorta(a.nome));
+  const compProjeto = calcularComprimentoSoleiras(larguras);
+  const totalPortas = portas
+    ? portas.reduce((acc, p) => acc + (p.quantidade || 1), 0)
+    : ambientes.length;
 
   const compCompra = arredondar2Casas(compProjeto * (1 + perdaEfetiva));
   const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
@@ -206,38 +205,17 @@ export function calcularSoleirasPortas(
       : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ${formatarNumeroPtBr(compCompra)}m. `) +
     `Fonte: ${material.fonte}.`;
 
-  return {
-    material: material.material,
-    unidade: material.unidade,
-    quantidade,
-    quantidadeProjeto: compProjeto,
-    quantidadeCompra: compCompra,
+  return criarItemGranito(
+    material,
+    ambientes,
+    esquadrias,
     modoCalculo,
-    memoria: textoFormatado,
-    memoriaEstruturada: {
-      origem: {
-        ambientes: ambientes.map((a) => a.nome),
-        paginas: [1],
-        classeDado: "derivado",
-      },
-      grandezaBase: compProjeto,
-      unidadeBase: "m",
-      perdaAplicadaPercentual:
-        modoCalculo === "sinapi_oficial" ? 0 : percentualPerda,
-      grandezaComPerda: quantidade,
-      quantidadeProjeto: compProjeto,
-      quantidadeCompra: compCompra,
-      modoCalculo,
-      composicao: {
-        fonte: material.fonte,
-        consumoPorUnidade: material.consumoPorUnidade,
-        unidadeConsumo: "m",
-        dataVigencia: material.dataAtualizacao,
-      },
-      textoFormatado,
-    },
-    confianca: esquadrias && esquadrias.length > 0 ? "alta" : "media",
-  };
+    compProjeto,
+    compCompra,
+    percentualPerda,
+    quantidade,
+    textoFormatado,
+  );
 }
 
 /**
@@ -245,30 +223,25 @@ export function calcularSoleirasPortas(
  * Determina o comprimento total de peitoris sob janelas.
  */
 export function calcularPeitorisJanelas(
-  esquadrias?: readonly import("@/types/extraction").Esquadria[],
+  esquadrias?: readonly Esquadria[],
   ambientes: AmbienteParaRodape[] = [],
   margemPerdaGlobal?: number,
-  modoCalculo: import("@/types/calculo").ModoCalculo = "compra_canteiro",
+  modoCalculo: ModoCalculo = "compra_canteiro",
 ): ItemCalculo {
   const material = MATERIAIS.PEITORIL_GRANITO;
   const perdaEfetiva =
     margemPerdaGlobal !== undefined ? margemPerdaGlobal : material.perdaPadrao;
 
-  let compProjeto = 0;
-  let totalJanelas = 0;
-
-  if (esquadrias && esquadrias.length > 0) {
-    const janelas = esquadrias.filter((e) => e.tipo === "janela");
-    compProjeto = calcularComprimentoPeitoris(
-      janelas.flatMap((j) => Array(j.quantidade || 1).fill(j.largura_m)),
-    );
-    totalJanelas = janelas.reduce((acc, j) => acc + (j.quantidade || 1), 0);
-  } else {
-    // Estimativa paramétrica: janelas de 1,20m para cômodos >= 5m² e 0,60m para menores
-    const larguras = ambientes.map((a) => (a.area_m2 >= 5 ? 1.2 : 0.6));
-    compProjeto = calcularComprimentoPeitoris(larguras);
-    totalJanelas = ambientes.length;
-  }
+  const janelas = esquadrias?.length
+    ? esquadrias.filter((e) => e.tipo === "janela")
+    : undefined;
+  const larguras = janelas
+    ? janelas.flatMap((j) => Array(j.quantidade || 1).fill(j.largura_m))
+    : ambientes.map((a) => (a.area_m2 >= 5 ? 1.2 : 0.6));
+  const compProjeto = calcularComprimentoPeitoris(larguras);
+  const totalJanelas = janelas
+    ? janelas.reduce((acc, j) => acc + (j.quantidade || 1), 0)
+    : ambientes.length;
 
   const compCompra = arredondar2Casas(compProjeto * (1 + perdaEfetiva));
   const percentualPerda = arredondar2Casas(perdaEfetiva * 100);
@@ -283,6 +256,30 @@ export function calcularPeitorisJanelas(
       : `+ ${formatarNumeroPtBr(percentualPerda, 0)}% de perda = ${formatarNumeroPtBr(compCompra)}m. `) +
     `Fonte: ${material.fonte}.`;
 
+  return criarItemGranito(
+    material,
+    ambientes,
+    esquadrias,
+    modoCalculo,
+    compProjeto,
+    compCompra,
+    percentualPerda,
+    quantidade,
+    textoFormatado,
+  );
+}
+
+function criarItemGranito(
+  material: Material,
+  ambientes: readonly AmbienteParaRodape[],
+  esquadrias: readonly Esquadria[] | undefined,
+  modoCalculo: ModoCalculo,
+  compProjeto: number,
+  compCompra: number,
+  percentualPerda: number,
+  quantidade: number,
+  textoFormatado: string,
+): ItemCalculo {
   return {
     material: material.material,
     unidade: material.unidade,
@@ -316,4 +313,3 @@ export function calcularPeitorisJanelas(
     confianca: esquadrias && esquadrias.length > 0 ? "alta" : "media",
   };
 }
-

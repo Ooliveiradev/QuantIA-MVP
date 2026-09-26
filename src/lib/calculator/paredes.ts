@@ -10,6 +10,7 @@ import {
 import { MATERIAIS } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
 import { isAreaMolhadaInterna } from "@/lib/calculator/acabamento";
+import { extrairPaginasAmbientes } from "@/lib/origem";
 import { normalizarTexto } from "@/lib/texto";
 
 /**
@@ -110,12 +111,12 @@ export function calcularVergasContravergas(
 
   for (const amb of ambientes) {
     const vaoPortaL = estimarVaoPorta(amb.nome);
-    compVergas += (vaoPortaL + 0.4);
+    compVergas += vaoPortaL + 0.4;
     totalVergas += 1;
 
     const largJanela = amb.area_m2 >= 5 ? 1.2 : 0.6;
-    compVergas += (largJanela + 0.4);
-    compContravergas += (largJanela + 0.4);
+    compVergas += largJanela + 0.4;
+    compContravergas += largJanela + 0.4;
     totalVergas += 1;
     totalContravergas += 1;
   }
@@ -190,7 +191,9 @@ export function calcularAreaVaosEsquadrias(
   }
 
   const areaTotalVaos = arredondar2Casas(areaTotalParametrica);
-  const areaDescontoNormativo = arredondar2Casas(areaDescontoNormativaParametrica);
+  const areaDescontoNormativo = arredondar2Casas(
+    areaDescontoNormativaParametrica,
+  );
   const areaEfetivaDesconto =
     criterioDesconto === "sinapi_normativo"
       ? areaDescontoNormativo
@@ -243,22 +246,6 @@ export function calcularAreaLiquidaParedes(
     origemVaos,
     criterioDesconto,
   };
-}
-
-
-function extrairPaginasAmbientes(
-  ambientes: readonly AmbienteParaRodape[],
-): number[] {
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
 }
 
 function criarItemVazioParede(
@@ -372,7 +359,12 @@ export function calcularEmbocoReboco(
     areaDescontoNormativoM2,
     areaLiquidaM2,
     origemVaos,
-  } = calcularAreaLiquidaParedes(ambientes, peDireitoM, esquadrias, criterioDesconto);
+  } = calcularAreaLiquidaParedes(
+    ambientes,
+    peDireitoM,
+    esquadrias,
+    criterioDesconto,
+  );
 
   const quantidadeComPerda = arredondar2Casas(
     areaLiquidaM2 * (1 + perdaEfetiva),
@@ -446,7 +438,12 @@ export function calcularPinturaInterna(
     areaDescontoNormativoM2,
     areaLiquidaM2,
     origemVaos,
-  } = calcularAreaLiquidaParedes(ambientes, peDireitoM, esquadrias, criterioDesconto);
+  } = calcularAreaLiquidaParedes(
+    ambientes,
+    peDireitoM,
+    esquadrias,
+    criterioDesconto,
+  );
 
   const quantidadeComPerda = arredondar2Casas(
     areaLiquidaM2 * (1 + perdaEfetiva),
@@ -520,7 +517,12 @@ export function calcularAlvenariaVedacao(
     areaDescontoNormativoM2,
     areaLiquidaM2,
     origemVaos,
-  } = calcularAreaLiquidaParedes(ambientes, peDireitoM, esquadrias, criterioDesconto);
+  } = calcularAreaLiquidaParedes(
+    ambientes,
+    peDireitoM,
+    esquadrias,
+    criterioDesconto,
+  );
 
   const quantidadeComPerda = arredondar2Casas(
     areaLiquidaM2 * (1 + perdaEfetiva),
@@ -706,15 +708,11 @@ export function calcularRevestimentoCeramicoParede(
     qtdCompraRevestimento * consumoArgamassa,
   );
   const qtdArgamassa =
-    modoCalculo === "sinapi_oficial"
-      ? qtdProjetoArgamassa
-      : qtdCompraArgamassa;
+    modoCalculo === "sinapi_oficial" ? qtdProjetoArgamassa : qtdCompraArgamassa;
 
   // 3. Rejunte de Parede (0.4 kg/m²)
   const consumoRejunte = matRejunte.consumoPorUnidade;
-  const qtdProjetoRejunte = arredondar2Casas(
-    areaLiquidaM2 * consumoRejunte,
-  );
+  const qtdProjetoRejunte = arredondar2Casas(areaLiquidaM2 * consumoRejunte);
   const qtdCompraRejunte = arredondar2Casas(
     qtdCompraRevestimento * consumoRejunte,
   );
@@ -876,4 +874,3 @@ export function calcularRevestimentoCeramicoParede(
 
   return [itemRevestimento, itemArgamassa, itemRejunte];
 }
-

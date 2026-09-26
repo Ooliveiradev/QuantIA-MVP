@@ -9,28 +9,11 @@ import {
   arredondar4Casas,
 } from "@/lib/quantificador/geometria";
 import { calcularAreaLiquidaParedes } from "@/lib/calculator/paredes";
+import { extrairPaginasAmbientes } from "@/lib/origem";
 
 export interface OpcoesAlvenaria {
   exigirItensZeradosSeVazio?: boolean;
   incluirInsumosBasicos?: boolean;
-}
-
-/**
- * Extrai páginas de origem dos ambientes para memória auditável.
- */
-function extrairPaginasAmbientes(
-  ambientes: readonly AmbienteParaRodape[],
-): number[] {
-  const paginas = Array.from(
-    new Set(
-      ambientes
-        .map((a) => a.pagina_origem)
-        .filter(
-          (p): p is number => typeof p === "number" && Number.isFinite(p),
-        ),
-    ),
-  ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
 }
 
 function criarItemVazioAlvenaria(
@@ -295,9 +278,7 @@ export function calcularAlvenariaBlocos(
     qtdProjetoArgamassa * (1 + perdaArgamassa),
   );
   const qtdArgamassa =
-    modoCalculo === "sinapi_oficial"
-      ? qtdProjetoArgamassa
-      : qtdCompraArgamassa;
+    modoCalculo === "sinapi_oficial" ? qtdProjetoArgamassa : qtdCompraArgamassa;
 
   const cimentoKg = arredondar2Casas(areaLiquidaM2 * 3.75);
   const calKg = arredondar2Casas(areaLiquidaM2 * 2.4);

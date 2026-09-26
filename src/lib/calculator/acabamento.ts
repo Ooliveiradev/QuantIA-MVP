@@ -128,24 +128,5 @@ export function isAmbienteExterno(nomeAmbiente?: string | null): boolean {
  * Exclui varandas, sacadas e áreas externas onde azulejos até o teto não se aplicam por padrão.
  */
 export function isAreaMolhadaInterna(nomeAmbiente?: string | null): boolean {
-  if (!nomeAmbiente) return false;
-  if (isAmbienteExterno(nomeAmbiente)) return false;
-  const norm = normalizarTexto(nomeAmbiente);
-  return (
-    norm.includes("banheiro") ||
-    norm.includes("banho") ||
-    norm.includes("lavabo") ||
-    norm.includes("sanit") ||
-    norm.includes("wc") ||
-    norm.includes("bwc") ||
-    norm.includes("ducha") ||
-    norm.includes("chuveiro") ||
-    norm.includes("cozinha") ||
-    norm.includes("servico") ||
-    norm.includes("lavanderia") ||
-    norm.includes("copa") ||
-    norm.includes("vestiario") ||
-    norm.includes("fraldario")
-  );
+  return isAreaMolhada(nomeAmbiente) && !isAmbienteExterno(nomeAmbiente);
 }
-
