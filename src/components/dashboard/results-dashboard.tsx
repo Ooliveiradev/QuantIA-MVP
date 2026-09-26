@@ -17,7 +17,8 @@ import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import { ExportMenu } from "@/components/dashboard/export-menu";
 import type { DadosExportacao } from "@/lib/export/types";
 import type { Inconsistencia } from "@/types/auditor";
-import type { ResultadoCalculo } from "@/types/calculo";
+import type { PremissasEstruturaisConfirmadas, ResultadoCalculo } from "@/types/calculo";
+import type { ExtracaoMultiDocumento } from "@/types/multidocumento";
 import type { Ambiente, Esquadria } from "@/types/extraction";
 import type { ContextoTecnicoReporte } from "@/types/reporte";
 import type { ScopeItemId } from "@/types/scope";
@@ -32,6 +33,9 @@ type ResultsDashboardProps = {
   esquadrias?: Esquadria[];
   peDireitoExtraido?: number | null;
   scopeItemIds?: readonly ScopeItemId[];
+  premissasEstruturais?: PremissasEstruturaisConfirmadas;
+  multiDocumento?: ExtracaoMultiDocumento;
+  dataReferencia?: string;
   contextoTecnico?: Partial<ContextoTecnicoReporte>;
   onReset: () => void;
 };
@@ -64,6 +68,9 @@ function ResultsDashboard({
   esquadrias,
   peDireitoExtraido,
   scopeItemIds,
+  premissasEstruturais,
+  multiDocumento,
+  dataReferencia,
   contextoTecnico,
   onReset,
 }: ResultsDashboardProps) {
@@ -99,7 +106,7 @@ function ResultsDashboard({
   // Recálculo determinístico em memória quando ambientes ou premissas mudam
   const { resultado, inconsistencias } = useMemo(() => {
     // Se não houver ambientes passados (fallback de compatibilidade), usa o inicial
-    if (ambientes.length === 0 && ambientesIniciais.length === 0) {
+    if (ambientes.length === 0 && ambientesIniciais.length === 0 && !isCustomizado) {
       return {
         resultado: resultadoInicial,
         inconsistencias: inconsistenciasIniciais,
@@ -120,6 +127,9 @@ function ResultsDashboard({
       peDireitoM: premissas.peDireitoM,
       esquadrias: listaEsquadrias,
       modoCalculo: premissas.modoCalculo,
+      premissasEstruturais,
+      multiDocumento,
+      filtroResolucao: { dataReferencia },
     });
 
     const novasInconsistencias = auditarCadeia({
@@ -141,6 +151,9 @@ function ResultsDashboard({
     premissas,
     resultadoInicial,
     scopeItemIds,
+    premissasEstruturais,
+    multiDocumento,
+    dataReferencia,
   ]);
 
   const dadosExportacao: DadosExportacao = useMemo(

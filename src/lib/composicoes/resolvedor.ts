@@ -20,26 +20,9 @@ export const MAPEAMENTO_SERVICO_SINAPI: Record<string, string> = {
   porta: "90842",
   janela: "94559",
   concreto: "94970",
-  viga_concreto: "92722",
-  pilar_concreto: "92723",
   aco: "92762",
-  aco_ca50: "92762",
-  aco_ca60: "92763",
-  estribo: "92763",
-  estribos: "92763",
   armacao: "92762",
   forma: "92412",
-  forma_viga: "92431",
-  formas_vigas: "92431",
-  forma_pilar: "92433",
-  formas_pilares: "92433",
-  formas_madeira: "92431",
-  formas_compensado: "92431",
-  laje: "92760",
-  laje_trelicada: "92760",
-  malha_q61: "92761",
-  malha_laje: "92761",
-  armadura_distribuicao: "92761",
   ponto_eletrico: "91946",
   tomada: "91946",
   eletroduto: "91834",
@@ -73,14 +56,16 @@ export function resolverComposicao(
   const candidatosDoEstado = candidatos.filter(
     (c) => c.estado === estadoAlvo || c.estado === "GERAL",
   );
-  const pool = candidatosDoEstado.length > 0 ? candidatosDoEstado : candidatos;
+  const pool = candidatosDoEstado;
+  if (pool.length === 0) return null;
 
   // 2. Resolução Temporal por Data de Referência (dataVigencia <= dataReferencia)
   const dataRef = filtro?.dataReferencia || new Date().toISOString().slice(0, 10);
   const compativeis = pool.filter((c) => c.dataVigencia <= dataRef);
+  if (compativeis.length === 0) return null;
 
   // Ordena decrescente por dataVigencia para obter a versão vigente mais recente
-  const ordenados = (compativeis.length > 0 ? compativeis : pool).slice().sort((a, b) =>
+  const ordenados = compativeis.slice().sort((a, b) =>
     b.dataVigencia.localeCompare(a.dataVigencia),
   );
 

@@ -8,7 +8,10 @@ import type { FiltroResolucaoComposicao } from "@/types/composicao";
 import { MATERIAIS } from "@/lib/calculator/composicoes";
 import { formatarNumeroPtBr } from "@/lib/calculator/format";
 import { arredondar2Casas } from "@/lib/quantificador/geometria";
-import { resolverComposicao } from "@/lib/composicoes/resolvedor";
+import {
+  CODIGOS_PREMISSA_ESTRUTURAL,
+  obterParametroEstrutural,
+} from "@/lib/calculator/premissas-estrutura";
 
 export interface AmbienteLaje {
   nome: string;
@@ -18,21 +21,23 @@ export interface AmbienteLaje {
 }
 
 export interface OpcoesLajeTrelicada {
-  /** Espessura da capa de solidarização de concreto em metros (default: 0.05m = 5cm - NBR 14859-1 / SINAPI 92760). */
+  /** Área de laje informada e confirmada pelo usuário, em m². */
+  areaLajeConfirmadaM2?: number;
+  /** Hipótese inicial de espessura da capa em metros: 0,05 m. */
   espessuraCapaM?: number;
-  /** Consumo de armadura de distribuição em malha soldada Q-61 em kg/m² (default: 0.97 kg/m² - SINAPI 92761 / TCPO). */
+  /** Hipótese inicial de consumo de malha Q-61: 0,97 kg/m². */
   consumoMalhaKgM2?: number;
-  /** Margem de perda customizada para vigotas/EPS (ex: 0.05 para 5% TCPO). */
+  /** Margem de perda configurável para vigotas/EPS. */
   margemPerdaLaje?: number;
-  /** Margem de perda customizada para concreto usinado da capa (ex: 0.05 para 5% TCPO). */
+  /** Margem de perda configurável para concreto da capa. */
   margemPerdaConcretoCapa?: number;
-  /** Margem de perda customizada para malha de aço soldada (ex: 0.10 para 10% TCPO). */
+  /** Margem de perda configurável para malha de aço soldada. */
   margemPerdaMalha?: number;
   /** Margem de perda global customizada (ex: 0.05 para 5%). */
   margemPerdaGlobal?: number;
   /** Total de ambientes informados no projeto. */
   totalDeAmbientes?: number;
-  /** Modo de cálculo: "compra_canteiro" (com perdas TCPO) ou "sinapi_oficial" (perda 0%). */
+  /** Modo de cálculo: "compra_canteiro" inclui perdas; "sinapi_oficial" usa quantidade de projeto. */
   modoCalculo?: ModoCalculo;
   /** Força geração de itens zerados caso não haja ambientes informados. */
   exigirItensZeradosSeVazio?: boolean;
@@ -40,10 +45,10 @@ export interface OpcoesLajeTrelicada {
   filtroResolucao?: FiltroResolucaoComposicao;
 }
 
-/** Espessura normativa padrão da capa de concreto de solidarização: 5cm (0.05m) segundo NBR 14859-1 / SINAPI 92760. */
+/** Hipótese inicial da capa de concreto: 5 cm. */
 export const ESPESSURA_PADRAO_CAPA_LAJE_M = 0.05;
 
-/** Consumo normativo padrão de malha soldada de distribuição Q-61 (CA-60 3,4mm 15x15cm): 0.97 kg/m² (SINAPI 92761 / TCPO PINI). */
+/** Hipótese inicial de malha soldada Q-61: 0,97 kg/m². */
 export const CONSUMO_PADRAO_MALHA_Q61_KG_M2 = 0.97;
 
 /**
@@ -61,20 +66,12 @@ function extrairPaginasAmbientes(
         ),
     ),
   ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
+  return paginas;
 }
 
 /**
  * Determina o nível de confiança conjunto a partir dos ambientes participantes.
  */
-function combinarConfiancasAmbientes(
-  ambientes: readonly AmbienteLaje[],
-): NivelConfianca {
-  if (ambientes.some((a) => a.confianca === "baixa")) return "baixa";
-  if (ambientes.some((a) => a.confianca === "media")) return "media";
-  return "alta";
-}
-
 /**
  * Constrói item de cálculo vazio para casos sem ambientes informados.
  */
@@ -115,22 +112,19 @@ function criarItemVazioLaje(
       },
       textoFormatado: mensagem,
     },
-    confianca: "alta",
+    confianca: "baixa",
   };
 }
 
 /**
  * Motor determinístico de Dimensionamento de Lajes Pré-Moldadas Treliçadas:
- * - Laje Pré-Moldada Unidirecional com Vigotas Treliçadas e Enchimento em EPS/Cerâmica H=12cm (m² - SINAPI 92760).
- * - Concreto Usinado Fck 25 MPa Bombeado para Capa de Solidarização esp. 5cm (m³ - SINAPI 92722 e 92760).
- * - Armadura de Distribuição em Malha de Aço Soldada Q-61 (kg - SINAPI 92761).
+ * - Vigotas treliçadas e enchimento em EPS/Cerâmica H=12cm (m²).
+ * - Concreto para capa de solidarização (m³).
+ * - Malha de aço soldada Q-61 (kg).
  *
- * Referências normativas:
- * - Caixa/SINAPI 92760: Laje pré-moldada unidirecional com vigotas treliçadas e lajotas/EPS H=12cm (m²).
- * - Caixa/SINAPI 92761: Armadura de distribuição em malha de aço soldada Q-61 para capa de laje treliçada (kg).
- * - NBR 14859-1: Lajes pré-fabricadas de concreto - Parte 1: Vigotas, lajotas e lajes.
- * - NBR 6118: Projeto de estruturas de concreto - Procedimento.
- * - TCPO PINI: Perdas recomendadas de 5% para sistema pré-moldado e concreto, e 10% para malha de aço soldada (cortes e emendas).
+ * Os três itens são componentes separados de uma premissa configurável;
+ * nenhum recebe o código de um serviço SINAPI completo.
+ * Espessura, consumo e perdas são hipóteses configuráveis.
  */
 export function calcularLajeTrelicada(
   ambientes: readonly AmbienteLaje[],
@@ -140,17 +134,21 @@ export function calcularLajeTrelicada(
   const matConcretoCapa = MATERIAIS.CONCRETO_CAPA_LAJE_FCK25;
   const matMalha = MATERIAIS.MALHA_ACO_SOLDA_Q61;
   const modoCalculo = opcoes?.modoCalculo ?? "compra_canteiro";
+  if (opcoes?.areaLajeConfirmadaM2 !== undefined &&
+      (!Number.isFinite(opcoes.areaLajeConfirmadaM2) || opcoes.areaLajeConfirmadaM2 <= 0)) {
+    throw new RangeError("A área de laje confirmada deve ser positiva e finita.");
+  }
 
-  if (ambientes.length === 0) {
+  if (ambientes.length === 0 && opcoes?.areaLajeConfirmadaM2 === undefined) {
     if (opcoes?.exigirItensZeradosSeVazio) {
       const msg =
         (opcoes?.totalDeAmbientes ?? 0) === 0
           ? "Nenhum ambiente informado no projeto para dimensionamento paramétrico de laje."
           : "Nenhum ambiente com área informada para dimensionamento paramétrico de laje.";
       return [
-        criarItemVazioLaje(matLaje, "92760", modoCalculo, msg),
-        criarItemVazioLaje(matConcretoCapa, "92760", modoCalculo, msg),
-        criarItemVazioLaje(matMalha, "92761", modoCalculo, msg),
+        criarItemVazioLaje(matLaje, CODIGOS_PREMISSA_ESTRUTURAL.laje, modoCalculo, msg),
+        criarItemVazioLaje(matConcretoCapa, CODIGOS_PREMISSA_ESTRUTURAL.concretoCapa, modoCalculo, msg),
+        criarItemVazioLaje(matMalha, CODIGOS_PREMISSA_ESTRUTURAL.malhaQ61, modoCalculo, msg),
       ];
     }
     return [];
@@ -160,48 +158,49 @@ export function calcularLajeTrelicada(
     (a) => Number.isFinite(a.area_m2) && a.area_m2 > 0,
   );
 
-  const nomesAmbientes = ambientes.map((a) => a.nome);
-  const paginas = extrairPaginasAmbientes(ambientes);
-  const confianca = combinarConfiancasAmbientes(ambientes);
+  const areaInformadaPeloUsuario = opcoes?.areaLajeConfirmadaM2 !== undefined;
+  const nomesAmbientes = areaInformadaPeloUsuario ? [] : ambientes.map((a) => a.nome);
+  const paginas = areaInformadaPeloUsuario ? [] : extrairPaginasAmbientes(ambientes);
+  const confianca: NivelConfianca = "baixa";
+
+  const premLaje = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.laje);
+  const premConcreto = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.concretoCapa);
+  const premMalha = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.malhaQ61);
 
   const espessuraCapa =
-    typeof opcoes?.espessuraCapaM === "number" && opcoes.espessuraCapaM > 0
+    typeof opcoes?.espessuraCapaM === "number" && Number.isFinite(opcoes.espessuraCapaM) && opcoes.espessuraCapaM > 0
       ? opcoes.espessuraCapaM
-      : ESPESSURA_PADRAO_CAPA_LAJE_M;
+      : premConcreto.coeficienteConsumo ?? ESPESSURA_PADRAO_CAPA_LAJE_M;
 
   const consumoMalha =
-    typeof opcoes?.consumoMalhaKgM2 === "number" && opcoes.consumoMalhaKgM2 > 0
+    typeof opcoes?.consumoMalhaKgM2 === "number" && Number.isFinite(opcoes.consumoMalhaKgM2) && opcoes.consumoMalhaKgM2 > 0
       ? opcoes.consumoMalhaKgM2
-      : CONSUMO_PADRAO_MALHA_Q61_KG_M2;
+      : premMalha.coeficienteConsumo ?? CONSUMO_PADRAO_MALHA_Q61_KG_M2;
 
   // 1. Área Total de Laje (m²)
   const areaLajeProjeto = arredondar2Casas(
-    ambientesValidos.reduce((acc, a) => acc + a.area_m2, 0),
+    opcoes?.areaLajeConfirmadaM2 ??
+      ambientesValidos.reduce((acc, a) => acc + a.area_m2, 0),
   );
+  const areaKitProjeto = arredondar2Casas(areaLajeProjeto * (premLaje.coeficienteConsumo ?? 1));
 
   const perdaLajeEfetiva =
-    opcoes?.margemPerdaLaje !== undefined
-      ? opcoes.margemPerdaLaje
-      : opcoes?.margemPerdaGlobal !== undefined
-        ? opcoes.margemPerdaGlobal
-        : matLaje.perdaPadrao; // 0.05 (5% TCPO)
+    opcoes?.margemPerdaLaje ?? premLaje.margemPerda ??
+    opcoes?.margemPerdaGlobal ?? matLaje.perdaPadrao;
   const percPerdaLaje = arredondar2Casas(perdaLajeEfetiva * 100);
 
   const areaLajeCompra = arredondar2Casas(
-    areaLajeProjeto * (1 + perdaLajeEfetiva),
+    areaKitProjeto * (1 + perdaLajeEfetiva),
   );
   const qtdLaje =
-    modoCalculo === "sinapi_oficial" ? areaLajeProjeto : areaLajeCompra;
+    modoCalculo === "sinapi_oficial" ? areaKitProjeto : areaLajeCompra;
 
   // 2. Concreto Usinado Fck 25 MPa para Capa de Solidarização (m³)
   const volConcretoProjeto = arredondar2Casas(areaLajeProjeto * espessuraCapa);
 
   const perdaConcretoEfetiva =
-    opcoes?.margemPerdaConcretoCapa !== undefined
-      ? opcoes.margemPerdaConcretoCapa
-      : opcoes?.margemPerdaGlobal !== undefined
-        ? opcoes.margemPerdaGlobal
-        : matConcretoCapa.perdaPadrao; // 0.05 (5% TCPO)
+    opcoes?.margemPerdaConcretoCapa ?? premConcreto.margemPerda ??
+    opcoes?.margemPerdaGlobal ?? matConcretoCapa.perdaPadrao;
   const percPerdaConcreto = arredondar2Casas(perdaConcretoEfetiva * 100);
 
   const volConcretoCompra = arredondar2Casas(
@@ -214,11 +213,8 @@ export function calcularLajeTrelicada(
   const pesoMalhaProjeto = arredondar2Casas(areaLajeProjeto * consumoMalha);
 
   const perdaMalhaEfetiva =
-    opcoes?.margemPerdaMalha !== undefined
-      ? opcoes.margemPerdaMalha
-      : opcoes?.margemPerdaGlobal !== undefined
-        ? opcoes.margemPerdaGlobal
-        : matMalha.perdaPadrao; // 0.10 (10% TCPO)
+    opcoes?.margemPerdaMalha ?? premMalha.margemPerda ??
+    opcoes?.margemPerdaGlobal ?? matMalha.perdaPadrao;
   const percPerdaMalha = arredondar2Casas(perdaMalhaEfetiva * 100);
 
   const pesoMalhaCompra = arredondar2Casas(
@@ -227,57 +223,43 @@ export function calcularLajeTrelicada(
   const qtdMalha =
     modoCalculo === "sinapi_oficial" ? pesoMalhaProjeto : pesoMalhaCompra;
 
-  // Resolução temporal das composições SINAPI (Issue #85)
-  const compLajeResolvida = resolverComposicao(
-    "92760",
-    opcoes?.filtroResolucao,
-  );
-  const compConcretoResolvida = resolverComposicao(
-    "92722",
-    opcoes?.filtroResolucao,
-  );
-  const compMalhaResolvida = resolverComposicao(
-    "92761",
-    opcoes?.filtroResolucao,
-  );
-
   // Textos de Memória de Cálculo Auditáveis
   const detalheModoLaje =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(areaLajeProjeto)}m². `
-      : `+ ${formatarNumeroPtBr(percPerdaLaje, 0)}% de perda canteiro TCPO (ajustes e quebras) = ${formatarNumeroPtBr(areaLajeCompra)}m² de laje pré-moldada. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(areaLajeProjeto)}m². `
+      : `+ ${formatarNumeroPtBr(percPerdaLaje, 0)}% de perda assumida (ajustes e quebras) = ${formatarNumeroPtBr(areaLajeCompra)}m² de laje pré-moldada. `;
 
   const textoLaje =
-    `Laje pré-moldada unidirecional com vigotas treliçadas e enchimento em EPS/cerâmica H=12cm para ${ambientesValidos.length} ambientes (área coberta = ${formatarNumeroPtBr(areaLajeProjeto)}m²). ` +
+    `Laje pré-moldada unidirecional com vigotas treliçadas e enchimento em EPS/cerâmica H=12cm (${areaInformadaPeloUsuario ? "área confirmada pelo usuário" : `hipótese para ${ambientesValidos.length} ambientes`}; área coberta = ${formatarNumeroPtBr(areaLajeProjeto)}m²). ` +
     detalheModoLaje +
-    `NBR 14859-1 / TCPO PINI. Fonte do índice: ${matLaje.fonte} (atualizado em ${matLaje.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matLaje.fonte}.`;
 
   const detalheModoConcreto =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(volConcretoProjeto)}m³. `
-      : `+ ${formatarNumeroPtBr(percPerdaConcreto, 0)}% de perda TCPO canteiro = ${formatarNumeroPtBr(volConcretoCompra)}m³ de concreto usinado bombeável. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(volConcretoProjeto)}m³. `
+      : `+ ${formatarNumeroPtBr(percPerdaConcreto, 0)}% de perda assumida = ${formatarNumeroPtBr(volConcretoCompra)}m³ de concreto usinado bombeável. `;
 
   const textoConcreto =
     `Concreto usinado Fck 25 MPa bombeado para capa de laje (${formatarNumeroPtBr(espessuraCapa * 100, 0)}cm de espessura sobre ${formatarNumeroPtBr(areaLajeProjeto)}m² de laje) = ${formatarNumeroPtBr(volConcretoProjeto)}m³. ` +
     detalheModoConcreto +
-    `NBR 14859-1 / NBR 6118. Fonte do índice: ${matConcretoCapa.fonte} (atualizado em ${matConcretoCapa.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matConcretoCapa.fonte}.`;
 
   const detalheModoMalha =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(pesoMalhaProjeto)}kg. `
-      : `+ ${formatarNumeroPtBr(percPerdaMalha, 0)}% de perda canteiro TCPO (transpasse e recortes) = ${formatarNumeroPtBr(pesoMalhaCompra)}kg de malha de aço soldada. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(pesoMalhaProjeto)}kg. `
+      : `+ ${formatarNumeroPtBr(percPerdaMalha, 0)}% de perda assumida (transpasse e recortes) = ${formatarNumeroPtBr(pesoMalhaCompra)}kg de malha de aço soldada. `;
 
   const textoMalha =
     `Armadura de distribuição em tela/malha de aço soldada Q-61 (${formatarNumeroPtBr(consumoMalha, 2)} kg/m² sobre ${formatarNumeroPtBr(areaLajeProjeto)}m² de laje) = ${formatarNumeroPtBr(pesoMalhaProjeto)}kg. ` +
     detalheModoMalha +
-    `NBR 14859-1 / TCPO PINI. Fonte do índice: ${matMalha.fonte} (atualizado em ${matMalha.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matMalha.fonte}.`;
 
   // Item 1: Laje Pré-Moldada Treliçada (m²)
   const itemLaje: ItemCalculo = {
     material: matLaje.material,
     unidade: matLaje.unidade,
     quantidade: qtdLaje,
-    quantidadeProjeto: areaLajeProjeto,
+    quantidadeProjeto: areaKitProjeto,
     quantidadeCompra: areaLajeCompra,
     modoCalculo,
     memoria: textoLaje,
@@ -285,27 +267,23 @@ export function calcularLajeTrelicada(
       origem: {
         ambientes: nomesAmbientes,
         paginas,
-        classeDado: "derivado",
+        classeDado: opcoes?.areaLajeConfirmadaM2 !== undefined ? "informado_usuario" : "derivado",
       },
-      grandezaBase: areaLajeProjeto,
+      grandezaBase: areaKitProjeto,
       unidadeBase: "m²",
       perdaAplicadaPercentual:
         modoCalculo === "sinapi_oficial" ? 0 : percPerdaLaje,
       grandezaComPerda: qtdLaje,
-      quantidadeProjeto: areaLajeProjeto,
+      quantidadeProjeto: areaKitProjeto,
       quantidadeCompra: areaLajeCompra,
       modoCalculo,
       composicao: {
-        fonte:
-          compLajeResolvida?.procedenciaExplicativa ?? matLaje.fonte,
-        codigo: "92760",
-        descricao:
-          compLajeResolvida?.composicao.descricao ?? matLaje.material,
-        consumoPorUnidade: 1,
+        fonte: premLaje.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.laje,
+        descricao: premLaje.descricaoCustomizada ?? matLaje.material,
+        consumoPorUnidade: premLaje.coeficienteConsumo ?? 1,
         unidadeConsumo: "m²",
-        dataVigencia:
-          compLajeResolvida?.dataVigenciaUtilizada ??
-          matLaje.dataAtualizacao,
+        dataVigencia: matLaje.dataAtualizacao,
       },
       textoFormatado: textoLaje,
     },
@@ -325,7 +303,7 @@ export function calcularLajeTrelicada(
       origem: {
         ambientes: nomesAmbientes,
         paginas,
-        classeDado: "derivado",
+        classeDado: opcoes?.areaLajeConfirmadaM2 !== undefined ? "informado_usuario" : "derivado",
       },
       grandezaBase: volConcretoProjeto,
       unidadeBase: "m³",
@@ -336,16 +314,12 @@ export function calcularLajeTrelicada(
       quantidadeCompra: volConcretoCompra,
       modoCalculo,
       composicao: {
-        fonte:
-          compConcretoResolvida?.procedenciaExplicativa ?? matConcretoCapa.fonte,
-        codigo: "92722",
-        descricao:
-          compConcretoResolvida?.composicao.descricao ?? matConcretoCapa.material,
+        fonte: premConcreto.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.concretoCapa,
+        descricao: premConcreto.descricaoCustomizada ?? matConcretoCapa.material,
         consumoPorUnidade: espessuraCapa,
         unidadeConsumo: "m³",
-        dataVigencia:
-          compConcretoResolvida?.dataVigenciaUtilizada ??
-          matConcretoCapa.dataAtualizacao,
+        dataVigencia: matConcretoCapa.dataAtualizacao,
       },
       textoFormatado: textoConcreto,
     },
@@ -365,7 +339,7 @@ export function calcularLajeTrelicada(
       origem: {
         ambientes: nomesAmbientes,
         paginas,
-        classeDado: "derivado",
+        classeDado: opcoes?.areaLajeConfirmadaM2 !== undefined ? "informado_usuario" : "derivado",
       },
       grandezaBase: pesoMalhaProjeto,
       unidadeBase: "kg",
@@ -376,16 +350,12 @@ export function calcularLajeTrelicada(
       quantidadeCompra: pesoMalhaCompra,
       modoCalculo,
       composicao: {
-        fonte:
-          compMalhaResolvida?.procedenciaExplicativa ?? matMalha.fonte,
-        codigo: "92761",
-        descricao:
-          compMalhaResolvida?.composicao.descricao ?? matMalha.material,
-        consumoPorUnidade: 1,
+        fonte: premMalha.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.malhaQ61,
+        descricao: premMalha.descricaoCustomizada ?? matMalha.material,
+        consumoPorUnidade: consumoMalha,
         unidadeConsumo: "kg",
-        dataVigencia:
-          compMalhaResolvida?.dataVigenciaUtilizada ??
-          matMalha.dataAtualizacao,
+        dataVigencia: matMalha.dataAtualizacao,
       },
       textoFormatado: textoMalha,
     },

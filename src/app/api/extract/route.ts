@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { auditarCadeia } from "@/lib/auditor/auditor";
 import { quantificarGrandezas } from "@/lib/quantificador/quantificador";
@@ -24,6 +25,15 @@ export const maxDuration = 60;
 
 // 50s deixa 10s de margem de segurança antes do encerramento forçado da plataforma em 60s (issue #78).
 const GEMINI_TIMEOUT_MS = 50_000;
+
+const parametrosPropriosSchema = z.array(z.object({
+  codigoComposicao: z.string().min(1),
+  coeficienteConsumo: z.number().finite().nonnegative().optional(),
+  margemPerda: z.number().finite().min(0).max(1).optional(),
+  descricaoCustomizada: z.string().optional(),
+  observacoes: z.string().optional(),
+  dataCriacao: z.string().optional(),
+}));
 
 const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
   EMPTY_RESPONSE: 502,
@@ -100,15 +110,49 @@ export async function POST(request: Request) {
   const paramPropriosRaw = formData.get("parametrosProprios");
   if (typeof paramPropriosRaw === "string" && paramPropriosRaw.trim()) {
     try {
-      parametrosProprios = JSON.parse(paramPropriosRaw);
+      const parsed = parametrosPropriosSchema.safeParse(JSON.parse(paramPropriosRaw));
+      if (!parsed.success) {
+        return NextResponse.json<ExtractApiResponse>(
+          { status: "error", message: "Parâmetros próprios inválidos." },
+          { status: 400 },
+        );
+      }
+      parametrosProprios = parsed.data;
     } catch {
-      // Ignora payload malformado
+      return NextResponse.json<ExtractApiResponse>(
+        { status: "error", message: "Parâmetros próprios inválidos." },
+        { status: 400 },
+      );
     }
   }
 
   const filtroResolucao: FiltroResolucaoComposicao = {
     dataReferencia,
     parametrosProprios,
+  };
+
+  const estimativaEstruturaRaw = formData.get("estimativaEstruturaConfirmada");
+  const lajeConfirmadaRaw = formData.get("lajeTrelicadaConfirmada");
+  const areaLajeRaw = formData.get("areaLajeTrelicadaM2");
+  const estimativaEstrutura = estimativaEstruturaRaw === "true";
+  const lajeConfirmada = lajeConfirmadaRaw === "true";
+  const areaLaje = typeof areaLajeRaw === "string" && areaLajeRaw.trim()
+    ? Number(areaLajeRaw)
+    : undefined;
+  if (
+    (estimativaEstruturaRaw !== null && estimativaEstruturaRaw !== "true" && estimativaEstruturaRaw !== "false") ||
+    (lajeConfirmadaRaw !== null && lajeConfirmadaRaw !== "true" && lajeConfirmadaRaw !== "false") ||
+    (lajeConfirmada && (areaLaje === undefined || !Number.isFinite(areaLaje) || areaLaje <= 0)) ||
+    (!lajeConfirmada && areaLaje !== undefined)
+  ) {
+    return NextResponse.json<ExtractApiResponse>(
+      { status: "error", message: "Premissas estruturais inválidas." },
+      { status: 400 },
+    );
+  }
+  const premissasEstruturais = {
+    estimativaEstrutura,
+    areaLajeTrelicadaM2: lajeConfirmada ? areaLaje : undefined,
   };
 
   // Escopo de itens selecionados
@@ -207,6 +251,7 @@ export async function POST(request: Request) {
         peDireitoM: data.pe_direito_m ?? undefined,
         totalAmbientesInformados: data.ambientes.length,
         filtroResolucao,
+        premissasEstruturais,
       },
       data.ambientes,
     );

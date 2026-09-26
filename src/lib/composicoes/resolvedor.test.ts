@@ -33,11 +33,12 @@ describe("Resolvedor de Composições e Temporalidade (Issue #85)", () => {
     const resEsgoto = resolverComposicao("tubo_esgoto");
     expect(resEsgoto?.composicao.codigo).toBe("89714");
 
-    const resFormaViga = resolverComposicao("forma_viga");
-    expect(resFormaViga?.composicao.codigo).toBe("92431");
-
-    const resFormaPilar = resolverComposicao("forma_pilar");
-    expect(resFormaPilar?.composicao.codigo).toBe("92433");
+    expect(resolverComposicao("forma_viga")).toBeNull();
+    expect(resolverComposicao("forma_pilar")).toBeNull();
+    expect(resolverComposicao("92760")).toBeNull();
+    expect(resolverComposicao("92761")).toBeNull();
+    expect(resolverComposicao("92763")).toBeNull();
+    expect(resolverComposicao("92722")).toBeNull();
   });
 
   it("aplica resolução temporal devolvendo a versão vigente para a data do orçamento", () => {
@@ -54,18 +55,7 @@ describe("Resolvedor de Composições e Temporalidade (Issue #85)", () => {
     expect(resSetembro?.versaoUtilizada).toBe("2026-09");
     expect(resSetembro?.dataVigenciaUtilizada).toBe("2026-09-01");
 
-    // 92433 (Fôrmas de Pilares) tem versões 2026-08 e 2026-09
-    const resPilarAgo = resolverComposicao("92433", {
-      dataReferencia: "2026-08-15",
-    });
-    expect(resPilarAgo?.versaoUtilizada).toBe("2026-08");
-    expect(resPilarAgo?.composicao.descricao).toContain("Versão Anterior");
-
-    const resPilarSet = resolverComposicao("92433", {
-      dataReferencia: "2026-09-15",
-    });
-    expect(resPilarSet?.versaoUtilizada).toBe("2026-09");
-    expect(resPilarSet?.composicao.descricao).toContain("fôrma de pilares");
+    expect(resolverComposicao("87251", { dataReferencia: "2026-07-31" })).toBeNull();
   });
 
   it("aplica precedência de parâmetros próprios do usuário sobrepondo a referência pública", () => {

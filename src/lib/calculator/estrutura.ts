@@ -12,7 +12,10 @@ import {
   arredondar4Casas,
   estimarPerimetroBruto,
 } from "@/lib/quantificador/geometria";
-import { resolverComposicao } from "@/lib/composicoes/resolvedor";
+import {
+  CODIGOS_PREMISSA_ESTRUTURAL,
+  obterParametroEstrutural,
+} from "@/lib/calculator/premissas-estrutura";
 
 export interface SecaoElementoEstrutural {
   /** Largura da seção em metros (ex: 0.14m = 14cm). */
@@ -24,6 +27,7 @@ export interface SecaoElementoEstrutural {
 export interface AmbienteEstrutura {
   nome: string;
   area_m2: number;
+  pavimento?: string | null;
   pagina_origem?: number | null;
   confianca?: NivelConfianca;
 }
@@ -35,28 +39,30 @@ export interface OpcoesEstruturaParametrica {
   secaoPilar?: SecaoElementoEstrutural;
   /** Quantidade personalizada de pilares de amarração (sobrescreve estimativa paramétrica). */
   quantidadePilaresCustom?: number;
-  /** Taxa de consumo de aço CA-50 em kg/m³ de concreto (default: 70 kg/m³ - NBR 6118 / TCPO). */
+  /** Hipótese inicial de aço CA-50 em kg/m³ de concreto; deve ser validada pelo projeto. */
   taxaAcoCA50KgM3?: number;
-  /** Taxa de consumo de aço CA-60 em kg/m³ de concreto (default: 20 kg/m³ - NBR 6118 / TCPO). */
+  /** Hipótese inicial de aço CA-60 em kg/m³ de concreto; deve ser validada pelo projeto. */
   taxaAcoCA60KgM3?: number;
-  /** Margem de perda de aço customizada (ex: 0.10 para 10%). Se omitido, usa perda padrão de 10% TCPO. */
+  /** Margem de perda de aço configurável (ex: 0,10 para 10%). */
   margemPerdaAco?: number;
-  /** Margem de perda de fôrmas customizada (ex: 0.10 para 10%). Se omitido, usa perda padrão de 10% TCPO. */
+  /** Margem de perda de fôrmas configurável (ex: 0,10 para 10%). */
   margemPerdaFormas?: number;
   /** Margem de perda global customizada (ex: 0.05 para 5%). */
   margemPerdaGlobal?: number;
   /** Total de ambientes informados no projeto. */
   totalDeAmbientes?: number;
-  /** Modo de cálculo: "compra_canteiro" (com perdas TCPO) ou "sinapi_oficial" (perda 0%). */
+  /** Modo de cálculo: "compra_canteiro" inclui perdas; "sinapi_oficial" usa quantidade de projeto. */
   modoCalculo?: ModoCalculo;
   /** Força geração de itens zerados caso não haja ambientes informados. */
   exigirItensZeradosSeVazio?: boolean;
   /** Filtro de resolução temporal e parâmetros próprios (Issue #85). */
   filtroResolucao?: FiltroResolucaoComposicao;
+  /** Volume lido da prancha estrutural; prevalece sobre o volume geométrico na taxa de aço. */
+  volumeConcretoReferenciaM3?: number;
 }
 
 /**
- * Seção transversal normativa padrão para vigas de respaldo/cintamento: 14x20cm (NBR 6118 / NBR 14931).
+ * Seção hipotética inicial para vigas de respaldo/cintamento: 14x20cm.
  */
 export const SECAO_PADRAO_VIGA: SecaoElementoEstrutural = {
   larguraM: 0.14,
@@ -64,20 +70,20 @@ export const SECAO_PADRAO_VIGA: SecaoElementoEstrutural = {
 };
 
 /**
- * Seção transversal normativa padrão para pilares de amarração: 14x20cm (NBR 6118 / NBR 14931).
+ * Seção hipotética inicial para pilares de amarração: 14x20cm.
  */
 export const SECAO_PADRAO_PILAR: SecaoElementoEstrutural = {
   larguraM: 0.14,
   alturaM: 0.2,
 };
 
-/** Taxa média paramétrica de aço CA-50 (barras longitudinais principais): 70 kg/m³ de concreto (NBR 6118 / TCPO). */
+/** Hipótese inicial de aço CA-50: 70 kg/m³ de concreto. */
 export const TAXA_PADRAO_ACO_CA50_KG_M3 = 70;
 
-/** Taxa média paramétrica de aço CA-60 (estribos e amarração transversal): 20 kg/m³ de concreto (NBR 6118 / TCPO). */
+/** Hipótese inicial de aço CA-60: 20 kg/m³ de concreto. */
 export const TAXA_PADRAO_ACO_CA60_KG_M3 = 20;
 
-/** Taxa média paramétrica total ponderada de aço estrutural: 90 kg/m³ de concreto (NBR 6118 / TCPO PINI). */
+/** Soma das duas hipóteses iniciais de aço: 90 kg/m³ de concreto. */
 export const TAXA_PADRAO_ACO_TOTAL_KG_M3 = 90;
 
 /**
@@ -95,25 +101,28 @@ function extrairPaginasAmbientes(
         ),
     ),
   ).sort((a, b) => a - b);
-  return paginas.length > 0 ? paginas : [1];
+  return paginas;
 }
 
 /**
  * Determina o nível de confiança conjunto a partir dos ambientes participantes.
  */
-function combinarConfiancasAmbientes(
-  ambientes: readonly AmbienteEstrutura[],
-): NivelConfianca {
-  if (ambientes.some((a) => a.confianca === "baixa")) return "baixa";
-  if (ambientes.some((a) => a.confianca === "media")) return "media";
-  return "alta";
-}
-
 export interface DetalheVigasCintamento {
   comprimentoTotalM: number;
   perimetroExternoM: number;
   paredesInternasM: number;
   somaPerimetrosAmbientesM: number;
+}
+
+function agruparPorPavimento(ambientes: readonly AmbienteEstrutura[]) {
+  const grupos = new Map<string, AmbienteEstrutura[]>();
+  for (const ambiente of ambientes) {
+    const chave = ambiente.pavimento?.trim().toLocaleLowerCase("pt-BR") || "pavimento-unico";
+    const grupo = grupos.get(chave) ?? [];
+    grupo.push(ambiente);
+    grupos.set(chave, grupo);
+  }
+  return [...grupos.values()];
 }
 
 /**
@@ -128,6 +137,20 @@ export interface DetalheVigasCintamento {
  * - L_vigas = P_externo + L_internas
  */
 export function estimarComprimentoVigasCintamento(
+  ambientes: readonly AmbienteEstrutura[],
+): DetalheVigasCintamento {
+  const parcelas = agruparPorPavimento(ambientes).map(
+    estimarComprimentoVigasPorPavimento,
+  );
+  return {
+    comprimentoTotalM: arredondar2Casas(parcelas.reduce((s, p) => s + p.comprimentoTotalM, 0)),
+    perimetroExternoM: arredondar2Casas(parcelas.reduce((s, p) => s + p.perimetroExternoM, 0)),
+    paredesInternasM: arredondar2Casas(parcelas.reduce((s, p) => s + p.paredesInternasM, 0)),
+    somaPerimetrosAmbientesM: arredondar2Casas(parcelas.reduce((s, p) => s + p.somaPerimetrosAmbientesM, 0)),
+  };
+}
+
+function estimarComprimentoVigasPorPavimento(
   ambientes: readonly AmbienteEstrutura[],
 ): DetalheVigasCintamento {
   const ambientesValidos = ambientes.filter(
@@ -178,9 +201,7 @@ export function estimarComprimentoVigasCintamento(
 
 /**
  * Estima a quantidade de pilares de amarração (un):
- * Em projetos de alvenaria e estruturas de pequeno porte (NBR 6118 e NBR 16868),
- * os pilares de amarração (pontos de amarração vertical) localizam-se nos cantos
- * e nos encontros de paredes (junções em L e em T).
+ * Hipótese geométrica simplificada para cantos e encontros de paredes.
  * Para 1 cômodo: 4 cantos.
  * Para n cômodos contíguos: 4 cantos perimetrais + 2 cantos/encontros de parede por cômodo adicional.
  */
@@ -188,16 +209,16 @@ export function estimarQuantidadePilaresAmarracao(
   ambientes: readonly AmbienteEstrutura[],
   quantidadeCustom?: number,
 ): number {
-  if (typeof quantidadeCustom === "number" && quantidadeCustom >= 0) {
+  if (typeof quantidadeCustom === "number" && Number.isFinite(quantidadeCustom) && quantidadeCustom >= 0) {
     return Math.round(quantidadeCustom);
   }
   const ambientesComArea = ambientes.filter(
     (a) => Number.isFinite(a.area_m2) && a.area_m2 > 0,
   );
-  const n = ambientesComArea.length;
-  if (n === 0) return 0;
-  if (n === 1) return 4;
-  return 4 + (n - 1) * 2;
+  return agruparPorPavimento(ambientesComArea).reduce(
+    (total, grupo) => total + 4 + (grupo.length - 1) * 2,
+    0,
+  );
 }
 
 /**
@@ -240,7 +261,7 @@ function criarItemVazioEstrutura(
       },
       textoFormatado: mensagem,
     },
-    confianca: "alta",
+    confianca: "baixa",
   };
 }
 
@@ -249,17 +270,9 @@ function criarItemVazioEstrutura(
  * Vigas de Respaldo/Cintamento, Pilares de Amarração, Concreto Usinado Fck 25 MPa,
  * Taxas de Aço Estrutural CA-50 e CA-60 e Fôrmas de Madeira Compensada Resinada.
  *
- * Referências normativas:
- * - Caixa/SINAPI 92722: Concreto usinado bombeável Fck 25 MPa para vigas e lajes (m³).
- * - Caixa/SINAPI 92723: Concreto usinado Fck 25 MPa para pilares e estruturas verticais (m³).
- * - Caixa/SINAPI 92762: Armação de aço CA-50 em estrutura de concreto armado (kg).
- * - Caixa/SINAPI 92763: Armação de estrutura convencional de concreto armado utilizando aço CA-60 para estribos (kg).
- * - Caixa/SINAPI 92431: Montagem e desmontagem de fôrma de vigas em compensado resinado de 17mm (m²).
- * - Caixa/SINAPI 92433: Montagem e desmontagem de fôrma de pilares em compensado resinado de 17mm (m²).
- * - NBR 6118: Projeto de estruturas de concreto - Procedimento (taxas de armadura: 70 kg/m³ para CA-50 e 20 kg/m³ para CA-60).
- * - NBR 14931: Execução de estruturas de concreto - Procedimento.
- * - NBR 15696: Fôrmas e escoramentos para estruturas de concreto - Projeto, dimensionamento e procedimentos executivos.
- * - TCPO PINI: Perda de 5% para concreto usinado bombeado e 10% para corte/ajuste de armaduras e chapas de fôrmas.
+ * Os índices abaixo são premissas configuráveis para estimativa preliminar.
+ * Não são composições analíticas SINAPI nem dimensionamento estrutural executivo.
+ * As taxas, seções e perdas são hipóteses configuráveis; não substituem o projeto estrutural.
  */
 export function calcularEstruturaParametrica(
   ambientes: readonly AmbienteEstrutura[],
@@ -282,12 +295,12 @@ export function calcularEstruturaParametrica(
           ? "Nenhum ambiente informado no projeto para dimensionamento estrutural paramétrico."
           : "Nenhum ambiente com área informada para dimensionamento estrutural paramétrico.";
       return [
-        criarItemVazioEstrutura(matConcreto, "92722", modoCalculo, msg),
-        criarItemVazioEstrutura(matVigas, "NBR-6118", modoCalculo, msg),
-        criarItemVazioEstrutura(matPilares, "NBR-6118", modoCalculo, msg),
-        criarItemVazioEstrutura(matCA50, "92762", modoCalculo, msg),
-        criarItemVazioEstrutura(matCA60, "92763", modoCalculo, msg),
-        criarItemVazioEstrutura(matFormas, "92431", modoCalculo, msg),
+        criarItemVazioEstrutura(matConcreto, CODIGOS_PREMISSA_ESTRUTURAL.concreto, modoCalculo, msg),
+        criarItemVazioEstrutura(matVigas, "", modoCalculo, msg),
+        criarItemVazioEstrutura(matPilares, "", modoCalculo, msg),
+        criarItemVazioEstrutura(matCA50, CODIGOS_PREMISSA_ESTRUTURAL.acoCA50, modoCalculo, msg),
+        criarItemVazioEstrutura(matCA60, CODIGOS_PREMISSA_ESTRUTURAL.acoCA60, modoCalculo, msg),
+        criarItemVazioEstrutura(matFormas, CODIGOS_PREMISSA_ESTRUTURAL.formas, modoCalculo, msg),
       ];
     }
     return [];
@@ -296,35 +309,42 @@ export function calcularEstruturaParametrica(
   const secaoViga = opcoes?.secaoViga ?? SECAO_PADRAO_VIGA;
   const secaoPilar = opcoes?.secaoPilar ?? SECAO_PADRAO_PILAR;
   const peDireito =
-    typeof peDireitoM === "number" && peDireitoM > 0 ? peDireitoM : 2.7;
+    Number.isFinite(peDireitoM) && peDireitoM > 0 ? peDireitoM : 2.7;
+
+  const premConcreto = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.concreto);
+  const premCA50 = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.acoCA50);
+  const premCA60 = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.acoCA60);
+  const premFormas = obterParametroEstrutural(opcoes?.filtroResolucao, CODIGOS_PREMISSA_ESTRUTURAL.formas);
 
   const perdaEfetiva =
-    opcoes?.margemPerdaGlobal !== undefined
-      ? opcoes.margemPerdaGlobal
-      : matConcreto.perdaPadrao; // 0.05 (5% TCPO)
+    premConcreto.margemPerda ?? opcoes?.margemPerdaGlobal ?? matConcreto.perdaPadrao;
   const percPerda = arredondar2Casas(perdaEfetiva * 100);
 
+  const taxaCA50Custom = opcoes?.taxaAcoCA50KgM3;
   const taxaCA50 =
-    typeof opcoes?.taxaAcoCA50KgM3 === "number" && opcoes.taxaAcoCA50KgM3 >= 0
-      ? opcoes.taxaAcoCA50KgM3
-      : TAXA_PADRAO_ACO_CA50_KG_M3;
+    typeof taxaCA50Custom === "number" && Number.isFinite(taxaCA50Custom) && taxaCA50Custom >= 0
+      ? taxaCA50Custom
+      : premCA50.coeficienteConsumo ?? TAXA_PADRAO_ACO_CA50_KG_M3;
 
+  const taxaCA60Custom = opcoes?.taxaAcoCA60KgM3;
   const taxaCA60 =
-    typeof opcoes?.taxaAcoCA60KgM3 === "number" && opcoes.taxaAcoCA60KgM3 >= 0
-      ? opcoes.taxaAcoCA60KgM3
-      : TAXA_PADRAO_ACO_CA60_KG_M3;
+    typeof taxaCA60Custom === "number" && Number.isFinite(taxaCA60Custom) && taxaCA60Custom >= 0
+      ? taxaCA60Custom
+      : premCA60.coeficienteConsumo ?? TAXA_PADRAO_ACO_CA60_KG_M3;
 
   const perdaAcoEfetiva =
     opcoes?.margemPerdaAco !== undefined
       ? opcoes.margemPerdaAco
-      : opcoes?.margemPerdaGlobal !== undefined
-        ? opcoes.margemPerdaGlobal
-        : matCA50.perdaPadrao; // 0.10 (10% TCPO)
-  const percPerdaAco = arredondar2Casas(perdaAcoEfetiva * 100);
+      : opcoes?.margemPerdaGlobal ?? matCA50.perdaPadrao;
+  const perdaCA50 = premCA50.margemPerda ?? perdaAcoEfetiva;
+  const perdaCA60 = premCA60.margemPerda ?? perdaAcoEfetiva;
+  const percPerdaCA50 = arredondar2Casas(perdaCA50 * 100);
+  const percPerdaCA60 = arredondar2Casas(perdaCA60 * 100);
 
   const nomesAmbientes = ambientes.map((a) => a.nome);
   const paginas = extrairPaginasAmbientes(ambientes);
-  const confianca = combinarConfiancasAmbientes(ambientes);
+  // A confiança da leitura da área não valida o sistema ou o traçado estrutural.
+  const confianca: NivelConfianca = "baixa";
 
   // 1. Vigas de Respaldo e Cintamento (m linear com ajuste topológico)
   const detalheVigas = estimarComprimentoVigasCintamento(ambientes);
@@ -358,7 +378,15 @@ export function calcularEstruturaParametrica(
   );
   const volPilaresM3 = arredondar4Casas(compPilaresProjeto * areaSecaoPilarM2);
 
-  const volConcretoProjeto = arredondar2Casas(volVigasM3 + volPilaresM3);
+  const volConcretoProjeto = arredondar2Casas(
+    (volVigasM3 + volPilaresM3) * (premConcreto.coeficienteConsumo ?? 1),
+  );
+  const volumeParaAco =
+    opcoes?.volumeConcretoReferenciaM3 !== undefined &&
+    Number.isFinite(opcoes.volumeConcretoReferenciaM3) &&
+    opcoes.volumeConcretoReferenciaM3 > 0
+      ? opcoes.volumeConcretoReferenciaM3
+      : volConcretoProjeto;
   const volConcretoCompra = arredondar2Casas(
     volConcretoProjeto * (1 + perdaEfetiva),
   );
@@ -366,17 +394,17 @@ export function calcularEstruturaParametrica(
     modoCalculo === "sinapi_oficial" ? volConcretoProjeto : volConcretoCompra;
 
   // 4. Armadura de Aço CA-50 (kg) - Barras longitudinais principais
-  const pesoCA50Projeto = arredondar2Casas(volConcretoProjeto * taxaCA50);
+  const pesoCA50Projeto = arredondar2Casas(volumeParaAco * taxaCA50);
   const pesoCA50Compra = arredondar2Casas(
-    pesoCA50Projeto * (1 + perdaAcoEfetiva),
+    pesoCA50Projeto * (1 + perdaCA50),
   );
   const qtdCA50 =
     modoCalculo === "sinapi_oficial" ? pesoCA50Projeto : pesoCA50Compra;
 
   // 5. Armadura de Aço CA-60 (kg) - Estribos e amarração transversal
-  const pesoCA60Projeto = arredondar2Casas(volConcretoProjeto * taxaCA60);
+  const pesoCA60Projeto = arredondar2Casas(volumeParaAco * taxaCA60);
   const pesoCA60Compra = arredondar2Casas(
-    pesoCA60Projeto * (1 + perdaAcoEfetiva),
+    pesoCA60Projeto * (1 + perdaCA60),
   );
   const qtdCA60 =
     modoCalculo === "sinapi_oficial" ? pesoCA60Projeto : pesoCA60Compra;
@@ -391,15 +419,12 @@ export function calcularEstruturaParametrica(
     2 * secaoPilar.larguraM * compPilaresProjeto,
   );
   const areaFormasProjeto = arredondar2Casas(
-    areaFormasVigasM2 + areaFormasPilaresM2,
+    (areaFormasVigasM2 + areaFormasPilaresM2) * (premFormas.coeficienteConsumo ?? 1),
   );
 
   const perdaFormasEfetiva =
-    opcoes?.margemPerdaFormas !== undefined
-      ? opcoes.margemPerdaFormas
-      : opcoes?.margemPerdaGlobal !== undefined
-        ? opcoes.margemPerdaGlobal
-        : matFormas.perdaPadrao; // 0.10 (10% TCPO)
+    opcoes?.margemPerdaFormas ?? premFormas.margemPerda ??
+    opcoes?.margemPerdaGlobal ?? matFormas.perdaPadrao;
   const percPerdaFormas = arredondar2Casas(perdaFormasEfetiva * 100);
 
   const areaFormasCompra = arredondar2Casas(
@@ -413,29 +438,11 @@ export function calcularEstruturaParametrica(
       ? arredondar2Casas(areaFormasProjeto / volConcretoProjeto)
       : 0;
 
-  // Resolução temporal de composições SINAPI (Issue #85)
-  const compConcretoResolvida = resolverComposicao(
-    "92722",
-    opcoes?.filtroResolucao,
-  );
-  const compCA50Resolvida = resolverComposicao(
-    "92762",
-    opcoes?.filtroResolucao,
-  );
-  const compCA60Resolvida = resolverComposicao(
-    "92763",
-    opcoes?.filtroResolucao,
-  );
-  const compFormasResolvida = resolverComposicao(
-    "92431",
-    opcoes?.filtroResolucao,
-  );
-
   // Textos de Memória de Cálculo Transparentes
   const detalheModoVigas =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(compVigasProjeto)}m. `
-      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda canteiro (TCPO) = ${formatarNumeroPtBr(compVigasCompra)}m de vigas de respaldo. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(compVigasProjeto)}m. `
+      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda assumida = ${formatarNumeroPtBr(compVigasCompra)}m de vigas de respaldo. `;
 
   const detalheTopologiaVigas =
     detalheVigas.paredesInternasM > 0
@@ -447,65 +454,65 @@ export function calcularEstruturaParametrica(
     `(${detalheTopologiaVigas}) = ` +
     `${formatarNumeroPtBr(compVigasProjeto)}m lineares (seção ${formatarNumeroPtBr(secaoViga.larguraM * 100, 0)}x${formatarNumeroPtBr(secaoViga.alturaM * 100, 0)}cm). ` +
     detalheModoVigas +
-    `NBR 6118 / NBR 14931. Fonte do índice: ${matVigas.fonte} (atualizado em ${matVigas.dataAtualizacao}).`;
+    `Estimativa geométrica preliminar. Fonte da hipótese: ${matVigas.fonte}.`;
 
   const detalheModoPilares =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(compPilaresProjeto)}m. `
-      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda canteiro (TCPO) = ${formatarNumeroPtBr(compPilaresCompra)}m de pilares de amarração. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(compPilaresProjeto)}m. `
+      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda assumida = ${formatarNumeroPtBr(compPilaresCompra)}m de pilares de amarração. `;
 
   const textoPilares =
     `Comprimento linear de pilares de amarração (${qtdPilares} pilares estimados pelos cantos dos cômodos e encontros de paredes ` +
     `com altura = pé-direito de ${formatarNumeroPtBr(peDireito)}m) = ` +
     `${formatarNumeroPtBr(compPilaresProjeto)}m lineares (seção ${formatarNumeroPtBr(secaoPilar.larguraM * 100, 0)}x${formatarNumeroPtBr(secaoPilar.alturaM * 100, 0)}cm). ` +
     detalheModoPilares +
-    `NBR 6118 / NBR 14931. Fonte do índice: ${matPilares.fonte} (atualizado em ${matPilares.dataAtualizacao}).`;
+    `Estimativa geométrica preliminar. Fonte da hipótese: ${matPilares.fonte}.`;
 
   const detalheModoConcreto =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(volConcretoProjeto)}m³. `
-      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda TCPO canteiro = ${formatarNumeroPtBr(volConcretoCompra)}m³ de concreto usinado bombeável. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(volConcretoProjeto)}m³. `
+      : `+ ${formatarNumeroPtBr(percPerda, 0)}% de perda assumida = ${formatarNumeroPtBr(volConcretoCompra)}m³ de concreto usinado bombeável. `;
 
   const textoConcreto =
     `Volume de concreto usinado Fck 25 MPa derivado parametricamente: vigas (${formatarNumeroPtBr(compVigasProjeto)}m × ${formatarNumeroPtBr(areaSecaoVigaM2, 4)}m² = ${formatarNumeroPtBr(volVigasM3, 3)}m³) + ` +
     `pilares (${formatarNumeroPtBr(compPilaresProjeto)}m × ${formatarNumeroPtBr(areaSecaoPilarM2, 4)}m² = ${formatarNumeroPtBr(volPilaresM3, 3)}m³) = ` +
     `${formatarNumeroPtBr(volConcretoProjeto)}m³ de concreto estrutural Fck 25 MPa. ` +
     detalheModoConcreto +
-    `NBR 6118 / NBR 14931. Fonte do índice: ${matConcreto.fonte} (atualizado em ${matConcreto.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matConcreto.fonte}.`;
 
   const detalheModoCA50 =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(pesoCA50Projeto)}kg. `
-      : `+ ${formatarNumeroPtBr(percPerdaAco, 0)}% de perda canteiro TCPO (cortes e transpasse) = ${formatarNumeroPtBr(pesoCA50Compra)}kg de armadura CA-50. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(pesoCA50Projeto)}kg. `
+      : `+ ${formatarNumeroPtBr(percPerdaCA50, 0)}% de perda de canteiro = ${formatarNumeroPtBr(pesoCA50Compra)}kg de armadura CA-50. `;
 
   const textoCA50 =
-    `Armação de aço CA-50 para vigas e pilares (${formatarNumeroPtBr(taxaCA50, 0)} kg/m³ sobre ${formatarNumeroPtBr(volConcretoProjeto)}m³ de concreto estrutural) = ` +
+    `Armação de aço CA-50 para vigas e pilares (${formatarNumeroPtBr(taxaCA50, 0)} kg/m³ sobre ${formatarNumeroPtBr(volumeParaAco)}m³ de concreto estrutural) = ` +
     `${formatarNumeroPtBr(pesoCA50Projeto)}kg de aço CA-50. ` +
     detalheModoCA50 +
-    `NBR 6118 / TCPO PINI. Fonte do índice: ${matCA50.fonte} (atualizado em ${matCA50.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matCA50.fonte}.`;
 
   const detalheModoCA60 =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(pesoCA60Projeto)}kg. `
-      : `+ ${formatarNumeroPtBr(percPerdaAco, 0)}% de perda canteiro TCPO (cortes e dobras) = ${formatarNumeroPtBr(pesoCA60Compra)}kg de armadura CA-60. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(pesoCA60Projeto)}kg. `
+      : `+ ${formatarNumeroPtBr(percPerdaCA60, 0)}% de perda de canteiro = ${formatarNumeroPtBr(pesoCA60Compra)}kg de armadura CA-60. `;
 
   const textoCA60 =
-    `Armação de aço CA-60 para estribos e amarração (${formatarNumeroPtBr(taxaCA60, 0)} kg/m³ sobre ${formatarNumeroPtBr(volConcretoProjeto)}m³ de concreto estrutural) = ` +
+    `Armação de aço CA-60 para estribos e amarração (${formatarNumeroPtBr(taxaCA60, 0)} kg/m³ sobre ${formatarNumeroPtBr(volumeParaAco)}m³ de concreto estrutural) = ` +
     `${formatarNumeroPtBr(pesoCA60Projeto)}kg de aço CA-60. ` +
     detalheModoCA60 +
-    `NBR 6118 / TCPO PINI. Fonte do índice: ${matCA60.fonte} (atualizado em ${matCA60.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matCA60.fonte}.`;
 
   const detalheModoFormas =
     modoCalculo === "sinapi_oficial"
-      ? `Takeoff Líquido Oficial SINAPI: ${formatarNumeroPtBr(areaFormasProjeto)}m². `
-      : `+ ${formatarNumeroPtBr(percPerdaFormas, 0)}% de perda canteiro TCPO (cortes e ajustes) = ${formatarNumeroPtBr(areaFormasCompra)}m² de fôrmas compensadas. `;
+      ? `Quantidade de projeto sem perdas: ${formatarNumeroPtBr(areaFormasProjeto)}m². `
+      : `+ ${formatarNumeroPtBr(percPerdaFormas, 0)}% de perda assumida (cortes e ajustes) = ${formatarNumeroPtBr(areaFormasCompra)}m² de fôrmas compensadas. `;
 
   const textoFormas =
     `Montagem e desmontagem de fôrmas em compensado resinado de 17mm: vigas (2 faces laterais: 2 × ${formatarNumeroPtBr(secaoViga.alturaM * 100, 0)}cm × ${formatarNumeroPtBr(compVigasProjeto)}m = ${formatarNumeroPtBr(areaFormasVigasM2)}m²) + ` +
     `pilares (2 faces expostas: 2 × ${formatarNumeroPtBr(secaoPilar.larguraM * 100, 0)}cm × ${formatarNumeroPtBr(compPilaresProjeto)}m = ${formatarNumeroPtBr(areaFormasPilaresM2)}m²) = ` +
     `${formatarNumeroPtBr(areaFormasProjeto)}m² de fôrmas (${formatarNumeroPtBr(relacaoFormaConcreto)} m²/m³ de concreto). ` +
     detalheModoFormas +
-    `NBR 15696 / TCPO PINI. Fonte do índice: ${matFormas.fonte} (atualizado em ${matFormas.dataAtualizacao}).`;
+    `Estimativa preliminar. Fonte da hipótese: ${matFormas.fonte}.`;
 
   // Item 1: Concreto Usinado Bombeável Fck 25 MPa (m³)
   const itemConcreto: ItemCalculo = {
@@ -531,16 +538,12 @@ export function calcularEstruturaParametrica(
       quantidadeCompra: volConcretoCompra,
       modoCalculo,
       composicao: {
-        fonte:
-          compConcretoResolvida?.procedenciaExplicativa ?? matConcreto.fonte,
-        codigo: "92722",
-        descricao:
-          compConcretoResolvida?.composicao.descricao ?? matConcreto.material,
-        consumoPorUnidade: 1,
+        fonte: premConcreto.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.concreto,
+        descricao: premConcreto.descricaoCustomizada ?? matConcreto.material,
+        consumoPorUnidade: premConcreto.coeficienteConsumo ?? 1,
         unidadeConsumo: "m³",
-        dataVigencia:
-          compConcretoResolvida?.dataVigenciaUtilizada ??
-          matConcreto.dataAtualizacao,
+        dataVigencia: matConcreto.dataAtualizacao,
       },
       textoFormatado: textoConcreto,
     },
@@ -572,7 +575,7 @@ export function calcularEstruturaParametrica(
       modoCalculo,
       composicao: {
         fonte: matVigas.fonte,
-        codigo: "NBR-6118",
+        codigo: undefined,
         descricao: matVigas.material,
         consumoPorUnidade: 1,
         unidadeConsumo: "m",
@@ -608,7 +611,7 @@ export function calcularEstruturaParametrica(
       modoCalculo,
       composicao: {
         fonte: matPilares.fonte,
-        codigo: "NBR-6118",
+        codigo: undefined,
         descricao: matPilares.material,
         consumoPorUnidade: 1,
         unidadeConsumo: "m",
@@ -637,22 +640,18 @@ export function calcularEstruturaParametrica(
       grandezaBase: pesoCA50Projeto,
       unidadeBase: "kg",
       perdaAplicadaPercentual:
-        modoCalculo === "sinapi_oficial" ? 0 : percPerdaAco,
+        modoCalculo === "sinapi_oficial" ? 0 : percPerdaCA50,
       grandezaComPerda: qtdCA50,
       quantidadeProjeto: pesoCA50Projeto,
       quantidadeCompra: pesoCA50Compra,
       modoCalculo,
       composicao: {
-        fonte:
-          compCA50Resolvida?.procedenciaExplicativa ?? matCA50.fonte,
-        codigo: "92762",
-        descricao:
-          compCA50Resolvida?.composicao.descricao ?? matCA50.material,
-        consumoPorUnidade: 1,
+        fonte: premCA50.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.acoCA50,
+        descricao: premCA50.descricaoCustomizada ?? matCA50.material,
+        consumoPorUnidade: taxaCA50,
         unidadeConsumo: "kg",
-        dataVigencia:
-          compCA50Resolvida?.dataVigenciaUtilizada ??
-          matCA50.dataAtualizacao,
+        dataVigencia: matCA50.dataAtualizacao,
       },
       textoFormatado: textoCA50,
     },
@@ -677,22 +676,18 @@ export function calcularEstruturaParametrica(
       grandezaBase: pesoCA60Projeto,
       unidadeBase: "kg",
       perdaAplicadaPercentual:
-        modoCalculo === "sinapi_oficial" ? 0 : percPerdaAco,
+        modoCalculo === "sinapi_oficial" ? 0 : percPerdaCA60,
       grandezaComPerda: qtdCA60,
       quantidadeProjeto: pesoCA60Projeto,
       quantidadeCompra: pesoCA60Compra,
       modoCalculo,
       composicao: {
-        fonte:
-          compCA60Resolvida?.procedenciaExplicativa ?? matCA60.fonte,
-        codigo: "92763",
-        descricao:
-          compCA60Resolvida?.composicao.descricao ?? matCA60.material,
-        consumoPorUnidade: 1,
+        fonte: premCA60.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.acoCA60,
+        descricao: premCA60.descricaoCustomizada ?? matCA60.material,
+        consumoPorUnidade: taxaCA60,
         unidadeConsumo: "kg",
-        dataVigencia:
-          compCA60Resolvida?.dataVigenciaUtilizada ??
-          matCA60.dataAtualizacao,
+        dataVigencia: matCA60.dataAtualizacao,
       },
       textoFormatado: textoCA60,
     },
@@ -723,16 +718,12 @@ export function calcularEstruturaParametrica(
       quantidadeCompra: areaFormasCompra,
       modoCalculo,
       composicao: {
-        fonte:
-          compFormasResolvida?.procedenciaExplicativa ?? matFormas.fonte,
-        codigo: "92431",
-        descricao:
-          compFormasResolvida?.composicao.descricao ?? matFormas.material,
-        consumoPorUnidade: 1,
+        fonte: premFormas.fonte,
+        codigo: CODIGOS_PREMISSA_ESTRUTURAL.formas,
+        descricao: premFormas.descricaoCustomizada ?? matFormas.material,
+        consumoPorUnidade: premFormas.coeficienteConsumo ?? 1,
         unidadeConsumo: "m²",
-        dataVigencia:
-          compFormasResolvida?.dataVigenciaUtilizada ??
-          matFormas.dataAtualizacao,
+        dataVigencia: matFormas.dataAtualizacao,
       },
       textoFormatado: textoFormas,
     },

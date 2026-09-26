@@ -130,9 +130,15 @@ describe("biblioteca de materiais (issue #73)", () => {
     });
   });
 
-  it("referencia fontes técnicas oficiais (SINAPI / TCPO) para materiais da Fase 1", () => {
-    Object.values(MATERIAIS).forEach((material) => {
-      expect(material.fonte).toContain("SINAPI");
+  it("distingue premissas preliminares de referências do catálogo", () => {
+    const premissasEstruturais = new Set([
+      "CONCRETO_USINADO_FCK25", "VIGAS_CINTAMENTO_CONCRETO",
+      "PILARES_AMARRACAO_CONCRETO", "ACO_CA50", "ACO_CA60",
+      "FORMAS_COMPENSADO_RESINADO", "LAJE_TRELICADA_EPS",
+      "CONCRETO_CAPA_LAJE_FCK25", "MALHA_ACO_SOLDA_Q61",
+    ]);
+    Object.entries(MATERIAIS).forEach(([codigo, material]) => {
+      expect(material.fonte).toContain(premissasEstruturais.has(codigo) ? "QuantIA" : "SINAPI");
       expect(material.fonte).not.toContain("sem referência bibliográfica");
     });
     expect(REVESTIMENTO_NAO_ESPECIFICADO.fonte).toContain("SINAPI");

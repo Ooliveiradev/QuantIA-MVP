@@ -89,25 +89,25 @@ const FONTE_SINAPI_CIMENTO_ALVENARIA =
 const FONTE_SINAPI_AREIA_ALVENARIA =
   "SINAPI / Caixa (Composição 89044)";
 
-const FONTE_SINAPI_CONCRETO_FCK25 = "SINAPI / Caixa (Composição 92722)";
+const FONTE_SINAPI_CONCRETO_FCK25 = "Premissa paramétrica QuantIA para concreto Fck 25 MPa; sem composição SINAPI homologada";
 
 const FONTE_SINAPI_VIGAS_CINTAMENTO =
-  "SINAPI / Caixa (Composições 92722 e NBR 6118)";
+  "Premissa geométrica QuantIA para vigas de cintamento; requer validação de projeto";
 
-const FONTE_SINAPI_PILARES_AMARRACAO = "SINAPI / Caixa (Composição 92723)";
+const FONTE_SINAPI_PILARES_AMARRACAO = "Premissa geométrica QuantIA para pilares de amarração; requer validação de projeto";
 
-const FONTE_SINAPI_ACO_CA50 = "SINAPI / Caixa (Composição 92762)";
+const FONTE_SINAPI_ACO_CA50 = "Taxa paramétrica QuantIA de aço CA-50; diâmetro não identificado";
 
-const FONTE_SINAPI_ACO_CA60 = "SINAPI / Caixa (Composição 92763)";
+const FONTE_SINAPI_ACO_CA60 = "Taxa paramétrica QuantIA de aço CA-60; diâmetro não identificado";
 
-const FONTE_SINAPI_FORMAS = "SINAPI / Caixa (Composições 92431 e 92433)";
+const FONTE_SINAPI_FORMAS = "Premissa geométrica QuantIA para área de contato de fôrmas";
 
-const FONTE_SINAPI_LAJE = "SINAPI / Caixa (Composição 92760)";
+const FONTE_SINAPI_LAJE = "Premissa QuantIA para vigotas e enchimento de laje treliçada; sem capa de concreto";
 
 const FONTE_SINAPI_CONCRETO_CAPA =
-  "SINAPI / Caixa (Composições 92722 e 92760)";
+  "Premissa QuantIA para volume de concreto da capa de laje";
 
-const FONTE_SINAPI_MALHA_Q61 = "SINAPI / Caixa (Composição 92761)";
+const FONTE_SINAPI_MALHA_Q61 = "Premissa QuantIA para malha Q-61; massa por área informada separadamente";
 
 /** Data de validação e consolidação dos índices contra o dataset oficial. */
 const DATA_CONSOLIDACAO_INDICES = "2026-09-11";
