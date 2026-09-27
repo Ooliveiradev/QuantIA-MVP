@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./authenticated-test";
 
 import { BLANK_PDF_ERROR_RESPONSE, FAKE_PDF_BYTES } from "./fixtures";
 

@@ -19,6 +19,14 @@ vi.mock("@/lib/ia/extract", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/auth/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/session")>()),
+  getBetaAccess: vi
+    .fn()
+    .mockResolvedValue({ authorized: true, userId: "beta-user" }),
+}));
+vi.mock("@/lib/auth/guards", () => ({ guardIdentityRate: vi.fn(() => null) }));
+import { getBetaAccess } from "@/lib/auth/session";
 import { POST } from "./route";
 import { extractAmbientes } from "@/lib/ia/extract";
 
@@ -54,9 +62,12 @@ function createPdfRequest(
 
   const formData = new FormData();
   if (options.scope) formData.append("scope", JSON.stringify(options.scope));
-  if (options.estimativaEstrutura) formData.append("estimativaEstruturaConfirmada", "true");
-  if (options.lajeConfirmada) formData.append("lajeTrelicadaConfirmada", "true");
-  if (options.areaLaje !== undefined) formData.append("areaLajeTrelicadaM2", options.areaLaje);
+  if (options.estimativaEstrutura)
+    formData.append("estimativaEstruturaConfirmada", "true");
+  if (options.lajeConfirmada)
+    formData.append("lajeTrelicadaConfirmada", "true");
+  if (options.areaLaje !== undefined)
+    formData.append("areaLajeTrelicadaM2", options.areaLaje);
   if (!options.omitFile) {
     const fileName = options.fileName ?? "projeto-teste.pdf";
     const mimeType = options.mimeType ?? "application/pdf";
@@ -81,14 +92,23 @@ describe("Route Handler: POST /api/extract", () => {
 
   describe("Validação de requisição e entrada", () => {
     it("rejeita confirmação de laje sem área positiva antes de chamar a IA", async () => {
-      const response = await POST(createPdfRequest({ scope: ["estrutura"], lajeConfirmada: true, areaLaje: "0" }));
+      const response = await POST(
+        createPdfRequest({
+          scope: ["estrutura"],
+          lajeConfirmada: true,
+          areaLaje: "0",
+        }),
+      );
       expect(response.status).toBe(400);
       expect(mockedExtractAmbientes).not.toHaveBeenCalled();
     });
 
     it("não ativa estrutura paramétrica só por incluir a disciplina no escopo", async () => {
       mockedExtractAmbientes.mockResolvedValueOnce({
-        projeto: "Casa", ambientes: [{ nome: "Sala", area_m2: 20, tipo_acabamento_informado: null }],
+        projeto: "Casa",
+        ambientes: [
+          { nome: "Sala", area_m2: 20, tipo_acabamento_informado: null },
+        ],
       });
       const response = await POST(createPdfRequest({ scope: ["estrutura"] }));
       const json = (await response.json()) as ExtractApiSuccessResponse;
@@ -98,11 +118,18 @@ describe("Route Handler: POST /api/extract", () => {
 
     it("ativa laje independente de vigas e pilares após confirmação e área", async () => {
       mockedExtractAmbientes.mockResolvedValueOnce({
-        projeto: "Casa", ambientes: [{ nome: "Sala", area_m2: 20, tipo_acabamento_informado: null }],
+        projeto: "Casa",
+        ambientes: [
+          { nome: "Sala", area_m2: 20, tipo_acabamento_informado: null },
+        ],
       });
-      const response = await POST(createPdfRequest({
-        scope: ["estrutura"], lajeConfirmada: true, areaLaje: "12",
-      }));
+      const response = await POST(
+        createPdfRequest({
+          scope: ["estrutura"],
+          lajeConfirmada: true,
+          areaLaje: "12",
+        }),
+      );
       const json = (await response.json()) as ExtractApiSuccessResponse;
       expect(response.status).toBe(200);
       expect(json.resultado.itens).toHaveLength(3);
@@ -316,4 +343,24 @@ describe("Route Handler: POST /api/extract", () => {
       expect(json.message).toBe("Erro inesperado ao processar o PDF.");
     });
   });
+});
+
+describe("autorização antes da leitura de PDF", () => {
+  it.each([401, 403, 503] as const)(
+    "nega %s sem ler o corpo ou chamar IA",
+    async (status) => {
+      vi.mocked(getBetaAccess).mockResolvedValueOnce({
+        authorized: false,
+        status,
+        message: "Acesso negado.",
+      });
+      const request = createPdfRequest();
+      const read = vi.spyOn(request, "formData");
+      vi.mocked(extractAmbientes).mockClear();
+      const response = await POST(request);
+      expect(response.status).toBe(status);
+      expect(read).not.toHaveBeenCalled();
+      expect(extractAmbientes).not.toHaveBeenCalled();
+    },
+  );
 });

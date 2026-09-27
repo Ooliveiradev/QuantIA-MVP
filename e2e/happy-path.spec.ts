@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./authenticated-test";
 
 import { FAKE_PDF_BYTES, SUCCESS_RESPONSE } from "./fixtures";
 

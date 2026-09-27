@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./authenticated-test";
 
 test("fluxo de amostra com 1 clique, parametrização e menu de exportação", async ({
   page,

@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReportIssueModal } from "./report-issue-modal";
@@ -48,25 +54,13 @@ describe("ReportIssueModal Component", () => {
     expect(screen.getByText(/pelo menos 5 caracteres/i)).toBeDefined();
   });
 
-  it("exibe trava de consentimento LGPD ao selecionar arquivo de planta", async () => {
-    render(
-      <ReportIssueModal open={true}>
-        <button type="button">Abrir</button>
-      </ReportIssueModal>,
-    );
-
-    const fileInput = screen.getByLabelText(/anexar planta em pdf/i) as HTMLInputElement;
-    const mockFile = new File(["%PDF-1.4 mock content"], "planta.pdf", {
-      type: "application/pdf",
-    });
-
-    fireEvent.change(fileInput, { target: { files: [mockFile] } });
-
+  it("explica que a beta não recebe plantas e não oferece upload", () => {
+    const { container } = render(<ReportIssueModal open={true} />);
     expect(
-      await screen.findByLabelText(/consentimento de privacidade/i),
+      screen.getByText(/O canal não recebe anexos de plantas/),
     ).toBeDefined();
+    expect(container.querySelector('input[type="file"]')).toBeNull();
   });
-
   it("envia formulário com sucesso e exibe tela de confirmação", async () => {
     // Mock do fetch global
     global.fetch = vi.fn().mockResolvedValue({
@@ -111,7 +105,9 @@ describe("ReportIssueModal Component", () => {
       </ReportIssueModal>,
     );
 
-    const toggleBtn = screen.getByText(/contexto técnico anexado automaticamente/i);
+    const toggleBtn = screen.getByText(
+      /contexto técnico anexado automaticamente/i,
+    );
     expect(screen.queryByText(/versão prompt:/i)).toBeNull();
 
     fireEvent.click(toggleBtn);
@@ -136,7 +132,9 @@ describe("ReportIssueModal Component", () => {
 
     const textarea = screen.getByLabelText(/descrição do ocorrido/i);
     fireEvent.change(textarea, {
-      target: { value: "Descrição com tamanho válido para teste de erro de API." },
+      target: {
+        value: "Descrição com tamanho válido para teste de erro de API.",
+      },
     });
 
     const submitBtn = screen.getByRole("button", { name: /enviar reporte/i });
@@ -150,7 +148,9 @@ describe("ReportIssueModal Component", () => {
   });
 
   it("exibe mensagem de erro quando ocorre falha de conexão na requisição", async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error("Network connection lost"));
+    global.fetch = vi
+      .fn()
+      .mockRejectedValue(new Error("Network connection lost"));
 
     render(
       <ReportIssueModal open={true}>

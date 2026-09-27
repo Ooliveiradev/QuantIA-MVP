@@ -18,7 +18,11 @@ const BUNDLE_DIR = ".next/static";
 const SCANNED_EXTENSIONS = [".js", ".mjs", ".css", ".json", ".map"];
 
 /** Vazam por valor, não por nome: o Next substitui a leitura por `undefined`. */
-const SERVER_ONLY_ENV_VARS = ["GEMINI_API_KEY", "SUPABASE_SERVICE_ROLE_KEY"];
+const SERVER_ONLY_ENV_VARS = [
+  "GEMINI_API_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+  "BETA_ALLOWED_USER_ID",
+];
 
 /**
  * Rede de segurança para quando o CI não tem os valores reais em mãos: procura

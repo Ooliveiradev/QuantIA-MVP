@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
+const authPort = Number(process.env.E2E_AUTH_PORT ?? PORT + 1);
 const baseURL = `http://localhost:${PORT}`;
 
 /**
@@ -26,13 +27,25 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: `npx next dev --port ${PORT}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      GEMINI_API_KEY: "e2e-placeholder-key",
+  webServer: [
+    {
+      command: "node e2e/support/auth-server.mjs",
+      url: `http://127.0.0.1:${authPort}/health`,
+      reuseExistingServer: false,
+      env: { E2E_AUTH_PORT: String(authPort) },
     },
-  },
+    {
+      command: `npx next dev --port ${PORT}`,
+      url: baseURL,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        GEMINI_API_KEY: "e2e-placeholder-key",
+        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${authPort}`,
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "e2e-public-placeholder",
+        BETA_ALLOWED_USER_ID: "11111111-1111-4111-8111-111111111111",
+        APP_ORIGIN: baseURL,
+      },
+    },
+  ],
 });

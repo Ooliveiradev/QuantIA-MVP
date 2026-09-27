@@ -8,13 +8,16 @@ import {
 } from "@/lib/reporte/validation";
 import { guardReporteRequest } from "@/lib/security/reporte-guard";
 import { getSupabaseAdmin } from "@/lib/supabase/server";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { validatePdfFile } from "@/lib/upload/validation";
+import { getBetaAccess, accessDenied } from "@/lib/auth/session";
+import { guardIdentityRate } from "@/lib/auth/guards";
+
 import type { ReporteApiResponse, ReporteInput } from "@/types/reporte";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request): Promise<NextResponse<ReporteApiResponse>> {
+export async function POST(
+  request: Request,
+): Promise<NextResponse<ReporteApiResponse>> {
   // 1. Guarda de requisição: origem, tamanho e rate limiting por IP
   const rejection = guardReporteRequest(request);
   if (rejection) {
@@ -23,6 +26,11 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
       { status: rejection.status, headers: rejection.headers },
     );
   }
+
+  const access = await getBetaAccess();
+  if (!access.authorized) return accessDenied(access);
+  const identityRejection = guardIdentityRate(access.userId, "reportes");
+  if (identityRejection) return identityRejection;
 
   const contentType = request.headers.get("content-type") || "";
   let rawInput: ReporteInput;
@@ -60,7 +68,9 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
         contextoTecnico,
       };
     } else {
-      const jsonBody = (await request.json().catch(() => null)) as ReporteInput | null;
+      const jsonBody = (await request
+        .json()
+        .catch(() => null)) as ReporteInput | null;
       if (!jsonBody || typeof jsonBody !== "object") {
         return NextResponse.json(
           { status: "error", message: "Corpo da requisição JSON inválido." },
@@ -71,7 +81,10 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
     }
   } catch {
     return NextResponse.json(
-      { status: "error", message: "Falha ao processar os dados da requisição." },
+      {
+        status: "error",
+        message: "Falha ao processar os dados da requisição.",
+      },
       { status: 400 },
     );
   }
@@ -95,47 +108,16 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
 
   const { data } = validation;
 
-  // 3. Validação estrita do arquivo de planta caso tenha sido enviado
-  let plantaNome: string | null = null;
-  if (fileToValidate) {
-    const metaVal = validatePdfFile(fileToValidate);
-    if (!metaVal.valid) {
-      return NextResponse.json(
-        { status: "error", message: metaVal.message },
-        { status: 400 },
-      );
-    }
-
-    const pdfBuffer = Buffer.from(await fileToValidate.arrayBuffer());
-    const magicVal = validatePdfFile(fileToValidate, pdfBuffer);
-    if (!magicVal.valid) {
-      return NextResponse.json(
-        { status: "error", message: magicVal.message },
-        { status: 400 },
-      );
-    }
-
-    plantaNome = fileToValidate.name;
-  }
-
-  // 4. Identificação do usuário autenticado (se presente no header Authorization)
-  let userId: string | null = null;
-  const authHeader = request.headers.get("authorization");
-  if (authHeader?.startsWith("Bearer ")) {
-    const token = authHeader.slice(7).trim();
-    if (token) {
-      try {
-        const client = getSupabaseClient();
-        if (client) {
-          const { data: authData } = await client.auth.getUser(token);
-          if (authData?.user?.id) {
-            userId = authData.user.id;
-          }
-        }
-      } catch {
-        // Token inválido ou expirado: prossegue com userId null para não perder o relato do usuário
-      }
-    }
+  // Attachments are not persisted by this beta; do not imply receipt of a PDF.
+  if (fileToValidate || data.incluiPlanta) {
+    return NextResponse.json(
+      {
+        status: "error",
+        message:
+          "Anexos de planta não estão disponíveis nesta beta. Envie apenas a descrição.",
+      },
+      { status: 400 },
+    );
   }
 
   const sanitizedContexto = sanitizeContextoTecnico(data.contextoTecnico);
@@ -144,26 +126,44 @@ export async function POST(request: Request): Promise<NextResponse<ReporteApiRes
   // 5. Persistência no Supabase
   try {
     const admin = getSupabaseAdmin();
-    if (admin) {
-      const { error: insertError } = await admin.from("reportes").insert({
-        id: reporteId,
-        user_id: userId,
-        tipo_problema: data.tipoProblema,
-        descricao: data.descricao,
-        inclui_planta: data.incluiPlanta,
-        consentimento_planta: data.consentimentoPlanta,
-        planta_nome: plantaNome,
-        contexto_tecnico: sanitizedContexto,
-        status: "aberto",
-      });
-
-      if (insertError) {
-        // Se houver erro de banco mas não de sistema, log defensivo
-        console.error("Erro ao persistir reporte no Supabase:", insertError);
-      }
+    if (!admin) {
+      return NextResponse.json(
+        {
+          status: "error",
+          message: "O canal de reportes está temporariamente indisponível.",
+        },
+        { status: 503 },
+      );
     }
-  } catch (err) {
-    console.error("Exceção ao persistir reporte:", err);
+    const { error: insertError } = await admin.from("reportes").insert({
+      id: reporteId,
+      user_id: access.userId,
+      tipo_problema: data.tipoProblema,
+      descricao: data.descricao,
+      inclui_planta: data.incluiPlanta,
+      consentimento_planta: data.consentimentoPlanta,
+      planta_nome: null,
+      contexto_tecnico: sanitizedContexto,
+      status: "aberto",
+    });
+
+    if (insertError) {
+      return NextResponse.json(
+        {
+          status: "error",
+          message: "Não foi possível registrar o relato. Tente novamente.",
+        },
+        { status: 503 },
+      );
+    }
+  } catch {
+    return NextResponse.json(
+      {
+        status: "error",
+        message: "Não foi possível registrar o relato. Tente novamente.",
+      },
+      { status: 503 },
+    );
   }
 
   return NextResponse.json(

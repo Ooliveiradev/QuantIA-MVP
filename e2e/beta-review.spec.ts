@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./authenticated-test";
 import { FAKE_PDF_BYTES, SUCCESS_RESPONSE } from "./fixtures";
 import type { DadosExportacao } from "../src/lib/export/types";
 
@@ -149,11 +149,13 @@ test("múltiplos PDFs mantêm seleção e escopo após erro e retry", async ({
   expect(chamadas).toBe(2);
 });
 
-test("endereço antigo redireciona para o espaço de trabalho", async ({
+test("a apresentação pública permanece disponível com sessão", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/app$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    "Da prancha ao quantitativo",
+  );
 });
 
 test("troca de escopo por teclado persiste após recarregar em celular", async ({

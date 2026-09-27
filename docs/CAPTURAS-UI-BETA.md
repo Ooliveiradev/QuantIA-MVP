@@ -31,3 +31,22 @@ Capturas revisadas visualmente em 27/09/2026 no Chromium do Playwright,
 viewports desktop (1440 × 1000) e celular (390 × 844). Valores, nomes de
 ambientes e materiais são os da fixture acima; a rota usa a própria aplicação,
 sem chave de IA e sem upload de PDF.
+
+## Captura após a proteção da beta (#153)
+
+O script agora autentica pela rota real antes de abrir o workspace. Para reproduzir
+sem dados ou credenciais reais, use o provedor sintético de `e2e/support/auth-server.mjs`
+em uma instância local isolada:
+
+1. Inicie `node e2e/support/auth-server.mjs` (porta 3101).
+2. Inicie o Next na porta 3100 com `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3101`,
+   chave pública `e2e-public-placeholder`, `BETA_ALLOWED_USER_ID=11111111-1111-4111-8111-111111111111`
+   e `APP_ORIGIN=http://localhost:3100`. Esses valores servem apenas à simulação local.
+3. Execute o script com `CAPTURAS_BASE_URL=http://localhost:3100`,
+   `CAPTURAS_EMAIL=beta@example.test` e `CAPTURAS_PASSWORD=synthetic-password`.
+4. Confira novamente os enquadramentos antes de substituir os assets.
+
+Não existe exceção de autenticação na aplicação. O provedor sintético é exclusivo
+dos testes; nunca configure esse provedor ou essas identidades em produção.
+Os assets desta entrega mantêm as capturas aprovadas na #154; o aviso de saída
+e limpeza de dados acrescentado pela #153 fica fora das telas capturadas antigas.

@@ -48,6 +48,22 @@ async function saveWebp(
   return filePath;
 }
 
+async function authenticateCapture(page: import("@playwright/test").Page) {
+  const email = process.env.CAPTURAS_EMAIL;
+  const password = process.env.CAPTURAS_PASSWORD;
+  if (!email || !password) {
+    throw new Error(
+      "Defina CAPTURAS_EMAIL e CAPTURAS_PASSWORD conforme docs/CAPTURAS-UI-BETA.md.",
+    );
+  }
+  const response = await page.request.post(`${baseUrl}/api/auth/login`, {
+    headers: { Origin: new URL(baseUrl).origin },
+    data: { email, password },
+  });
+  if (!response.ok())
+    throw new Error("Não foi possível autenticar para gerar as capturas.");
+}
+
 async function main() {
   await mkdir(outputDirectory, { recursive: true });
   const browser = await chromium.launch({ headless: true });
@@ -57,6 +73,7 @@ async function main() {
       viewport: { width: 1440, height: 1000 },
       deviceScaleFactor: 1,
     });
+    await authenticateCapture(desktop);
     await desktop.goto(`${baseUrl}/app`, { waitUntil: "networkidle" });
     await hideDevelopmentChrome(desktop);
     await expect(
@@ -90,6 +107,7 @@ async function main() {
       isMobile: true,
       hasTouch: true,
     });
+    await authenticateCapture(mobile);
     await mobile.goto(`${baseUrl}/app`, { waitUntil: "networkidle" });
     await hideDevelopmentChrome(mobile);
     await mobile.getByRole("button", { name: sampleName }).click();

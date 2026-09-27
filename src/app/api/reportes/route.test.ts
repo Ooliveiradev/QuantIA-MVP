@@ -5,38 +5,27 @@ vi.mock("server-only", () => ({}));
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mock.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "mock-service-role-key";
 
-// Mock do Supabase
-const { mockAdminClient, mockClient } = vi.hoisted(() => ({
+// Mock da persistência; a autorização de sessão é verificada separadamente.
+const { mockAdminClient } = vi.hoisted(() => ({
   mockAdminClient: {
     from: vi.fn(() => ({
       insert: vi.fn().mockResolvedValue({ error: null }),
     })),
   },
-  mockClient: {
-    auth: {
-      getUser: vi.fn().mockImplementation((token: string) => {
-        if (token === "valid-user-token") {
-          return Promise.resolve({
-            data: { user: { id: "user-uuid-12345" } },
-            error: null,
-          });
-        }
-        return Promise.resolve({ data: { user: null }, error: new Error("Invalid") });
-      }),
-    },
-  },
 }));
-
 vi.mock("@/lib/supabase/server", () => ({
   supabaseAdmin: mockAdminClient,
   getSupabaseAdmin: vi.fn(() => mockAdminClient),
 }));
-
-vi.mock("@/lib/supabase/client", () => ({
-  supabase: mockClient,
-  getSupabaseClient: vi.fn(() => mockClient),
+vi.mock("@/lib/auth/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/auth/session")>()),
+  getBetaAccess: vi
+    .fn()
+    .mockResolvedValue({ authorized: true, userId: "beta-user" }),
 }));
-
+vi.mock("@/lib/auth/guards", () => ({ guardIdentityRate: vi.fn(() => null) }));
+import { getBetaAccess } from "@/lib/auth/session";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { POST } from "./route";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
@@ -44,8 +33,7 @@ function createJsonReporteRequest(
   body: Record<string, unknown>,
   options: { ip?: string; origin?: string; authHeader?: string } = {},
 ): Request {
-  const ip =
-    options.ip ?? `192.168.10.${Math.floor(Math.random() * 200) + 10}`;
+  const ip = options.ip ?? `192.168.10.${Math.floor(Math.random() * 200) + 10}`;
   const headers: Record<string, string> = {
     "content-type": "application/json",
     "x-forwarded-for": ip,
@@ -72,8 +60,7 @@ function createMultipartReporteRequest(
   file?: { name: string; content: string; type: string },
   options: { ip?: string; authHeader?: string } = {},
 ): Request {
-  const ip =
-    options.ip ?? `192.168.20.${Math.floor(Math.random() * 200) + 10}`;
+  const ip = options.ip ?? `192.168.20.${Math.floor(Math.random() * 200) + 10}`;
   const formData = new FormData();
 
   for (const [key, value] of Object.entries(fields)) {
@@ -81,7 +68,10 @@ function createMultipartReporteRequest(
   }
 
   if (file) {
-    formData.append("file", new File([file.content], file.name, { type: file.type }));
+    formData.append(
+      "file",
+      new File([file.content], file.name, { type: file.type }),
+    );
   }
 
   const headers: Record<string, string> = {
@@ -108,7 +98,8 @@ describe("Route Handler: POST /api/reportes", () => {
     it("cria reporte válido com sucesso (201)", async () => {
       const request = createJsonReporteRequest({
         tipoProblema: "area_incorreta",
-        descricao: "A metragem quadrada da cozinha está com 10m2 em vez de 14m2.",
+        descricao:
+          "A metragem quadrada da cozinha está com 10m2 em vez de 14m2.",
       });
 
       const response = await POST(request);
@@ -149,11 +140,12 @@ describe("Route Handler: POST /api/reportes", () => {
   });
 
   describe("Envio com arquivo de planta e LGPD", () => {
-    it("aprova envio com planta quando há consentimento explícito (201)", async () => {
+    it("recusa anexos mesmo com consentimento, pois a beta não os armazena", async () => {
       const request = createMultipartReporteRequest(
         {
           tipoProblema: "ambiente_faltando",
-          descricao: "A varanda gourmet não consta no levantamento de ambientes.",
+          descricao:
+            "A varanda gourmet não consta no levantamento de ambientes.",
           consentimentoPlanta: "true",
         },
         {
@@ -166,16 +158,17 @@ describe("Route Handler: POST /api/reportes", () => {
       const response = await POST(request);
       const json = await response.json();
 
-      expect(response.status).toBe(201);
-      expect(json.status).toBe("ok");
-      expect(json.reporteId).toBeDefined();
+      expect(response.status).toBe(400);
+      expect(json.status).toBe("error");
+      expect(json.message).toContain("Anexos de planta");
     });
 
     it("rejeita envio com planta quando NÃO há consentimento explícito com 400", async () => {
       const request = createMultipartReporteRequest(
         {
           tipoProblema: "ambiente_faltando",
-          descricao: "A varanda gourmet não consta no levantamento de ambientes.",
+          descricao:
+            "A varanda gourmet não consta no levantamento de ambientes.",
           consentimentoPlanta: "false",
         },
         {
@@ -216,11 +209,12 @@ describe("Route Handler: POST /api/reportes", () => {
   });
 
   describe("Identificação de usuário autenticado", () => {
-    it("vincula user_id quando token válido é enviado no cabeçalho Authorization", async () => {
+    it("usa a identidade da sessão, ignorando o cabeçalho Authorization", async () => {
       const request = createJsonReporteRequest(
         {
           tipoProblema: "erro_calculo",
-          descricao: "Total de pisos cerâmicos calculado divergente da memória.",
+          descricao:
+            "Total de pisos cerâmicos calculado divergente da memória.",
         },
         {
           authHeader: "Bearer valid-user-token",
@@ -297,5 +291,62 @@ describe("Route Handler: POST /api/reportes", () => {
       const json = await res.json();
       expect(json.status).toBe("error");
     });
+  });
+});
+
+describe("persistência e acesso da beta", () => {
+  const payload = {
+    tipoProblema: "outro",
+    descricao: "Um relato sem dados privados.",
+  };
+
+  it.each([401, 403, 503] as const)(
+    "nega %s antes de ler ou persistir",
+    async (status) => {
+      vi.mocked(getBetaAccess).mockResolvedValueOnce({
+        authorized: false,
+        status,
+        message: "Acesso negado.",
+      });
+      const request = createJsonReporteRequest(payload);
+      const read = vi.spyOn(request, "json");
+      mockAdminClient.from.mockClear();
+      expect((await POST(request)).status).toBe(status);
+      expect(read).not.toHaveBeenCalled();
+      expect(mockAdminClient.from).not.toHaveBeenCalled();
+    },
+  );
+
+  it("retorna indisponibilidade quando o banco não está configurado", async () => {
+    vi.mocked(getSupabaseAdmin).mockReturnValueOnce(null);
+    const response = await POST(createJsonReporteRequest(payload));
+    expect(response.status).toBe(503);
+    expect((await response.json()).reporteId).toBeUndefined();
+  });
+
+  it("não retorna sucesso nem vaza detalhes quando a gravação falha", async () => {
+    mockAdminClient.from.mockReturnValueOnce({
+      insert: vi
+        .fn()
+        .mockResolvedValue({ error: { message: "private-database-detail" } }),
+    });
+    const response = await POST(createJsonReporteRequest(payload));
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("private-database-detail");
+  });
+
+  it("persiste exclusivamente o user_id autorizado no servidor", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    mockAdminClient.from.mockReturnValueOnce({ insert });
+    expect(
+      (
+        await POST(
+          createJsonReporteRequest({ ...payload, user_id: "attacker" }),
+        )
+      ).status,
+    ).toBe(201);
+    expect(insert).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: "beta-user", planta_nome: null }),
+    );
   });
 });

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getBetaAccess, accessDenied } from "@/lib/auth/session";
+import { guardIdentityRate } from "@/lib/auth/guards";
 import { z } from "zod";
 
 import { auditarCadeia } from "@/lib/auditor/auditor";
@@ -11,13 +13,22 @@ import {
   type ExtractionErrorCode,
 } from "@/lib/ia/extract";
 import { EXTRACT_AMBIENTES_PROMPT_VERSION } from "@/lib/ia/prompt";
-import { extrairMultiDocumentos, type DocumentoEntradaMulti } from "@/lib/ia/multi-extract";
+import {
+  extrairMultiDocumentos,
+  type DocumentoEntradaMulti,
+} from "@/lib/ia/multi-extract";
 import { inferirDisciplinaPorNomeArquivo } from "@/lib/ia/disciplinas/classificador";
 import { guardExtractRequest } from "@/lib/security/request-guard";
 import { validatePdfFile } from "@/lib/upload/validation";
 import type { ExtractApiResponse } from "@/types/upload";
-import type { DisciplinaDocumento, ExtracaoMultiDocumento } from "@/types/multidocumento";
-import type { FiltroResolucaoComposicao, ParametroProprioUsuario } from "@/types/composicao";
+import type {
+  DisciplinaDocumento,
+  ExtracaoMultiDocumento,
+} from "@/types/multidocumento";
+import type {
+  FiltroResolucaoComposicao,
+  ParametroProprioUsuario,
+} from "@/types/composicao";
 
 // Buffer/Node APIs são necessários para lidar com o PDF — não roda no Edge Runtime.
 export const runtime = "nodejs";
@@ -26,14 +37,16 @@ export const maxDuration = 60;
 // 50s deixa 10s de margem de segurança antes do encerramento forçado da plataforma em 60s (issue #78).
 const GEMINI_TIMEOUT_MS = 50_000;
 
-const parametrosPropriosSchema = z.array(z.object({
-  codigoComposicao: z.string().min(1),
-  coeficienteConsumo: z.number().finite().nonnegative().optional(),
-  margemPerda: z.number().finite().min(0).max(1).optional(),
-  descricaoCustomizada: z.string().optional(),
-  observacoes: z.string().optional(),
-  dataCriacao: z.string().optional(),
-}));
+const parametrosPropriosSchema = z.array(
+  z.object({
+    codigoComposicao: z.string().min(1),
+    coeficienteConsumo: z.number().finite().nonnegative().optional(),
+    margemPerda: z.number().finite().min(0).max(1).optional(),
+    descricaoCustomizada: z.string().optional(),
+    observacoes: z.string().optional(),
+    dataCriacao: z.string().optional(),
+  }),
+);
 
 const HTTP_STATUS_BY_ERROR_CODE: Record<ExtractionErrorCode, number> = {
   EMPTY_RESPONSE: 502,
@@ -58,6 +71,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const access = await getBetaAccess();
+  if (!access.authorized) return accessDenied(access);
+  const identityRejection = guardIdentityRate(access.userId, "extract");
+  if (identityRejection) return identityRejection;
+
   let formData: FormData;
 
   try {
@@ -72,7 +90,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const multiFiles = formData.getAll("files").filter((f): f is File => f instanceof File);
+  const multiFiles = formData
+    .getAll("files")
+    .filter((f): f is File => f instanceof File);
   const singleFile = formData.get("file");
   const files: File[] =
     multiFiles.length > 0
@@ -110,7 +130,9 @@ export async function POST(request: Request) {
   const paramPropriosRaw = formData.get("parametrosProprios");
   if (typeof paramPropriosRaw === "string" && paramPropriosRaw.trim()) {
     try {
-      const parsed = parametrosPropriosSchema.safeParse(JSON.parse(paramPropriosRaw));
+      const parsed = parametrosPropriosSchema.safeParse(
+        JSON.parse(paramPropriosRaw),
+      );
       if (!parsed.success) {
         return NextResponse.json<ExtractApiResponse>(
           { status: "error", message: "Parâmetros próprios inválidos." },
@@ -136,13 +158,21 @@ export async function POST(request: Request) {
   const areaLajeRaw = formData.get("areaLajeTrelicadaM2");
   const estimativaEstrutura = estimativaEstruturaRaw === "true";
   const lajeConfirmada = lajeConfirmadaRaw === "true";
-  const areaLaje = typeof areaLajeRaw === "string" && areaLajeRaw.trim()
-    ? Number(areaLajeRaw)
-    : undefined;
+  const areaLaje =
+    typeof areaLajeRaw === "string" && areaLajeRaw.trim()
+      ? Number(areaLajeRaw)
+      : undefined;
   if (
-    (estimativaEstruturaRaw !== null && estimativaEstruturaRaw !== "true" && estimativaEstruturaRaw !== "false") ||
-    (lajeConfirmadaRaw !== null && lajeConfirmadaRaw !== "true" && lajeConfirmadaRaw !== "false") ||
-    (lajeConfirmada && (areaLaje === undefined || !Number.isFinite(areaLaje) || areaLaje <= 0)) ||
+    (estimativaEstruturaRaw !== null &&
+      estimativaEstruturaRaw !== "true" &&
+      estimativaEstruturaRaw !== "false") ||
+    (lajeConfirmadaRaw !== null &&
+      lajeConfirmadaRaw !== "true" &&
+      lajeConfirmadaRaw !== "false") ||
+    (lajeConfirmada &&
+      (areaLaje === undefined ||
+        !Number.isFinite(areaLaje) ||
+        areaLaje <= 0)) ||
     (!lajeConfirmada && areaLaje !== undefined)
   ) {
     return NextResponse.json<ExtractApiResponse>(
@@ -180,7 +210,7 @@ export async function POST(request: Request) {
       const msg =
         files.length > 1
           ? `${file.name}: ${metaValidation.message}`
-          : metaValidation.message ?? "Envie um arquivo no formato PDF.";
+          : (metaValidation.message ?? "Envie um arquivo no formato PDF.");
       return NextResponse.json<ExtractApiResponse>(
         { status: "error", message: msg },
         { status: 400 },
@@ -193,7 +223,7 @@ export async function POST(request: Request) {
       const msg =
         files.length > 1
           ? `${file.name}: ${magicValidation.message}`
-          : magicValidation.message ?? "Envie um arquivo no formato PDF.";
+          : (magicValidation.message ?? "Envie um arquivo no formato PDF.");
       return NextResponse.json<ExtractApiResponse>(
         { status: "error", message: msg },
         { status: 400 },
@@ -298,4 +328,3 @@ export async function POST(request: Request) {
     );
   }
 }
-

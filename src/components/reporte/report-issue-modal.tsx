@@ -30,12 +30,7 @@ interface ReportSuccessViewProps {
 function ReportSuccessView({ onClose }: ReportSuccessViewProps) {
   return (
     <div className="my-4 flex flex-col items-center justify-center gap-3 rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-6 text-center text-foreground">
-      <Icon
-        name="check_circle"
-        size={42}
-        className="text-emerald-500"
-        fill
-      />
+      <Icon name="check_circle" size={42} className="text-emerald-500" fill />
       <div className="flex flex-col gap-1">
         <h3 className="font-semibold text-base">Relato enviado com sucesso!</h3>
         <p className="text-sm text-muted-foreground">
@@ -43,7 +38,13 @@ function ReportSuccessView({ onClose }: ReportSuccessViewProps) {
           analisado para aprimorar os próximos cálculos.
         </p>
       </div>
-      <DialogClose render={<Button className="mt-2" onClick={onClose}>Concluir</Button>} />
+      <DialogClose
+        render={
+          <Button className="mt-2" onClick={onClose}>
+            Concluir
+          </Button>
+        }
+      />
     </div>
   );
 }
@@ -52,7 +53,9 @@ interface TechnicalContextInspectorProps {
   contexto?: Partial<ContextoTecnicoReporte>;
 }
 
-function TechnicalContextInspector({ contexto }: TechnicalContextInspectorProps) {
+function TechnicalContextInspector({
+  contexto,
+}: TechnicalContextInspectorProps) {
   const [showTechContext, setShowTechContext] = useState(false);
 
   return (
@@ -92,7 +95,9 @@ function TechnicalContextInspector({ contexto }: TechnicalContextInspectorProps)
           </div>
           <div>
             <strong>Resultado Calculado:</strong>{" "}
-            {contexto?.resultadoCalculo ? "Presente (anexado)" : "Não disponível"}
+            {contexto?.resultadoCalculo
+              ? "Presente (anexado)"
+              : "Não disponível"}
           </div>
         </div>
       )}
@@ -106,34 +111,23 @@ interface ReportIssueFormProps {
   onCancel: () => void;
 }
 
-function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps) {
-  const [tipoProblema, setTipoProblema] = useState<TipoProblema>("area_incorreta");
+function ReportIssueForm({
+  contexto,
+  onSuccess,
+  onCancel,
+}: ReportIssueFormProps) {
+  const [tipoProblema, setTipoProblema] =
+    useState<TipoProblema>("area_incorreta");
   const [descricao, setDescricao] = useState("");
-  const [plantaFile, setPlantaFile] = useState<File | null>(null);
-  const [consentimento, setConsentimento] = useState(false);
+
   const [errorMessage, setErrorMessage] = useState("");
   const [isPending, startTransition] = useTransition();
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setPlantaFile(file);
-    if (!file) {
-      setConsentimento(false);
-    }
-  };
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (descricao.trim().length < 5) {
       setErrorMessage("A descrição deve ter pelo menos 5 caracteres.");
-      return;
-    }
-
-    if (plantaFile && !consentimento) {
-      setErrorMessage(
-        "É obrigatório confirmar o consentimento para envio do arquivo da planta.",
-      );
       return;
     }
 
@@ -148,7 +142,8 @@ function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps
           extracaoJson: contexto?.extracaoJson ?? null,
           resultadoCalculo: contexto?.resultadoCalculo ?? null,
           inconsistencias: contexto?.inconsistencias ?? null,
-          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : null,
+          userAgent:
+            typeof navigator !== "undefined" ? navigator.userAgent : null,
           url: typeof window !== "undefined" ? window.location.href : null,
           timestamp: new Date().toISOString(),
         };
@@ -156,12 +151,8 @@ function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps
         const formData = new FormData();
         formData.append("tipoProblema", tipoProblema);
         formData.append("descricao", descricao.trim());
-        formData.append("consentimentoPlanta", String(consentimento));
+        formData.append("consentimentoPlanta", "false");
         formData.append("contextoTecnico", JSON.stringify(fullContexto));
-
-        if (plantaFile) {
-          formData.append("file", plantaFile);
-        }
 
         const response = await fetch("/api/reportes", {
           method: "POST",
@@ -169,19 +160,25 @@ function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps
         });
 
         if (!response.ok) {
-          const errorData = (await response.json().catch(() => null)) as ReporteApiResponse | null;
+          const errorData = (await response
+            .json()
+            .catch(() => null)) as ReporteApiResponse | null;
           setErrorMessage(
-            errorData?.message || "Ocorreu um erro ao enviar o relato. Tente novamente.",
+            errorData?.message ||
+              "Ocorreu um erro ao enviar o relato. Tente novamente.",
           );
           return;
         }
 
-        const data = (await response.json().catch(() => null)) as ReporteApiResponse | null;
+        const data = (await response
+          .json()
+          .catch(() => null)) as ReporteApiResponse | null;
         if (data?.status === "ok") {
           onSuccess();
         } else {
           setErrorMessage(
-            data?.message || "Ocorreu um erro ao enviar o relato. Tente novamente.",
+            data?.message ||
+              "Ocorreu um erro ao enviar o relato. Tente novamente.",
           );
         }
       } catch {
@@ -251,55 +248,28 @@ function ReportIssueForm({ contexto, onSuccess, onCancel }: ReportIssueFormProps
         />
       </div>
 
-      {/* Upload opcional de planta com trava LGPD */}
-      <div className="flex flex-col gap-2 rounded-lg border border-border/80 bg-muted/30 p-3.5">
-        <label htmlFor="planta-upload" className="flex items-center gap-2 cursor-pointer">
-          <Icon name="attach_file" size={18} className="text-muted-foreground" />
-          <span className="text-xs font-semibold text-foreground uppercase tracking-wider">
-            Anexar planta em PDF (Opcional)
-          </span>
-        </label>
-        <p className="text-xs text-muted-foreground">
-          Enviar o PDF da planta permite reproduzir exatamente a extração com o
-          modelo de IA.
-        </p>
-
-        <input
-          type="file"
-          accept="application/pdf,.pdf"
-          id="planta-upload"
-          aria-label="Anexar planta em PDF (Opcional)"
-          onChange={handleFileChange}
-          className="text-xs file:mr-2 file:rounded-md file:border-0 file:bg-secondary file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-secondary-foreground hover:file:bg-secondary/80"
-        />
-
-        {plantaFile && (
-          <div className="mt-2 flex items-start gap-2.5 rounded-md border border-amber-500/30 bg-amber-500/10 p-2.5 text-xs text-foreground">
-            <input
-              type="checkbox"
-              id="consentimento-lgpd"
-              checked={consentimento}
-              onChange={(e) => setConsentimento(e.target.checked)}
-              className="mt-0.5 size-4 rounded border-border text-primary focus:ring-ring"
-              required
-            />
-            <label htmlFor="consentimento-lgpd" className="leading-relaxed">
-              <strong>Consentimento de privacidade:</strong> Concordo em
-              compartilhar o arquivo da planta baixa para fins exclusivos de
-              diagnóstico técnico e melhoria contínua dos modelos do QuantIA.
-            </label>
-          </div>
-        )}
-      </div>
-
+      <p className="rounded-md bg-muted p-3 text-xs leading-5 text-muted-foreground">
+        Nesta beta, envie apenas a descrição e o contexto técnico. Não inclua
+        dados pessoais. O canal não recebe anexos de plantas.
+      </p>
       <TechnicalContextInspector contexto={contexto} />
 
       <DialogFooter>
-        <DialogClose render={<Button variant="outline" type="button" onClick={onCancel}>Cancelar</Button>} />
+        <DialogClose
+          render={
+            <Button variant="outline" type="button" onClick={onCancel}>
+              Cancelar
+            </Button>
+          }
+        />
         <Button type="submit" disabled={isPending}>
           {isPending ? (
             <span className="flex items-center gap-1.5">
-              <Icon name="progress_activity" size={16} className="animate-spin" />
+              <Icon
+                name="progress_activity"
+                size={16}
+                className="animate-spin"
+              />
               Enviando...
             </span>
           ) : (
@@ -355,8 +325,8 @@ export function ReportIssueModal({
             <DialogTitle>Reportar problema</DialogTitle>
           </div>
           <DialogDescription>
-            Ajude a aprimorar o QuantIA. Seu relato gera diagnósticos técnicos para
-            evolução do motor de extração e cálculo.
+            Ajude a aprimorar o QuantIA. Seu relato gera diagnósticos técnicos
+            para evolução do motor de extração e cálculo.
           </DialogDescription>
         </DialogHeader>
 
