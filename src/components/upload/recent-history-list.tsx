@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { formatarNumeroPtBr } from "@/lib/calculator/format";
 import type { HistoricoItem } from "@/lib/history/storage";
 
 interface RecentHistoryListProps {
@@ -31,20 +32,19 @@ export function RecentHistoryList({
   onRemoveHistory,
   onClearHistory,
 }: RecentHistoryListProps) {
-  if (itens.length === 0) return null;
-
   return (
-    <div className="mt-4 rounded-xl border border-border/80 bg-card/60 p-3.5">
+    <section aria-label="Histórico local" className="border-t pt-5">
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
           <Icon name="history" size={16} className="text-muted-foreground" />
-          <span>Orçamentos Recentes na Sessão</span>
+          <h2 className="text-base">Histórico neste navegador</h2>
           <span className="text-[10px] rounded-full bg-muted px-1.5 py-0.2 text-muted-foreground">
             {itens.length}
           </span>
         </div>
         <button
           type="button"
+          disabled={itens.length === 0}
           onClick={onClearHistory}
           className="text-[11px] text-muted-foreground hover:text-destructive transition-colors"
           title="Limpar todos os orçamentos recentes"
@@ -52,6 +52,15 @@ export function RecentHistoryList({
           Limpar
         </button>
       </div>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Resultados salvos neste dispositivo, sem sincronização com uma conta. O
+        PDF original não é guardado aqui.
+      </p>
+      {itens.length === 0 && (
+        <p className="py-3 text-sm text-muted-foreground">
+          Nenhum levantamento salvo neste navegador.
+        </p>
+      )}
 
       <div className="flex flex-col divide-y divide-border/50">
         {itens.map((item) => (
@@ -67,8 +76,11 @@ export function RecentHistoryList({
               <span className="truncate w-full font-medium text-foreground hover:text-primary">
                 {item.fileName}
               </span>
-              <span className="text-[10px] text-muted-foreground">
-                {item.areaTotalM2.toFixed(1)} m² • {item.ambientesCount} ambientes • {formatarDataHora(item.timestamp)}
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {item.isSample && "Demonstração fictícia • "}
+                {formatarNumeroPtBr(item.areaTotalM2)} m² •{" "}
+                {item.ambientesCount} ambientes •{" "}
+                {formatarDataHora(item.timestamp)}
               </span>
             </button>
 
@@ -77,6 +89,7 @@ export function RecentHistoryList({
                 variant="outline"
                 size="sm"
                 onClick={() => onSelectHistory(item)}
+                aria-label={`Abrir ${item.fileName}`}
                 className="h-6 px-2 text-[11px]"
               >
                 Abrir
@@ -93,6 +106,6 @@ export function RecentHistoryList({
           </div>
         ))}
       </div>
-    </div>
+    </section>
   );
 }

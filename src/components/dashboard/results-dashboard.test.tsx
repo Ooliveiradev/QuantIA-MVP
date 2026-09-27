@@ -71,7 +71,7 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    expect(screen.getByText(/área total extraída/i)).toBeDefined();
+    expect(screen.getByText(/área dos ambientes/i)).toBeDefined();
     expect(screen.getByText("50,00")).toBeDefined();
   });
 
@@ -108,7 +108,7 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toBeDefined();
+    expect(screen.getByRole("status")).toBeDefined();
     expect(screen.getByText("1 ponto precisa de atenção")).toBeDefined();
     expect(
       screen.getByText("Cozinha: sem área informada na planta."),
@@ -153,7 +153,7 @@ describe("ResultsDashboard Component", () => {
       />,
     );
 
-    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
+    expect(screen.getByText(/Ambientes para revisão/i)).toBeDefined();
     expect(screen.getByDisplayValue("Quarto 1")).toBeDefined();
 
     // Edita a área de 10 para 20
@@ -186,18 +186,28 @@ describe("ResultsDashboard Component", () => {
     );
 
     // No modo completo, ambos os cards estão visíveis
-    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
+    expect(screen.getByText(/Ambientes para revisão/i)).toBeDefined();
     expect(screen.getByText(/Quantitativo de Materiais/i)).toBeDefined();
 
     // Clica para ver apenas Materiais
     fireEvent.click(screen.getByRole("button", { name: /Materiais \(\d+\)/i }));
-    expect(screen.queryByText(/Ambientes Auditados na Prancha/i)).toBeNull();
+    expect(
+      screen
+        .getByText(/Ambientes para revisão/i)
+        .closest("section")
+        ?.classList.contains("hidden"),
+    ).toBe(true);
     expect(screen.getByText(/Quantitativo de Materiais/i)).toBeDefined();
 
     // Clica para ver apenas Ambientes
     fireEvent.click(screen.getByRole("button", { name: /Ambientes \(1\)/i }));
-    expect(screen.getByText(/Ambientes Auditados na Prancha/i)).toBeDefined();
-    expect(screen.queryByText(/Quantitativo de Materiais/i)).toBeNull();
+    expect(screen.getByText(/Ambientes para revisão/i)).toBeDefined();
+    expect(
+      screen
+        .getByText(/Quantitativo de Materiais/i)
+        .closest("section")
+        ?.classList.contains("hidden"),
+    ).toBe(true);
   });
 
   it("integra esquadrias e pé-direito extraído nas premissas e no cálculo de paredes", () => {
@@ -242,7 +252,7 @@ describe("ResultsDashboard Component", () => {
     );
 
     // Deve exibir indicação de pé-direito extraído
-    expect(screen.getByText(/Pé-direito extraído \(2.90m\)/i)).toBeDefined();
+    expect(screen.getByText(/Pé-direito extraído \(2,90 m\)/i)).toBeDefined();
     // Deve conter Emboço e Pintura na tabela
     expect(screen.getByText("Emboço e Reboco Interno")).toBeDefined();
     expect(

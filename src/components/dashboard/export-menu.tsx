@@ -110,7 +110,7 @@ export function ExportMenu({ dados }: ExportMenuProps) {
             />
 
             <div
-              className="absolute right-0 z-50 mt-1.5 w-72 origin-top-right rounded-lg border border-border bg-card p-1.5 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+              className="absolute left-0 z-50 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-card p-1.5 shadow-lg animate-in fade-in zoom-in-95 duration-100 sm:left-auto sm:right-0"
               role="menu"
               aria-orientation="vertical"
             >
@@ -140,7 +140,9 @@ export function ExportMenu({ dados }: ExportMenuProps) {
                 </span>
                 <div className="flex flex-col text-left">
                   <div className="flex items-center gap-1">
-                    <span className="font-semibold">Planilha Excel (.xlsx)</span>
+                    <span className="font-semibold">
+                      Planilha Excel (.xlsx)
+                    </span>
                     <span className="rounded bg-primary/10 text-primary px-1 text-[9px] font-bold">
                       Personalizar
                     </span>

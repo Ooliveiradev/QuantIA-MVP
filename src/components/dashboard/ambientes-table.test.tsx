@@ -95,6 +95,11 @@ describe("AmbientesTable Component (RF-05, RF-06 e RF-14)", () => {
     fireEvent.change(inputFiltro, { target: { value: "Despensa" } });
 
     expect(screen.getByLabelText("Nome do ambiente Despensa")).toBeDefined();
-    expect(screen.queryByLabelText("Nome do ambiente Sala de Estar")).toBeNull();
+    expect(
+      screen
+        .getByLabelText("Nome do ambiente Sala de Estar")
+        .closest("tr")
+        ?.classList.contains("hidden"),
+    ).toBe(true);
   });
 });

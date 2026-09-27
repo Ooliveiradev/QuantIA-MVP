@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("fluxo de amostra com 1 clique, parametrização e menu de exportação", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/app");
 
   // 1. Verifica presença do banner de amostras com 1 clique (Marco 3)
   await expect(page.getByText(/Sem prancha no momento\?/i)).toBeVisible();
@@ -13,15 +13,21 @@ test("fluxo de amostra com 1 clique, parametrização e menu de exportação", a
   // 2. Clica na amostra e verifica renderização imediata do dashboard
   await btnAmostra.click();
 
-  await expect(page.getByText(/processado com sucesso/i)).toBeVisible();
-  await expect(page.getByText("Planta Baixa - Residência Unifamiliar (Gabarito).pdf")).toBeVisible();
+  await expect(
+    page.getByText(/Demonstração com dados fictícios/i),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Planta Baixa - Residência Unifamiliar (Gabarito).pdf"),
+  ).toBeVisible();
 
   // Verifica tabelas carregadas
   await expect(
     page.getByText("Quantitativo de materiais", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: "Porcelanato 90x90", exact: true }),
+    page
+      .getByRole("region", { name: "Quantitativo de materiais" })
+      .getByRole("cell", { name: "Porcelanato 90x90", exact: true }),
   ).toBeVisible();
 
   // 3. Testa menu de exportação comercial (Marco 2)
@@ -31,9 +37,15 @@ test("fluxo de amostra com 1 clique, parametrização e menu de exportação", a
   await expect(btnExportar).toBeVisible();
   await btnExportar.click();
 
-  await expect(page.getByRole("menuitem", { name: /planilha excel/i })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /tabela universal/i })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /imprimir \/ salvar pdf/i })).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: /planilha excel/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: /tabela universal/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: /imprimir \/ salvar pdf/i }),
+  ).toBeVisible();
 
   // Fecha o menu clicando no botão novamente
   await btnExportar.click();
@@ -51,7 +63,7 @@ test("fluxo de amostra com 1 clique, parametrização e menu de exportação", a
   // 5. Volta para a tela inicial e verifica que o item está no histórico recente (Marco 3)
   await page.getByRole("button", { name: /enviar outro arquivo/i }).click();
 
-  await expect(page.getByText(/orçamentos recentes na sessão/i)).toBeVisible();
+  await expect(page.getByText(/Histórico neste navegador/i)).toBeVisible();
   await expect(
     page.getByText("Planta Baixa - Residência Unifamiliar (Gabarito).pdf"),
   ).toBeVisible();

@@ -24,7 +24,7 @@ function Dropzone({
 
   function handleDragOver(event: DragEvent<HTMLLabelElement>) {
     event.preventDefault();
-    setIsDragging(true);
+    if (!disabled) setIsDragging(true);
   }
 
   function handleDragLeave(event: DragEvent<HTMLLabelElement>) {
@@ -55,7 +55,7 @@ function Dropzone({
       data-dragging={isDragging || undefined}
       aria-disabled={disabled}
       className={cn(
-        "flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-muted/30 px-6 py-12 text-center transition-colors",
+        "flex min-h-56 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed border-border bg-card px-6 py-10 text-center transition-colors",
         "hover:border-ring hover:bg-muted/50",
         "has-[:focus-visible]:border-ring has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring/50",
         "data-[dragging]:border-ring data-[dragging]:bg-muted/60",
@@ -66,6 +66,7 @@ function Dropzone({
       <input
         id={inputId}
         type="file"
+        aria-label="Selecionar e analisar PDF de arquitetura"
         accept={`${ACCEPTED_FILE_MIME_TYPE},.pdf`}
         disabled={disabled}
         onChange={handleChange}
@@ -85,6 +86,9 @@ function Dropzone({
           <p className="text-sm font-medium text-foreground">
             Arraste sua planta baixa aqui ou clique para selecionar
           </p>
+          <span className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">
+            Selecionar e analisar PDF
+          </span>
           <p className="text-xs text-muted-foreground">PDF, até 10MB</p>
         </>
       )}

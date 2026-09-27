@@ -1,5 +1,6 @@
 import type { PremissasObra } from "@/components/dashboard/project-parameters-bar";
 import type { ResultadoCalculo } from "@/types/calculo";
+import { formatarNumeroPtBr } from "@/lib/calculator/format";
 
 type ResultsPrintHeaderProps = {
   fileName: string;
@@ -43,14 +44,14 @@ export function ResultsPrintHeader({
           <p>Emissão: {formatarDataSegura(timestamp)}</p>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-4 gap-2 text-xs border-t border-border pt-2 text-muted-foreground">
+      <div className="mt-3 grid grid-cols-4 gap-2 text-xs tabular-nums border-t border-border pt-2 text-muted-foreground">
         <div>
           <span className="font-semibold text-foreground">Área Bruta:</span>{" "}
-          {resultado.areaTotalM2.toFixed(2)} m²
+          {formatarNumeroPtBr(resultado.areaTotalM2)} m²
         </div>
         <div>
           <span className="font-semibold text-foreground">Área c/ Perda:</span>{" "}
-          {resultado.areaComPerdaM2.toFixed(2)} m²
+          {formatarNumeroPtBr(resultado.areaComPerdaM2)} m²
         </div>
         <div>
           <span className="font-semibold text-foreground">Perdas:</span>{" "}
@@ -60,7 +61,7 @@ export function ResultsPrintHeader({
         </div>
         <div>
           <span className="font-semibold text-foreground">Pé-direito:</span>{" "}
-          {premissas.peDireitoM} m
+          {formatarNumeroPtBr(premissas.peDireitoM)} m
         </div>
       </div>
     </div>

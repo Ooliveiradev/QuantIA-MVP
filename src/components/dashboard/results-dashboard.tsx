@@ -1,12 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
+import {
+  ResultsHeader,
+  type OrigemResultado,
+} from "@/components/dashboard/results-header";
+import {
+  ResultsDetails,
+  type ViewMode,
+} from "@/components/dashboard/results-details";
 import { AuditorWarning } from "@/components/dashboard/auditor-warning";
-import { AmbientesTable } from "@/components/dashboard/ambientes-table";
-import { MaterialsTable } from "@/components/dashboard/materials-table";
 import { OverviewCard } from "@/components/dashboard/overview-card";
 import {
   ProjectParametersBar,
@@ -16,7 +19,6 @@ import { auditarCadeia } from "@/lib/auditor/auditor";
 import { calcularQuantitativos } from "@/lib/calculator/calculator";
 import { auditarMedicoesConfirmadas } from "@/lib/auditor/medicoes";
 import { ResultsPrintHeader } from "@/components/dashboard/results-print-header";
-import { ExportMenu } from "@/components/dashboard/export-menu";
 import type { DadosExportacao } from "@/lib/export/types";
 import type { Inconsistencia } from "@/types/auditor";
 import type {
@@ -28,10 +30,10 @@ import type { Ambiente, Esquadria } from "@/types/extraction";
 import type { ContextoTecnicoReporte } from "@/types/reporte";
 import type { ScopeItemId } from "@/types/scope";
 
-type ViewMode = "todos" | "ambientes" | "materiais";
-
 type ResultsDashboardProps = {
   fileName: string;
+  projectName?: string;
+  origem?: OrigemResultado;
   resultado: ResultadoCalculo;
   inconsistencias: Inconsistencia[];
   ambientes?: Ambiente[];
@@ -57,6 +59,8 @@ const PREMISSAS_PADRAO: PremissasObra = {
  */
 function ResultsDashboard({
   fileName,
+  projectName = fileName,
+  origem = "pdf",
   resultado: resultadoInicial,
   inconsistencias: inconsistenciasIniciais,
   ambientes: ambientesIniciais = [],
@@ -81,6 +85,20 @@ function ResultsDashboard({
   const [isCustomizado, setIsCustomizado] = useState(false);
   const [margemGlobalAtiva, setMargemGlobalAtiva] = useState(false);
   const [modoVisualizacao, setModoVisualizacao] = useState<ViewMode>("todos");
+  const [premissasAbertas, setPremissasAbertas] = useState(false);
+  const [ambientesEditados, setAmbientesEditados] = useState(false);
+
+  function handleReview(inconsistencia: Inconsistencia) {
+    const destino =
+      inconsistencia.tipo === "MEDICAO_AUSENTE"
+        ? "revisao-premissas"
+        : inconsistencia.tipo === "CONFIANCA_BAIXA"
+          ? "revisao-materiais"
+          : "revisao-ambientes";
+    setModoVisualizacao("todos");
+    if (destino === "revisao-premissas") setPremissasAbertas(true);
+    requestAnimationFrame(() => document.getElementById(destino)?.focus());
+  }
 
   function handlePremissasChange(novas: PremissasObra) {
     if (novas.margemPerdaPercentual !== premissas.margemPerdaPercentual) {
@@ -105,11 +123,16 @@ function ResultsDashboard({
 
   // Recálculo determinístico em memória quando ambientes ou premissas mudam
   const { resultado, inconsistencias } = useMemo(() => {
+    const historicoSemEdicao =
+      (origem === "historico" || origem === "amostra-historico") &&
+      !ambientesEditados &&
+      !isCustomizado;
     // Se não houver ambientes passados (fallback de compatibilidade), usa o inicial
     if (
-      ambientes.length === 0 &&
-      ambientesIniciais.length === 0 &&
-      !isCustomizado
+      historicoSemEdicao ||
+      (ambientes.length === 0 &&
+        ambientesIniciais.length === 0 &&
+        !isCustomizado)
     ) {
       return {
         resultado: resultadoInicial,
@@ -144,6 +167,7 @@ function ResultsDashboard({
     const novasInconsistencias = auditarCadeia({
       ambientes,
       resultado: novoResultado,
+      divergencias: multiDocumento?.divergencias,
     });
     novasInconsistencias.push(
       ...auditarMedicoesConfirmadas(ambientes, { ...premissas, scopeItemIds }),
@@ -154,6 +178,8 @@ function ResultsDashboard({
       inconsistencias: novasInconsistencias,
     };
   }, [
+    origem,
+    ambientesEditados,
     ambientes,
     ambientesIniciais.length,
     contextoTecnico?.extracaoJson?.esquadrias,
@@ -195,7 +221,7 @@ function ResultsDashboard({
   );
 
   return (
-    <div className="flex w-full flex-col gap-6">
+    <div className="flex min-w-0 w-full flex-col gap-6">
       <ResultsPrintHeader
         fileName={fileName}
         timestamp={contextoTecnico?.timestamp}
@@ -203,32 +229,37 @@ function ResultsDashboard({
         premissas={premissas}
         margemGlobalAtiva={margemGlobalAtiva}
       />
-      {/* Barra de título do arquivo (oculta na impressão) */}
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center print:hidden">
-        <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
-          <Icon
-            name="task_alt"
-            size={18}
-            className="shrink-0 text-foreground"
-          />
-          <span className="truncate text-foreground font-medium">
-            {fileName}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            processado com sucesso
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ExportMenu dados={dadosExportacao} />
-          <Button variant="outline" size="sm" onClick={onReset}>
-            <Icon name="upload_file" size={16} className="mr-1.5" />
-            Enviar outro arquivo
-          </Button>
-        </div>
-      </div>
+      <ResultsHeader
+        fileName={fileName}
+        projectName={projectName}
+        origem={origem}
+        dados={dadosExportacao}
+        onReset={onReset}
+      />
+
+      <OverviewCard
+        areaTotalM2={resultado.areaTotalM2}
+        ambientesCount={ambientes.length}
+        materiaisCount={resultado.itens.length}
+        alertasCount={inconsistencias.length}
+      />
+      <p className="text-sm text-muted-foreground">
+        {inconsistencias.length > 0
+          ? "Próximo passo: confira os pontos de atenção e as premissas antes de exportar."
+          : "Próximo passo: confira os dados e as premissas antes de exportar. A ausência de alertas não substitui a revisão técnica."}
+      </p>
+      <AuditorWarning
+        inconsistencias={inconsistencias}
+        onReview={handleReview}
+      />
 
       {/* Premissas de obra configuráveis (oculta na impressão) */}
-      <div className="print:hidden">
+      <section
+        id="revisao-premissas"
+        tabIndex={-1}
+        aria-label="Revisão de premissas"
+        className="scroll-mt-4 print:hidden"
+      >
         <ProjectParametersBar
           premissas={premissas}
           onChange={handlePremissasChange}
@@ -240,98 +271,21 @@ function ResultsDashboard({
             setIsCustomizado(true);
           }}
           peDireitoExtraido={peDireitoExtraido}
+          expandido={premissasAbertas}
+          onExpandedChange={setPremissasAbertas}
         />
-      </div>
-
-      {/* Alertas do auditor */}
-      <AuditorWarning inconsistencias={inconsistencias} />
-
-      {/* Card de visão geral */}
-      <OverviewCard areaTotalM2={resultado.areaTotalM2} />
-
-      {/* Seletor de Modo de Exibição (oculto na impressão) */}
-      <div className="flex items-center justify-between border-b border-border/80 pb-2 print:hidden">
-        <div className="flex items-center gap-1 rounded-lg bg-muted/60 p-1">
-          <button
-            type="button"
-            onClick={() => setModoVisualizacao("todos")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              modoVisualizacao === "todos"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon name="view_agenda" size={16} />
-            Visão Completa
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoVisualizacao("ambientes")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              modoVisualizacao === "ambientes"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon name="room_preferences" size={16} />
-            Ambientes ({ambientes.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoVisualizacao("materiais")}
-            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-              modoVisualizacao === "materiais"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon name="inventory_2" size={16} />
-            Materiais ({resultado.itens.length})
-          </button>
-        </div>
-      </div>
-
-      {/* Seção 1: Ambientes Extraídos & Edição Inline */}
-      {(modoVisualizacao === "todos" || modoVisualizacao === "ambientes") && (
-        <Card className="print:border-none print:shadow-none">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Icon
-                    name="room_preferences"
-                    size={20}
-                    className="text-primary"
-                  />
-                  Ambientes Auditados na Prancha
-                </CardTitle>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Revise os nomes, áreas e acabamentos extraídos. Qualquer
-                  ajuste recalcula os materiais instantaneamente.
-                </p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <AmbientesTable ambientes={ambientes} onChange={setAmbientes} />
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Seção 2: Quantitativo de Materiais com Confiança */}
-      {(modoVisualizacao === "todos" || modoVisualizacao === "materiais") && (
-        <Card className="print:border-none print:shadow-none">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Icon name="inventory_2" size={20} className="text-primary" />
-              <span>Quantitativo de materiais</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-0">
-            <MaterialsTable itens={resultado.itens} />
-          </CardContent>
-        </Card>
-      )}
+      </section>
+      <ResultsDetails
+        ambientes={ambientes}
+        resultado={resultado}
+        modoVisualizacao={modoVisualizacao}
+        ambientesEditados={ambientesEditados}
+        onViewChange={setModoVisualizacao}
+        onAmbientesChange={(novos) => {
+          setAmbientes(novos);
+          setAmbientesEditados(true);
+        }}
+      />
     </div>
   );
 }

@@ -232,7 +232,7 @@ body {
     background-size: 32px 32px;
   }
 
-  body:has([data-design-reference]) > button[aria-label="Reportar problema"] {
+  body:has([data-design-reference]) > footer {
     display: none !important;
   }
 }
@@ -244,5 +244,40 @@ body {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  #workspace {
+    width: 100%;
+    padding: 0;
+  }
+
+  #workspace [data-slot="table-container"] {
+    overflow: visible;
+  }
+
+  #workspace table {
+    table-layout: fixed;
+    font-size: 10px;
+  }
+
+  #workspace :is(th, td) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px;
+  }
+
+  #workspace tr {
+    break-inside: avoid;
+  }
+
+  #workspace [data-print-value] > * {
+    display: none;
+  }
+
+  #workspace [data-print-value]::after {
+    content: attr(data-print-value);
   }
 }

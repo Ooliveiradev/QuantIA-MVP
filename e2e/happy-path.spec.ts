@@ -9,7 +9,7 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
     await route.fulfill({ json: SUCCESS_RESPONSE });
   });
 
-  await page.goto("/");
+  await page.goto("/app");
 
   await page.locator('input[type="file"]').setInputFiles({
     name: "planta-baixa.pdf",
@@ -27,10 +27,14 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
   // Uma linha por acabamento informado na planta, e não um "Piso" único
   // somando tudo (issue #72). O "Piso" que resta é o ambiente sem acabamento.
   await expect(
-    page.getByRole("cell", { name: "Porcelanato 90x90", exact: true }),
+    page
+      .getByRole("region", { name: "Quantitativo de materiais" })
+      .getByRole("cell", { name: "Porcelanato 90x90", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("cell", { name: "Laminado", exact: true }),
+    page
+      .getByRole("region", { name: "Quantitativo de materiais" })
+      .getByRole("cell", { name: "Laminado", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("cell", { name: "Piso", exact: true }),
@@ -45,7 +49,7 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
   // `filter`: o Next mantém um `role="alert"` vazio como anunciador de rota,
   // e o seletor puro casaria os dois.
   await expect(
-    page.getByRole("alert").filter({ hasText: /precisam? de atenção/ }),
+    page.getByRole("status").filter({ hasText: /precisam? de atenção/ }),
   ).toContainText("Banheiro");
 
   await page.getByRole("button", { name: /enviar outro arquivo/i }).click();
@@ -59,7 +63,7 @@ test("memória de cálculo expõe a fonte e a data do índice usado", async ({
     await route.fulfill({ json: SUCCESS_RESPONSE });
   });
 
-  await page.goto("/");
+  await page.goto("/app");
 
   await page.locator('input[type="file"]').setInputFiles({
     name: "planta-baixa.pdf",
@@ -68,7 +72,10 @@ test("memória de cálculo expõe a fonte e a data do índice usado", async ({
   });
 
   await page
-    .getByRole("cell", { name: "Porcelanato 90x90", exact: true })
+    .getByRole("button", {
+      name: "Memória de cálculo de Porcelanato 90x90",
+      exact: true,
+    })
     .click();
 
   // A linha inteira, não o `<span>` do rótulo: é ela que carrega o texto da memória.
