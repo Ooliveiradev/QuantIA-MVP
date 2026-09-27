@@ -21,7 +21,7 @@ function UploadStageIndicator({ stage }: UploadStageIndicatorProps) {
     <div
       role="status"
       aria-live="polite"
-      className="flex w-full items-center justify-center gap-2 rounded-xl border border-border bg-muted/30 px-6 py-12 text-sm font-medium text-foreground"
+      className="flex min-h-56 w-full items-center justify-center gap-2 rounded-lg border border-border bg-card px-6 py-12 text-sm font-medium text-foreground"
     >
       <Icon
         name="progress_activity"

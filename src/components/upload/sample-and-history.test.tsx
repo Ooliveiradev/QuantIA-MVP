@@ -58,9 +58,11 @@ describe("RecentHistoryList (Marco 3)", () => {
     );
 
     expect(screen.getByText("Projeto Exemplo 01.pdf")).toBeDefined();
-    expect(screen.getByText(/150.0 m²/i)).toBeDefined();
+    expect(screen.getByText(/150,00 m²/i)).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "Abrir" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Abrir Projeto Exemplo 01.pdf" }),
+    );
     expect(handleSelect).toHaveBeenCalledWith(ITENS_MOCK[0]);
   });
 

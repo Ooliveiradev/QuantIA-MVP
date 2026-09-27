@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { ProjectMeasurementsFields } from "@/components/dashboard/project-measurements-fields";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { formatarNumeroPtBr } from "@/lib/calculator/format";
 
 export interface PremissasObra {
   margemPerdaPercentual: number;
@@ -23,6 +25,8 @@ interface ProjectParametersBarProps {
   margemGlobalAtiva?: boolean;
   onToggleMargemGlobal?: (ativa: boolean) => void;
   peDireitoExtraido?: number | null;
+  expandido?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 /**
@@ -38,8 +42,12 @@ export function ProjectParametersBar({
   margemGlobalAtiva = false,
   onToggleMargemGlobal,
   peDireitoExtraido,
+  expandido: expandidoControlado,
+  onExpandedChange,
 }: ProjectParametersBarProps) {
-  const [expandido, setExpandido] = useState(false);
+  const [expandidoLocal, setExpandidoLocal] = useState(false);
+  const expandido = expandidoControlado ?? expandidoLocal;
+  const setExpandido = onExpandedChange ?? setExpandidoLocal;
 
   return (
     <div className="rounded-lg border border-border/80 bg-card p-4 shadow-sm transition-colors">
@@ -49,7 +57,7 @@ export function ProjectParametersBar({
             <Icon name="tune" size={18} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-foreground">
                 Premissas de Obra
               </span>
@@ -59,7 +67,8 @@ export function ProjectParametersBar({
                 </span>
               ) : peDireitoExtraido ? (
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  Pé-direito extraído ({peDireitoExtraido.toFixed(2)}m)
+                  Pé-direito extraído ({formatarNumeroPtBr(peDireitoExtraido)}{" "}
+                  m)
                 </span>
               ) : (
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
@@ -67,11 +76,11 @@ export function ProjectParametersBar({
                 </span>
               )}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs tabular-nums text-muted-foreground">
               {margemGlobalAtiva
                 ? `Perda global: ${premissas.margemPerdaPercentual}%`
                 : "Perdas padrão por material"}{" "}
-              • Pé-direito: {premissas.peDireitoM.toFixed(2)}m
+              • Pé-direito: {formatarNumeroPtBr(premissas.peDireitoM)} m
             </p>
           </div>
         </div>
@@ -170,7 +179,7 @@ export function ProjectParametersBar({
                   id="input-margem-perda"
                   type="number"
                   min="0"
-                  max="40"
+                  max="50"
                   step="0.5"
                   value={premissas.margemPerdaPercentual}
                   onChange={(e) => {
@@ -213,8 +222,8 @@ export function ProjectParametersBar({
                 <input
                   id="input-pe-direito"
                   type="number"
-                  min="2.0"
-                  max="6.0"
+                  min="1.5"
+                  max="10"
                   step="0.05"
                   value={premissas.peDireitoM}
                   onChange={(e) => {
@@ -231,95 +240,19 @@ export function ProjectParametersBar({
                   className="w-24 rounded-md border border-input bg-background px-3 py-1.5 text-sm tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
                 <span className="text-xs text-muted-foreground">
-                  (Padrão: 2.70m para corte residencial)
+                  (Premissa padrão: 2,70 m)
                 </span>
               </div>
             </div>
           </div>
-          <fieldset className="rounded-md border border-border/70 p-3">
-            <legend className="px-1 text-xs font-semibold">
-              Medições e acabamentos confirmados
-            </legend>
-            <p className="mb-3 text-xs text-muted-foreground">
-              Preencha apenas áreas líquidas medidas e sistemas de material
-              confirmados. Ao informar uma área, você confirma o acabamento
-              descrito no campo. Deixe em branco quando faltar medida ou
-              especificação.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(
-                [
-                  [
-                    "areaAlvenariaLiquidaM2",
-                    "Bloco cerâmico 9×19×19 e argamassa 1:2:8 (m² líquidos)",
-                  ],
-                  [
-                    "areaFachadaLiquidaM2",
-                    "Fachada chapisco, emboço hidrófugo e pintura acrílica (m² líquidos)",
-                  ],
-                  [
-                    "areaRevestimentoParedeM2",
-                    "Azulejo de parede em áreas molhadas (m² líquidos)",
-                  ],
-                ] as const
-              ).map(([chave, rotulo]) => (
-                <label key={chave} className="text-xs font-medium">
-                  <span className="mb-1 block">{rotulo}</span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={premissas[chave] ?? ""}
-                    onChange={(event) => {
-                      const valor =
-                        event.target.value === ""
-                          ? undefined
-                          : Number(event.target.value);
-                      if (
-                        valor === undefined ||
-                        (Number.isFinite(valor) && valor > 0)
-                      ) {
-                        onChange({ ...premissas, [chave]: valor });
-                      }
-                    }}
-                    className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm tabular-nums"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-3 flex flex-wrap gap-4 text-xs">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={premissas.incluirSoleirasGranito ?? false}
-                  onChange={(event) =>
-                    onChange({
-                      ...premissas,
-                      incluirSoleirasGranito: event.target.checked,
-                    })
-                  }
-                />
-                Soleiras de granito especificadas
-              </label>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={premissas.incluirPeitorisGranito ?? false}
-                  onChange={(event) =>
-                    onChange({
-                      ...premissas,
-                      incluirPeitorisGranito: event.target.checked,
-                    })
-                  }
-                />
-                Peitoris de granito especificados
-              </label>
-            </div>
-          </fieldset>
+          <ProjectMeasurementsFields
+            premissas={premissas}
+            onChange={onChange}
+          />
           <p className="mt-3 text-xs text-muted-foreground flex items-center gap-1.5">
             <Icon name="bolt" size={14} className="text-amber-500 shrink-0" />
-            Recálculo determinístico instantâneo sem necessidade de nova
-            consulta de IA.
+            Confira as premissas antes de usar as quantidades em orçamento ou
+            compra.
           </p>
         </div>
       )}

@@ -25,7 +25,7 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
     expect(screen.getByText("Premissas de Obra")).toBeDefined();
     expect(screen.getByText("Premissas padrão")).toBeDefined();
     expect(
-      screen.getByText(/Perdas padrão por material.*Pé-direito:.*2.70m/i),
+      screen.getByText(/Perdas padrão por material.*Pé-direito:.*2,70 m/i),
     ).toBeDefined();
   });
 
@@ -99,7 +99,7 @@ describe("ProjectParametersBar Component (Issue #132)", () => {
       />,
     );
 
-    expect(screen.getByText("Pé-direito extraído (2.80m)")).toBeDefined();
+    expect(screen.getByText("Pé-direito extraído (2,80 m)")).toBeDefined();
   });
 
   it("permite alternar entre Regime Oficial SINAPI e Modo Compra", () => {

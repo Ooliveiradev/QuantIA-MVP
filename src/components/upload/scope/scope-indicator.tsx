@@ -6,11 +6,13 @@ import type { ActiveScope } from "@/types/scope";
 interface ScopeIndicatorProps {
   activeScope: ActiveScope;
   onOpenModal: () => void;
+  disabled?: boolean;
 }
 
 export function ScopeIndicator({
   activeScope,
   onOpenModal,
+  disabled = false,
 }: ScopeIndicatorProps) {
   const itemCount = activeScope.itemIds.length;
   const countLabel = itemCount === 1 ? "1 item" : `${itemCount} itens`;
@@ -18,9 +20,9 @@ export function ScopeIndicator({
   return (
     <div
       data-testid="scope-indicator"
-      className="mb-3 flex items-center justify-between rounded-lg border border-border/60 bg-muted/20 px-3 py-2 text-xs transition-colors hover:bg-muted/40"
+      className="flex flex-wrap items-center justify-between gap-3 border-y py-4 text-sm"
     >
-      <div className="flex items-center gap-2 overflow-hidden text-muted-foreground">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-muted-foreground">
         <Icon
           name="tune"
           size={16}
@@ -29,7 +31,7 @@ export function ScopeIndicator({
         />
         <span className="shrink-0 font-medium">Escopo:</span>
         <span
-          className="truncate font-semibold text-foreground"
+          className="break-words font-semibold text-foreground"
           title={activeScope.name}
         >
           {activeScope.name}
@@ -41,6 +43,7 @@ export function ScopeIndicator({
 
       <button
         type="button"
+        disabled={disabled}
         onClick={onOpenModal}
         className="shrink-0 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded px-1"
         aria-label={`Personalizar escopo de quantificação (atual: ${activeScope.name})`}

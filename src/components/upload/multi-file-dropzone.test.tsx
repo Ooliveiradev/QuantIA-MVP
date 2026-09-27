@@ -6,21 +6,77 @@ import { MultiFileDropzone } from "./multi-file-dropzone";
 describe("MultiFileDropzone Component (Issue #87)", () => {
   afterEach(cleanup);
 
+  it("anuncia arquivos rejeitados e evita nomes duplicados sem perder os PDFs válidos", () => {
+    const onProcess = vi.fn();
+    render(<MultiFileDropzone onProcessFiles={onProcess} />);
+    const pdf = new File(["%PDF-1.4"], "arquitetura.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(screen.getByLabelText("Selecionar PDFs complementares"), {
+      target: {
+        files: [
+          pdf,
+          new File(["texto"], "notas.txt", { type: "text/plain" }),
+          pdf,
+        ],
+      },
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /notas.txt.*formato PDF/,
+    );
+    expect(screen.getByRole("alert").textContent).toMatch(/já selecionado/);
+    expect(
+      screen
+        .getByRole("button", { name: /Processar 1/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    expect(onProcess).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Selecionar PDFs complementares"), {
+      target: {
+        files: [
+          new File(["%PDF-1.4"], "estrutura.pdf", { type: "application/pdf" }),
+        ],
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Processar 2/ }));
+    expect(onProcess.mock.calls[0][0]).toHaveLength(2);
+  });
+
+  it("anuncia PDF acima do limite efetivo por arquivo", () => {
+    render(<MultiFileDropzone onProcessFiles={vi.fn()} />);
+    const file = new File(["%PDF-"], "grande.pdf", { type: "application/pdf" });
+    Object.defineProperty(file, "size", { value: 10 * 1024 * 1024 + 1 });
+    fireEvent.change(screen.getByLabelText("Selecionar PDFs complementares"), {
+      target: { files: [file] },
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(
+      /excede o limite de 10MB/,
+    );
+  });
+
   it("renderiza a área de dropzone com suporte a múltiplos arquivos", () => {
     render(<MultiFileDropzone onProcessFiles={vi.fn()} />);
     expect(
-      screen.getByText(/Arraste pranchas em PDF ou clique para selecionar múltiplos arquivos/i),
+      screen.getByText(
+        /Arraste pranchas em PDF ou clique para selecionar múltiplos arquivos/i,
+      ),
     ).toBeDefined();
     expect(
-      screen.getByText(/Suporta Arquitetônico, Estrutural, Elétrico e Hidrossanitário/i),
+      screen.getByText(
+        /Suporta Arquitetônico, Estrutural, Elétrico e Hidrossanitário/i,
+      ),
     ).toBeDefined();
   });
 
   it("permite adicionar arquivos e alterar a disciplina selecionada", () => {
     const handleProcess = vi.fn();
-    const { container } = render(<MultiFileDropzone onProcessFiles={handleProcess} />);
+    const { container } = render(
+      <MultiFileDropzone onProcessFiles={handleProcess} />,
+    );
 
-    const input = container.querySelector("input[type='file']") as HTMLInputElement;
+    const input = container.querySelector(
+      "input[type='file']",
+    ) as HTMLInputElement;
 
     const file1 = new File(["dummy pdf"], "projeto_estrutural.pdf", {
       type: "application/pdf",

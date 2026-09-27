@@ -106,21 +106,21 @@ describe("MaterialsTable Component", () => {
     ).toBeNull();
   });
 
-  it("suporta expansão e recolhimento via teclado (tecla Enter e Espaço)", () => {
+  it("usa botão nativo para ativação acessível da memória", () => {
     render(<MaterialsTable itens={ITENS_EXEMPLO} />);
 
     const rows = screen.getAllByRole("button");
     const row = rows[1]; // Argamassa Colante ACIII
 
     // Pressionar Enter
-    fireEvent.keyDown(row, { key: "Enter" });
+    fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("true");
     expect(
       screen.getByText(/38,88 m² com perda × consumo de 5,00 kg\/m²/i),
     ).toBeDefined();
 
     // Pressionar Espaço para recolher
-    fireEvent.keyDown(row, { key: " " });
+    fireEvent.click(row);
     expect(row.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -137,9 +137,9 @@ describe("MaterialsTable Component", () => {
     fireEvent.click(rows[0]); // Porcelanato com memoriaEstruturada
 
     expect(screen.getByText("Origem dos Dados")).toBeDefined();
-    expect(screen.getByText("Lido da Prancha")).toBeDefined();
+    expect(screen.getAllByText("Lido da Prancha")[0]).toBeDefined();
     expect(screen.getByText("Grandeza Base & Perda")).toBeDefined();
-    expect(screen.getByText("Composição Normativa")).toBeDefined();
+    expect(screen.getByText("Composição parametrizada")).toBeDefined();
     expect(
       screen.getByText("Fórmula e Cadeia de Cálculo Auditável:"),
     ).toBeDefined();

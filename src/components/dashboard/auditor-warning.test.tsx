@@ -24,7 +24,7 @@ describe("AuditorWarning Component", () => {
 
     render(<AuditorWarning inconsistencias={inconsistencias} />);
 
-    expect(screen.getByRole("alert")).toBeDefined();
+    expect(screen.getByRole("status")).toBeDefined();
     expect(screen.getByText("1 ponto precisa de atenção")).toBeDefined();
     expect(
       screen.getByText(

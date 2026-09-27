@@ -28,7 +28,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body>
         {children}
-        <ReportIssueButton variant="floating" />
+        <footer className="border-t bg-card py-4 print:hidden">
+          <div className="page-container flex justify-end">
+            <ReportIssueButton variant="outline" />
+          </div>
+        </footer>
       </body>
     </html>
   );

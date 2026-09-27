@@ -55,8 +55,13 @@ function getInitialActiveScope(): ActiveScope {
 }
 
 function StructuralAssumptionsFields({
-  estimarEstrutura, setEstimarEstrutura, confirmarLaje, setConfirmarLaje,
-  areaLaje, setAreaLaje, areaLajeInvalida,
+  estimarEstrutura,
+  setEstimarEstrutura,
+  confirmarLaje,
+  setConfirmarLaje,
+  areaLaje,
+  setAreaLaje,
+  areaLajeInvalida,
 }: {
   estimarEstrutura: boolean;
   setEstimarEstrutura: (value: boolean) => void;
@@ -70,61 +75,103 @@ function StructuralAssumptionsFields({
     <fieldset className="mb-3 space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
       <legend className="px-1 font-semibold">Premissas estruturais</legend>
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={estimarEstrutura}
-          onChange={(event) => setEstimarEstrutura(event.target.checked)} className="mt-1" />
-        <span>Confirmo a estimativa preliminar de vigas, pilares, aço e fôrmas a partir das áreas dos ambientes. Ambientes sem pavimento identificado serão tratados como um único pavimento.</span>
+        <input
+          type="checkbox"
+          checked={estimarEstrutura}
+          onChange={(event) => setEstimarEstrutura(event.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          Confirmo a estimativa preliminar de vigas, pilares, aço e fôrmas a
+          partir das áreas dos ambientes. Ambientes sem pavimento identificado
+          serão tratados como um único pavimento.
+        </span>
       </label>
       <label className="flex items-start gap-2">
-        <input type="checkbox" checked={confirmarLaje}
-          onChange={(event) => setConfirmarLaje(event.target.checked)} className="mt-1" />
-        <span>Confirmo que o projeto usa laje treliçada e informarei sua área.</span>
+        <input
+          type="checkbox"
+          checked={confirmarLaje}
+          onChange={(event) => setConfirmarLaje(event.target.checked)}
+          className="mt-1"
+        />
+        <span>
+          Confirmo que o projeto usa laje treliçada e informarei sua área.
+        </span>
       </label>
       {confirmarLaje && (
         <div>
-          <label htmlFor="area-laje-confirmada" className="mb-1 block">Área total confirmada da laje (m²)</label>
-          <input id="area-laje-confirmada" type="number" min="0.01" step="0.01"
-            value={areaLaje} onChange={(event) => setAreaLaje(event.target.value)}
+          <label htmlFor="area-laje-confirmada" className="mb-1 block">
+            Área total confirmada da laje (m²)
+          </label>
+          <input
+            id="area-laje-confirmada"
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={areaLaje}
+            onChange={(event) => setAreaLaje(event.target.value)}
             aria-invalid={areaLajeInvalida}
             aria-describedby={areaLajeInvalida ? "erro-area-laje" : undefined}
-            className="w-full rounded-md border border-input bg-background px-3 py-2" />
-          {areaLajeInvalida && <p id="erro-area-laje" className="mt-1 text-xs text-destructive">Informe uma área positiva antes de processar.</p>}
+            className="w-full rounded-md border border-input bg-background px-3 py-2"
+          />
+          {areaLajeInvalida && (
+            <p id="erro-area-laje" className="mt-1 text-xs text-destructive">
+              Informe uma área positiva antes de processar.
+            </p>
+          )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">São hipóteses de orçamento com baixa confiança; a conferência do projeto estrutural continua necessária.</p>
+      <p className="text-xs text-muted-foreground">
+        São hipóteses de orçamento com baixa confiança; a conferência do projeto
+        estrutural continua necessária.
+      </p>
     </fieldset>
   );
 }
 
-type UploadSuccessState = Extract<ReturnType<typeof useFileUpload>["state"], { stage: "success" }>;
+type UploadSuccessState = Extract<
+  ReturnType<typeof useFileUpload>["state"],
+  { stage: "success" }
+>;
 
 function UploadedResults({
-  state, scopeItemIds, onReset,
+  state,
+  scopeItemIds,
+  onReset,
+  origem,
 }: {
   state: UploadSuccessState;
   scopeItemIds: readonly ScopeItemId[];
   onReset: () => void;
+  origem: "pdf" | "amostra" | "historico" | "amostra-historico";
 }) {
-  return <ResultsDashboard
-    fileName={state.fileName}
-    resultado={state.resultado}
-    inconsistencias={state.inconsistencias}
-    ambientes={state.extractionData?.ambientes}
-    esquadrias={state.extractionData?.esquadrias}
-    peDireitoExtraido={state.extractionData?.pe_direito_m}
-    scopeItemIds={scopeItemIds}
-    premissasEstruturais={state.premissasEstruturais}
-    multiDocumento={state.multiDocumento}
-    dataReferencia={state.dataReferencia}
-    contextoTecnico={{
-      projetoId: state.extractionData?.projeto ?? state.fileName,
-      promptVersion: state.promptVersion ?? "v3",
-      geminiModel: state.modelo ?? "gemini-flash-lite-latest",
-      extracaoJson: (state.extractionData as unknown as Record<string, unknown>) ?? null,
-      resultadoCalculo: (state.resultado as unknown as Record<string, unknown>) ?? null,
-      inconsistencias: state.inconsistencias,
-    }}
-    onReset={onReset}
-  />;
+  return (
+    <ResultsDashboard
+      fileName={state.fileName}
+      projectName={state.extractionData?.projeto ?? state.fileName}
+      origem={origem}
+      resultado={state.resultado}
+      inconsistencias={state.inconsistencias}
+      ambientes={state.extractionData?.ambientes}
+      esquadrias={state.extractionData?.esquadrias}
+      peDireitoExtraido={state.extractionData?.pe_direito_m}
+      scopeItemIds={scopeItemIds}
+      premissasEstruturais={state.premissasEstruturais}
+      multiDocumento={state.multiDocumento}
+      dataReferencia={state.dataReferencia}
+      contextoTecnico={{
+        projetoId: state.extractionData?.projeto ?? state.fileName,
+        promptVersion: state.promptVersion ?? "v3",
+        geminiModel: state.modelo ?? "gemini-flash-lite-latest",
+        extracaoJson:
+          (state.extractionData as unknown as Record<string, unknown>) ?? null,
+        resultadoCalculo:
+          (state.resultado as unknown as Record<string, unknown>) ?? null,
+        inconsistencias: state.inconsistencias,
+      }}
+      onReset={onReset}
+    />
+  );
 }
 
 function prepararPremissasEstruturais(
@@ -134,20 +181,25 @@ function prepararPremissasEstruturais(
   areaLaje: string,
 ): { premissas: PremissasEstruturaisConfirmadas; areaLajeInvalida: boolean } {
   const areaLajeNumero = Number(areaLaje);
-  const areaLajeInvalida = estruturaNoEscopo && confirmarLaje &&
-    (!areaLaje.trim() || !Number.isFinite(areaLajeNumero) || areaLajeNumero <= 0);
+  const areaLajeInvalida =
+    estruturaNoEscopo &&
+    confirmarLaje &&
+    (!areaLaje.trim() ||
+      !Number.isFinite(areaLajeNumero) ||
+      areaLajeNumero <= 0);
   return {
     premissas: {
       estimativaEstrutura: estruturaNoEscopo && estimarEstrutura,
-      areaLajeTrelicadaM2: estruturaNoEscopo && confirmarLaje && !areaLajeInvalida
-        ? areaLajeNumero
-        : undefined,
+      areaLajeTrelicadaM2:
+        estruturaNoEscopo && confirmarLaje && !areaLajeInvalida
+          ? areaLajeNumero
+          : undefined,
     },
     areaLajeInvalida,
   };
 }
 
-function UploadCard() {
+function UploadWorkspace() {
   const {
     state,
     selectedFileName,
@@ -170,15 +222,25 @@ function UploadCard() {
     getServerHistoricoSnapshot,
   );
 
-  const [activeScope, setActiveScope] = useState<ActiveScope>(getInitialActiveScope);
+  const [activeScope, setActiveScope] = useState<ActiveScope>(
+    getInitialActiveScope,
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modoUpload, setModoUpload] = useState<"unico" | "multi">("unico");
+  const [origem, setOrigem] = useState<
+    "pdf" | "amostra" | "historico" | "amostra-historico"
+  >("pdf");
   const [estimarEstrutura, setEstimarEstrutura] = useState(false);
   const [confirmarLaje, setConfirmarLaje] = useState(false);
   const [areaLaje, setAreaLaje] = useState("");
   const estruturaNoEscopo = activeScope.itemIds.includes("estrutura");
   const { premissas: premissasEstruturais, areaLajeInvalida } =
-    prepararPremissasEstruturais(estruturaNoEscopo, estimarEstrutura, confirmarLaje, areaLaje);
+    prepararPremissasEstruturais(
+      estruturaNoEscopo,
+      estimarEstrutura,
+      confirmarLaje,
+      areaLaje,
+    );
 
   function handleApplyScope(newScope: ActiveScope) {
     setActiveScope(newScope);
@@ -188,99 +250,158 @@ function UploadCard() {
   }
 
   if (state.stage === "success") {
-    return <UploadedResults state={state} scopeItemIds={activeScope.itemIds} onReset={reset} />;
-  }
-
-  if (state.stage === "error") {
     return (
-      <div className="mx-auto w-full max-w-lg">
-        <UploadError message={state.message} onRetry={reset} />
-      </div>
+      <UploadedResults
+        state={state}
+        scopeItemIds={activeScope.itemIds}
+        origem={origem}
+        onReset={reset}
+      />
     );
   }
 
-  if (
+  const processing =
     state.stage === "uploading" ||
     state.stage === "analyzing" ||
-    state.stage === "calculating"
-  ) {
-    return (
-      <div className="mx-auto w-full max-w-lg">
-        <UploadStageIndicator stage={state.stage} />
-      </div>
-    );
-  }
+    state.stage === "calculating";
 
   return (
-    <div className="mx-auto w-full max-w-lg">
-      <ScopeIndicator
-        activeScope={activeScope}
-        onOpenModal={() => setIsModalOpen(true)}
-      />
-
-      {/* Seletor de Modo: Prancha Única vs Multi-Documento */}
-      <div className="flex items-center justify-center p-1 mb-3 rounded-lg bg-muted border border-border">
-        <button
-          type="button"
-          onClick={() => setModoUpload("unico")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-md transition-all ${
-            modoUpload === "unico"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Icon name="description" className="text-sm" />
-          Prancha Única (Arquitetura)
-        </button>
-        <button
-          type="button"
-          onClick={() => setModoUpload("multi")}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-md transition-all ${
-            modoUpload === "multi"
-              ? "bg-card text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          <Icon name="layers" className="text-sm" />
-          Multi-Documento (Complementares)
-        </button>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold">Novo levantamento</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+          Comece com uma planta arquitetônica legível, com nomes e áreas dos
+          ambientes. Cortes, quadros de esquadrias e memoriais ajudam a conferir
+          medidas e acabamentos.
+        </p>
       </div>
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <section aria-label="Documentos e escopo" className="min-w-0 space-y-4">
+          <h2 className="text-base font-semibold">1. Defina o escopo</h2>
+          <ScopeIndicator
+            activeScope={activeScope}
+            onOpenModal={() => setIsModalOpen(true)}
+            disabled={processing}
+          />
+          <p className="text-xs text-muted-foreground">
+            Selecionar um serviço não preenche dados ausentes. O levantamento
+            depende das informações disponíveis nos documentos.
+          </p>
 
-      {estruturaNoEscopo && <StructuralAssumptionsFields
-        estimarEstrutura={estimarEstrutura}
-        setEstimarEstrutura={setEstimarEstrutura}
-        confirmarLaje={confirmarLaje}
-        setConfirmarLaje={setConfirmarLaje}
-        areaLaje={areaLaje}
-        setAreaLaje={setAreaLaje}
-        areaLajeInvalida={areaLajeInvalida}
-      />}
+          {processing && (
+            <div className="space-y-2">
+              <p className="break-all text-sm">{selectedFileName}</p>
+              <UploadStageIndicator stage={state.stage} />
+            </div>
+          )}
+          {state.stage === "error" && (
+            <UploadError message={state.message} onRetry={reset} />
+          )}
+          <div hidden={state.stage !== "idle"} className="space-y-4">
+            <h2 className="text-base font-semibold">2. Envie os documentos</h2>
 
-      {modoUpload === "unico" ? (
-        <Dropzone
-          onFileSelected={(file) => selectFile(file, activeScope.itemIds, premissasEstruturais)}
-          selectedFileName={selectedFileName}
-          disabled={areaLajeInvalida}
-        />
-      ) : (
-        <MultiFileDropzone
-          onProcessFiles={(arquivos, dataReferencia) =>
-            processMultiFiles(arquivos, dataReferencia, activeScope.itemIds, premissasEstruturais)
-          }
-          disabled={areaLajeInvalida}
-        />
-      )}
-      <SampleProjectsBanner
-        onSelectSample={(sample) =>
-          loadSampleProject(sample, activeScope.itemIds)
-        }
-      />
-      <RecentHistoryList
-        itens={historico}
-        onSelectHistory={(item) => loadHistoryProject(item)}
-        onRemoveHistory={(id) => removerDoHistorico(id)}
-        onClearHistory={() => limparHistorico()}
-      />
+            {/* Seletor de Modo: Prancha Única vs Multi-Documento */}
+            <div
+              role="group"
+              aria-label="Modo de envio"
+              className="grid grid-cols-2 gap-1 rounded-lg border bg-muted p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={modoUpload === "unico"}
+                onClick={() => setModoUpload("unico")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  modoUpload === "unico"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon name="description" className="text-sm" />
+                PDF único
+              </button>
+              <button
+                type="button"
+                aria-pressed={modoUpload === "multi"}
+                onClick={() => setModoUpload("multi")}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-medium rounded-md transition-all ${
+                  modoUpload === "multi"
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon name="layers" className="text-sm" />
+                Múltiplos PDFs
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {modoUpload === "unico"
+                ? "PDF de arquitetura, até 10 MB. A análise começa ao selecionar o arquivo."
+                : "Experimental: confirme a disciplina de cada prancha. Até 10 MB por PDF; a requisição completa tem limite de 10,5 MB, incluindo os dados de envio."}
+            </p>
+
+            {estruturaNoEscopo && (
+              <StructuralAssumptionsFields
+                estimarEstrutura={estimarEstrutura}
+                setEstimarEstrutura={setEstimarEstrutura}
+                confirmarLaje={confirmarLaje}
+                setConfirmarLaje={setConfirmarLaje}
+                areaLaje={areaLaje}
+                setAreaLaje={setAreaLaje}
+                areaLajeInvalida={areaLajeInvalida}
+              />
+            )}
+
+            {modoUpload === "unico" ? (
+              <Dropzone
+                onFileSelected={(file) => {
+                  setOrigem("pdf");
+                  void selectFile(
+                    file,
+                    activeScope.itemIds,
+                    premissasEstruturais,
+                  );
+                }}
+                selectedFileName={selectedFileName}
+                disabled={areaLajeInvalida}
+              />
+            ) : (
+              <MultiFileDropzone
+                onProcessFiles={(arquivos, dataReferencia) => {
+                  setOrigem("pdf");
+                  void processMultiFiles(
+                    arquivos,
+                    dataReferencia,
+                    activeScope.itemIds,
+                    premissasEstruturais,
+                  );
+                }}
+                disabled={areaLajeInvalida}
+              />
+            )}
+          </div>
+        </section>
+        <aside
+          aria-label="Demonstração e histórico"
+          hidden={processing}
+          className="min-w-0 space-y-6 lg:border-l lg:pl-8"
+        >
+          <SampleProjectsBanner
+            onSelectSample={(sample) => {
+              setOrigem("amostra");
+              loadSampleProject(sample, activeScope.itemIds);
+            }}
+          />
+          <RecentHistoryList
+            itens={historico}
+            onSelectHistory={(item) => {
+              setOrigem(item.isSample ? "amostra-historico" : "historico");
+              loadHistoryProject(item);
+            }}
+            onRemoveHistory={(id) => removerDoHistorico(id)}
+            onClearHistory={() => limparHistorico()}
+          />
+        </aside>
+      </div>
       <ScopeModal
         open={isModalOpen}
         onOpenChange={setIsModalOpen}
@@ -289,6 +410,26 @@ function UploadCard() {
         onApplyScope={handleApplyScope}
       />
     </div>
+  );
+}
+
+const subscribeToHydration = () => () => {};
+const getHydratedSnapshot = () => true;
+const getServerHydratedSnapshot = () => false;
+
+function UploadCard() {
+  // O escopo salvo é local ao navegador; monte os controles após a hidratação.
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getHydratedSnapshot,
+    getServerHydratedSnapshot,
+  );
+  return hydrated ? (
+    <UploadWorkspace />
+  ) : (
+    <p role="status" className="py-8 text-sm text-muted-foreground">
+      Carregando espaço de trabalho...
+    </p>
   );
 }
 

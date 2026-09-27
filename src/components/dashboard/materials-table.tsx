@@ -38,25 +38,17 @@ function renderBadgeConfianca(
         </span>
       );
     case "alta":
-    default:
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           Alta
         </span>
       );
+    default:
+      return (
+        <span className="text-xs text-muted-foreground">Não informada</span>
+      );
   }
-}
-
-function isItemDerivado(item: ItemCalculo): boolean {
-  if (item.memoriaEstruturada?.origem.classeDado) {
-    return item.memoriaEstruturada.origem.classeDado === "derivado";
-  }
-  return (
-    item.unidade === "m" ||
-    item.material === "Emboço e Reboco Interno" ||
-    item.material.startsWith("Pintura Acrílica")
-  );
 }
 
 const APRESENTACAO_ORIGEM = {
@@ -104,14 +96,19 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
   }
 
   const { origem, grandezaBase, unidadeBase, composicao } = mem;
-  const apresentacaoOrigem = APRESENTACAO_ORIGEM[origem.classeDado ?? "lido"];
+  const apresentacaoOrigem = origem.classeDado
+    ? APRESENTACAO_ORIGEM[origem.classeDado]
+    : {
+        classe: "bg-muted text-muted-foreground",
+        rotulo: "Origem não informada",
+      };
 
   return (
     <div className="space-y-3 py-3 px-1 sm:px-2">
       {/* Grid de 3 Cards Modulares */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Card 1: Origem dos Dados */}
-        <div className="rounded-lg border border-border/70 bg-card p-3 shadow-xs">
+        <div className="min-w-0 border-l-2 border-border pl-3">
           <div className="flex items-center justify-between gap-1.5 pb-2 border-b border-border/50 text-xs font-semibold text-foreground">
             <div className="flex items-center gap-1.5">
               <Icon name="pin_drop" size={16} className="text-primary" />
@@ -159,7 +156,7 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
         </div>
 
         {/* Card 2: Grandeza Base & Deduções / Perdas */}
-        <div className="rounded-lg border border-border/70 bg-card p-3 shadow-xs">
+        <div className="min-w-0 border-l-2 border-border pl-3">
           <div className="flex items-center gap-1.5 pb-2 border-b border-border/50 text-xs font-semibold text-foreground">
             <Icon name="straighten" size={16} className="text-primary" />
             <span>Grandeza Base & Perda</span>
@@ -202,10 +199,10 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
         </div>
 
         {/* Card 3: Composição Normativa */}
-        <div className="rounded-lg border border-border/70 bg-card p-3 shadow-xs">
+        <div className="min-w-0 border-l-2 border-border pl-3">
           <div className="flex items-center gap-1.5 pb-2 border-b border-border/50 text-xs font-semibold text-foreground">
             <Icon name="verified" size={16} className="text-primary" />
-            <span>Composição Normativa</span>
+            <span>Composição parametrizada</span>
           </div>
           <div className="mt-2 space-y-1.5 text-xs">
             <div className="flex items-center justify-between">
@@ -233,7 +230,7 @@ function PainelMemoriaCalculo({ item }: PainelMemoriaCalculoProps) {
                 Data Base / Vigência:
               </span>
               <span className="font-medium text-foreground">
-                {composicao?.dataVigencia ?? "Atual"}
+                {composicao?.dataVigencia ?? "Não informada"}
               </span>
             </div>
           </div>
@@ -284,6 +281,7 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
             Qtd. Compra
           </TableHead>
           <TableHead>Unidade</TableHead>
+          <TableHead>Origem da base</TableHead>
           <TableHead>Confiança</TableHead>
           <TableHead className="w-10">
             <span className="sr-only">Memória de cálculo</span>
@@ -291,37 +289,26 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
         </TableRow>
       </TableHeader>
       <TableBody>
+        {itens.length === 0 && (
+          <TableRow>
+            <TableCell
+              colSpan={7}
+              className="whitespace-normal py-8 text-center text-sm text-muted-foreground"
+            >
+              Nenhum material calculado. Confira o escopo, as áreas disponíveis
+              e as premissas de obra.
+            </TableCell>
+          </TableRow>
+        )}
         {itens.map((item, index) => {
           const expandida = linhaExpandidaIndex === index;
           const painelId = `memoria-calculo-${index}`;
 
           return (
             <Fragment key={item.material}>
-              <TableRow
-                role="button"
-                tabIndex={0}
-                aria-expanded={expandida}
-                aria-controls={painelId}
-                className="cursor-pointer select-none"
-                onClick={() => setLinhaExpandidaIndex(expandida ? null : index)}
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  setLinhaExpandidaIndex(expandida ? null : index);
-                }}
-              >
-                <TableCell className="font-medium text-foreground">
-                  <div className="flex items-center gap-2">
-                    <span>{item.material}</span>
-                    {isItemDerivado(item) ? (
-                      <span
-                        aria-hidden="true"
-                        className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground uppercase tracking-wider"
-                      >
-                        Derivado
-                      </span>
-                    ) : null}
-                  </div>
+              <TableRow>
+                <TableCell className="min-w-44 max-w-72 whitespace-normal font-medium text-foreground">
+                  {item.material}
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground font-mono text-xs sm:text-sm">
                   {item.quantidadeProjeto !== undefined
@@ -329,9 +316,9 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                         item.quantidadeProjeto,
                         item.unidade === "m³" ? 4 : 2,
                       )
-                    : item.memoriaEstruturada?.grandezaBase !== undefined
+                    : item.memoriaEstruturada?.quantidadeProjeto !== undefined
                       ? formatarNumeroPtBr(
-                          item.memoriaEstruturada.grandezaBase,
+                          item.memoriaEstruturada.quantidadeProjeto,
                           item.unidade === "m³" ? 4 : 2,
                         )
                       : "—"}
@@ -345,19 +332,41 @@ function MaterialsTable({ itens }: MaterialsTableProps) {
                 <TableCell className="text-muted-foreground">
                   {item.unidade}
                 </TableCell>
+                <TableCell className="whitespace-normal text-xs text-muted-foreground">
+                  {item.memoriaEstruturada?.origem.classeDado
+                    ? APRESENTACAO_ORIGEM[
+                        item.memoriaEstruturada.origem.classeDado
+                      ].rotulo
+                    : "Origem não informada"}
+                  {item.memoriaEstruturada?.composicao && (
+                    <span className="mt-1 block">Consumo parametrizado</span>
+                  )}
+                </TableCell>
                 <TableCell>{renderBadgeConfianca(item.confianca)}</TableCell>
                 <TableCell>
-                  <Icon
-                    name={expandida ? "expand_less" : "expand_more"}
-                    size={20}
-                    className="text-muted-foreground"
-                  />
+                  <button
+                    type="button"
+                    aria-label={`Memória de cálculo de ${item.material}`}
+                    title={`Memória de cálculo de ${item.material}`}
+                    aria-expanded={expandida}
+                    aria-controls={expandida ? painelId : undefined}
+                    onClick={() =>
+                      setLinhaExpandidaIndex(expandida ? null : index)
+                    }
+                    className="inline-flex size-10 items-center justify-center rounded-md hover:bg-muted print:hidden"
+                  >
+                    <Icon
+                      name={expandida ? "expand_less" : "expand_more"}
+                      size={20}
+                      className="text-muted-foreground"
+                    />
+                  </button>
                 </TableCell>
               </TableRow>
               {expandida ? (
                 <TableRow id={painelId} className="hover:bg-transparent">
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     className="whitespace-normal bg-muted/20 p-2 sm:p-3"
                   >
                     <PainelMemoriaCalculo item={item} />
