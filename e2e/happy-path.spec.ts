@@ -17,7 +17,9 @@ test("upload de PDF válido até a exibição do resultado no dashboard", async 
     buffer: FAKE_PDF_BYTES,
   });
 
-  await expect(page.getByText(SUCCESS_RESPONSE.fileName)).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: SUCCESS_RESPONSE.fileName, exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/processado com sucesso/i)).toBeVisible();
 
   await expect(
