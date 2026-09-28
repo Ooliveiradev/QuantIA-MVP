@@ -19,7 +19,7 @@ export default defineConfig({
       exclude: [
         "src/**/*.test.{ts,tsx}",
         "src/types/**",
-        "src/lib/supabase/**",
+        "src/lib/firebase/**",
         "src/components/ui/**",
       ],
       thresholds: {

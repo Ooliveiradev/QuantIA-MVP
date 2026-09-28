@@ -1,100 +1,84 @@
-# Acesso à beta — issues #153 e #155
+# Acesso à beta — Firebase
 
-## Modelo de acesso
+## Fluxo e autorização
 
-A apresentação em `/` é pública. `/login` recebe e-mail e senha de uma conta
-provisionada manualmente no Supabase Auth. `/app`, `/api/extract` e
-`/api/reportes` exigem a identidade autorizada em `BETA_ALLOWED_USER_ID`.
-Essa conta pode usar as funções da beta; não recebe privilégios administrativos
-do Supabase. Não há cadastro, recuperação automática de senha ou painel de admin.
+A apresentação em `/` é pública. A conta convidada entra em `/login` com
+Firebase Authentication (e-mail e senha). O cliente mantém a identidade do SDK
+somente em memória, entrega o ID token ao servidor e faz `signOut` após receber
+um cookie de sessão. O cookie é HttpOnly, SameSite=Lax, Path=/, dura oito horas
+e usa `Secure` e o prefixo `__Host-` em produção.
 
-O servidor usa um cliente novo por operação, sem persistência de sessão. Confirma
-o token com `auth.getUser(token)` e compara o ID retornado com o UUID configurado.
-E-mail, campos enviados pelo browser, papel e `user_metadata` não autorizam acesso.
-Sem configuração válida, a aplicação nega acesso (503) em qualquer ambiente.
-Sem sessão: 401. Sessão válida de outra conta: 403. Login usa erro genérico para
-não distinguir senha incorreta de conta sem convite.
+O servidor valida o ID token com Firebase Admin, exige autenticação recente,
+e-mail verificado e UID exatamente igual a `FIREBASE_BETA_ALLOWED_UID`. Cada
+acesso a `/app`, `/api/extract` e `/api/reportes` valida novamente o cookie de
+sessão com checagem de revogação. Nenhum campo fornecido pelo browser, e-mail
+ou atributo de perfil concede acesso. Sem configuração, o acesso falha fechado
+com 503. Sem sessão: 401; outra identidade verificada: 403. O formulário usa
+erro genérico para não revelar se a conta tem convite.
 
-## Sessão, expiração e renovação
+Não há formulário de cadastro público no QuantIA. O provedor de e-mail e senha
+do Firebase pode permitir criação de contas via API; a allowlist de UID ainda
+impede o acesso ao workspace. Monitorar abusos e cotas do Auth separadamente.
 
-O access token fica somente em cookie HttpOnly, SameSite=Lax e Path=/.
-Em produção usa Secure e nome `__Host-quantia-session`, sem Domain.
-Não há token em localStorage, respostas JSON, logs nem variáveis públicas.
+Login e logout exigem `Origin` correto e recusam requisições cross-site. O
+login limita 10 tentativas por IP a cada 15 minutos e aceita até 8 KiB no corpo.
+Extração e reportes têm também limite por identidade e operação. Os contadores
+atuais vivem em cada processo; implantações com várias instâncias precisam de
+limites equivalentes na borda. `APP_ORIGIN` define a origem externa atrás de
+proxy HTTPS. Redirecionamentos após login são fixos para `/app`.
 
-A duração segue `expires_at` retornado pelo provedor (configurar JWT expiry no
-Supabase Auth, recomendado até uma hora). Esta beta não mantém refresh tokens:
-**renovação exige novo login**, sem extensão silenciosa. O refresh token retornado
-pelo provedor é descartado. As páginas protegidas e cada operação de API validam
-a identidade novamente; a tela verifica expiração a cada minuto enquanto visível,
-ao receber foco e ao retornar do cache de navegação. Falha de rede não é tratada
-como expiração, mas nenhuma API processa dados sem conseguir validar a sessão.
+Logout remove o cookie local e avisa outras abas. Uma sessão já emitida pode
+ser revogada no Firebase Admin; a checagem em cada requisição detecta a
+revogação. Como o cliente não retém uma sessão SDK, uma nova entrada exige
+e-mail e senha. A interface remove os dados locais de projetos e escopos ao
+entrar, sair ou detectar expiração. Falha de rede não é confundida com sessão
+expirada. Se o navegador impedir a limpeza, o login é bloqueado até intervenção
+manual.
 
-Logout usa POST da mesma origem, tenta revogar a sessão no provedor e sempre
-remove o cookie local. JWTs já emitidos podem continuar válidos até expirar;
-não prometemos revogação criptográfica imediata. Remover o UUID da allowlist
-interrompe a autorização no próximo pedido, mesmo com JWT ainda válido.
-Referências: [getUser](https://supabase.com/docs/reference/javascript/auth-getuser)
-e [saída](https://supabase.com/docs/guides/auth/signout).
+## Firestore e Analytics
 
-Login e logout recusam Origin ausente ou divergente, além de pedidos cross-site.
-O login tem limite de 10 tentativas por IP em 15 minutos e corpo real limitado a
-8 KiB. Extração e reportes mantêm limites por IP e acrescentam 10 operações por
-identidade/tipo em 10 minutos. Os contadores são por processo: configurar limites
-na borda/WAF para múltiplas instâncias e sobrescrever cabeçalhos de IP no proxy.
-Redirecionamentos de login são fixos para `/app`; parâmetros externos são ignorados.
+`/api/reportes` grava em `reportes/{id}` via Firebase Admin, depois de validar
+sessão, origem, tamanho e campos. O ID do usuário vem exclusivamente da sessão.
+PDFs anexados são rejeitados nesta beta; o servidor não simula armazenamento.
+As regras em `firestore.rules` negam todas as leituras e escritas diretas pelo
+SDK cliente. O servidor Admin ignora regras e deve permanecer protegido pelos
+controles acima. Dados de cálculo e histórico do navegador não foram migrados
+para Firestore nesta etapa.
 
-## Dados locais e reportes
+O SDK do Google Analytics só é carregado após consentimento explícito. A escolha
+fica no navegador e pode ser alterada pelo controle “Privacidade”. A aplicação
+não envia PDF, resultado, nome ou e-mail em eventos próprios.
 
-Antes de entrar, ao sair ou ao detectar sessão expirada, a interface remove somente:
+## Provisionamento
 
-- `quantia_historico_projetos_v1`;
-- `quantia_user_presets`;
-- `quantia_active_scope_id`.
+1. No projeto Firebase `quantia-d533b`, mantenha Authentication por e-mail e
+   senha habilitado e o Firestore `(default)` Standard em `southamerica-east1`.
+2. Crie a conta convidada em Authentication, marque o e-mail como verificado
+   após confirmar a identidade e copie o UID para `FIREBASE_BETA_ALLOWED_UID`.
+   A senha deve ser escolhida/introduzida pelo responsável, fora do repositório.
+3. Configure as variáveis públicas do aplicativo web (`NEXT_PUBLIC_FIREBASE_*`)
+   a partir do console. Configure `FIREBASE_SERVICE_ACCOUNT_JSON` apenas no
+   servidor ou use `GOOGLE_APPLICATION_CREDENTIALS` com acesso controlado.
+   Nunca publique a chave privada nem a inclua em `NEXT_PUBLIC_*`.
+4. Configure `GEMINI_API_KEY` no servidor e `APP_ORIGIN` para a URL pública
+   HTTPS. Verifique cotas e limites na borda antes de expor a beta.
+5. Confira as regras remotas do Firestore: devem negar acesso direto. O arquivo
+   versionado é a fonte da configuração; uma mudança local não altera o remoto
+   até aplicação explícita e verificação no console.
+6. Teste na implantação: visitante barrado, conta convidada aceita, outra
+   conta recusada, reporte persistido, acesso direto ao Firestore negado,
+   expiração/logout e consentimento de Analytics. Só então troque o site ativo.
 
-A interface avisa antes da ação. Exporte dados que precisar guardar. Abas abertas
-recebem o evento de saída; navegação completa descarta resultados e caches em
-memória. A limpeza depende de executar código no navegador, não acontece com ele
-fechado. Storage bloqueado gera instrução explícita de limpeza manual e impede
-abrir uma nova sessão sobre dados anteriores.
+O inventário do Supabase anterior encontrou zero `reportes`; as outras tabelas
+de composição consultadas não estavam disponíveis nesse ambiente. Não há
+registros nessas rotas para copiar nesta migração. O histórico local dos
+navegadores pertence a cada usuário e não é transferido automaticamente.
 
-Reportes exigem a mesma conta, gravam o ID verificado e retornam sucesso somente
-após persistência. Anexos de PDF ficam desativados nesta beta, pois o fluxo não
-armazenava o arquivo. O relato aceita descrição e contexto técnico; não inserir
-dados pessoais. Ausência da service role ou erro do banco retorna 503, sem expor
-diagnósticos ou simular sucesso.
+## Verificação local
 
-A migração `20260927000000_restrict_beta_reportes.sql` revoga acesso direto à
-tabela para `anon`, `authenticated` e `PUBLIC` e remove as políticas antigas,
-incluindo a que aceitava `user_metadata.is_admin`. Apenas o servidor autorizado
-persiste usando service role. Os dados existentes são preservados.
-
-## Provisionamento e ativação
-
-1. Aplicar as migrações, incluindo a restrição de reportes, no ambiente escolhido.
-2. Desativar novos cadastros públicos no Supabase Auth.
-3. Criar manualmente a conta convidada e entregar a senha por canal privado.
-4. Configurar URL/chave pública do Supabase, `BETA_ALLOWED_USER_ID` com o UUID
-   exato da conta, `SUPABASE_SERVICE_ROLE_KEY` para reportes e `GEMINI_API_KEY`
-   para extração. Nunca colocar esses valores em código, capturas ou commits.
-5. Configurar `APP_ORIGIN` para a origem HTTPS exata; configurar duração de JWT,
-   limites de borda e cabeçalhos confiáveis de IP.
-6. Publicar somente após verificar no ambiente: visitante não abre workspace
-   nem processa APIs; conta permitida entra; outra conta é recusada; reporte
-   persiste; expiração e logout funcionam; PostgREST não aceita reportes diretos.
-
-Esta implementação não provisiona conta, não aplica migrações remotas e não
-publica o site. Esses passos dependem do ambiente e identidade definidos pelo
-responsável. A issue #60 permanece aberta para acesso multiusuário.
-
-## Verificação reproduzível
-
-`npm test` inclui autenticação, cookies, CSRF, expiração, rate limits, falhas
-fechadas, storage bloqueado, persistência e migração executada em PostgreSQL
-embutido (PGlite). Não usa banco remoto.
-
-`npm run test:e2e` inicia um provedor Auth sintético em loopback e usa o login
-real da aplicação. Não existe flag de bypass no código do produto. Testa anônimo,
-conta permitida/negada, cookie forjado, saída em duas abas e retorno após expiração.
-Os cenários antigos do app usam o mesmo login. Portas podem ser definidas com
-`E2E_PORT` e `E2E_AUTH_PORT`; os servidores de teste não reutilizam processos
-existentes. Credenciais sintéticas existem somente em `e2e/`.
+`npm test` cobre sessão, autorização, CSRF, limites e gravação de reportes com
+mocks. `npm run test:e2e` inicia o emulador oficial do Firebase Auth na porta
+9099, cria duas contas sintéticas verificadas e exercita o fluxo de login real
+sem credenciais de produção. Não existe desvio de autenticação no produto.
+`npm run build` e `npm run security:bundle` verificam a compilação e a ausência
+de segredos de servidor nos arquivos públicos.

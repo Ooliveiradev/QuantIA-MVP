@@ -19,7 +19,7 @@ src/
     calculator/           # Motor de cálculo determinístico (Epic #4)
     auditor/              # Agente Auditor de consistência (Epic #6)
     validation/           # Comparador do dataset de validação (issue #70)
-    supabase/             # Client Supabase (Epic #1, issue #13)
+    firebase/             # SDK Web público e Admin exclusivo do servidor
     texto.ts              # Normalização de texto vindo da planta
     utils.ts              # Utilitários genéricos (gerado pelo shadcn/ui)
   types/                  # Tipos e interfaces compartilhados entre camadas
@@ -78,9 +78,9 @@ O prefixo `NEXT_PUBLIC_` faz o Next substituir a leitura pelo valor literal dura
 
 ### O que nunca pode ser `NEXT_PUBLIC_`
 
-`GEMINI_API_KEY` e `SUPABASE_SERVICE_ROLE_KEY`. A primeira gasta cota paga do projeto; a segunda ignora Row Level Security e dá acesso irrestrito ao banco.
+`GEMINI_API_KEY` e `FIREBASE_SERVICE_ACCOUNT_JSON`. A primeira gasta cota paga do projeto; a segunda contém uma chave privada para acesso administrativo.
 
-`NEXT_PUBLIC_SUPABASE_ANON_KEY` é a exceção legítima: a chave anônima é pública por definição e o que a limita é a RLS do banco, não o sigilo dela.
+`NEXT_PUBLIC_FIREBASE_API_KEY` é configuração pública do SDK Web, não uma chave de serviço. A autorização depende de Firebase Auth e das regras do Firestore; a chave pública não protege dados por si só.
 
 ### Rotação de uma chave vazada
 
@@ -88,7 +88,7 @@ Uma chave que entrou no histórico do git está comprometida — apagar o arquiv
 
 1. **Revogue primeiro, investigue depois.** Enquanto a chave antiga vive, o vazamento é explorável.
    - Gemini: [AI Studio](https://aistudio.google.com/apikey) — apague a chave e gere outra.
-   - Supabase: painel do projeto → _Settings_ → _API Keys_ → rotacione a service role key.
+   - Firebase Admin: revogue a chave privada da conta de serviço no Google Cloud IAM, gere outra e atualize os ambientes.
 2. Publique a chave nova nas variáveis de ambiente da plataforma de deploy e refaça o deploy.
 3. Atualize o `.env.local` de cada pessoa da equipe.
 4. Remova a ocorrência do código, para o CI voltar a passar.
@@ -118,7 +118,7 @@ O job `lint-and-build` da esteira de CI executa `npm run test:coverage`. Se a co
 - **Functions**: Mínimo de **80%**
 - **Branches**: Mínimo de **75%**
 
-Arquivos de teste (`*.test.ts`), definições de tipos (`src/types/**`), clients externos em isolamento (`src/lib/supabase/**`) e componentes primitivos gerados via CLI (`src/components/ui/**`) são excluídos da contagem de cobertura para focar no código de domínio e regras de negócio da aplicação.
+Arquivos de teste (`*.test.ts`), definições de tipos (`src/types/**`), inicialização dos SDKs externos (`src/lib/firebase/**`) e componentes primitivos gerados via CLI (`src/components/ui/**`) são excluídos da contagem de cobertura para focar no código de domínio e regras de negócio da aplicação.
 
 ## Verificações Obrigatórias Pré-Merge
 

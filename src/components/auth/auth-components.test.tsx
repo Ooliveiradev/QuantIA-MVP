@@ -10,6 +10,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LoginForm } from "@/components/auth/login-form";
 import { SessionControls } from "@/components/auth/session-controls";
 
+const firebase = vi.hoisted(() => ({
+  signIn: vi.fn(),
+  token: vi.fn(),
+  signOut: vi.fn(),
+  setPersistence: vi.fn(),
+}));
+vi.mock("@/lib/firebase/client", () => ({ getFirebaseApp: () => ({}) }));
+vi.mock("firebase/auth", () => ({
+  getAuth: () => ({}),
+  inMemoryPersistence: {},
+  setPersistence: firebase.setPersistence,
+  signInWithEmailAndPassword: firebase.signIn,
+  signOut: firebase.signOut,
+}));
+
 const mocks = vi.hoisted(() => ({ clear: vi.fn(() => true), notify: vi.fn() }));
 vi.mock("@/lib/auth/local-data", () => ({
   clearLocalProjectData: mocks.clear,
@@ -21,6 +36,9 @@ let navigate: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.clear.mockReturnValue(true);
+  firebase.token.mockResolvedValue("firebase-id-token");
+  firebase.signIn.mockResolvedValue({ user: { getIdToken: firebase.token } });
+  firebase.signOut.mockResolvedValue(undefined);
   navigate = vi.spyOn(window.location, "replace").mockImplementation(() => {});
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200 }));
 });
@@ -46,20 +64,23 @@ async function submitLogin() {
 }
 
 describe("formulário de acesso", () => {
-  it("usa credenciais somente no POST e navega para destino fixo após limpar dados", async () => {
+  it("troca apenas o ID token no POST após autenticar no Firebase", async () => {
     render(<LoginForm />);
     await submitLogin();
     expect(fetch).toHaveBeenCalledWith(
       "/api/auth/login",
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({
-          email: "beta@example.test",
-          password: "synthetic-password",
-        }),
+        body: JSON.stringify({ idToken: "firebase-id-token" }),
       }),
     );
     expect(mocks.clear).toHaveBeenCalledOnce();
+    expect(firebase.signIn).toHaveBeenCalledWith(
+      {},
+      "beta@example.test",
+      "synthetic-password",
+    );
+    expect(firebase.signOut).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith("/app");
   });
   it("mantém o erro do servidor visível e permite tentar de novo", async () => {
@@ -172,5 +193,5 @@ it("não coloca senha na URL mesmo se o JavaScript estiver desativado", () => {
   render(<LoginForm />);
   const form = screen.getByRole("button", { name: "Entrar" }).closest("form")!;
   expect(form.getAttribute("method")).toBe("post");
-  expect(form.getAttribute("action")).toBe("/api/auth/login");
+  expect(form.getAttribute("action")).toBeNull();
 });

@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Reportes are written only through the authenticated Next.js API using
+    // Firebase Admin. No browser or mobile SDK may read or modify beta data.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

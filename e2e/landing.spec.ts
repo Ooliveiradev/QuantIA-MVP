@@ -10,7 +10,7 @@ test("visitante entende o produto, navega por âncoras e chega ao login", async 
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page).toHaveTitle(/QuantIA.*Da prancha/);
+  await expect(page).toHaveTitle("QuantIA");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Da prancha ao quantitativo que você consegue conferir.",
   );

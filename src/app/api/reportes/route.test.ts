@@ -2,20 +2,19 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Mock de server-only para testes fora do Next.js runtime
 vi.mock("server-only", () => ({}));
-process.env.NEXT_PUBLIC_SUPABASE_URL = "https://mock.supabase.co";
-process.env.SUPABASE_SERVICE_ROLE_KEY = "mock-service-role-key";
 
 // Mock da persistência; a autorização de sessão é verificada separadamente.
-const { mockAdminClient } = vi.hoisted(() => ({
-  mockAdminClient: {
-    from: vi.fn(() => ({
-      insert: vi.fn().mockResolvedValue({ error: null }),
-    })),
-  },
-}));
-vi.mock("@/lib/supabase/server", () => ({
-  supabaseAdmin: mockAdminClient,
-  getSupabaseAdmin: vi.fn(() => mockAdminClient),
+const { mockDb, mockCreate } = vi.hoisted(() => {
+  const mockCreate = vi.fn().mockResolvedValue(undefined);
+  return {
+    mockCreate,
+    mockDb: {
+      collection: vi.fn(() => ({ doc: vi.fn(() => ({ create: mockCreate })) })),
+    },
+  };
+});
+vi.mock("@/lib/firebase/admin", () => ({
+  getFirebaseAdminDb: vi.fn(() => mockDb),
 }));
 vi.mock("@/lib/auth/session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/auth/session")>()),
@@ -25,9 +24,8 @@ vi.mock("@/lib/auth/session", async (importOriginal) => ({
 }));
 vi.mock("@/lib/auth/guards", () => ({ guardIdentityRate: vi.fn(() => null) }));
 import { getBetaAccess } from "@/lib/auth/session";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { POST } from "./route";
-import { supabaseAdmin } from "@/lib/supabase/server";
 
 function createJsonReporteRequest(
   body: Record<string, unknown>,
@@ -224,8 +222,10 @@ describe("Route Handler: POST /api/reportes", () => {
       const response = await POST(request);
       expect(response.status).toBe(201);
 
-      // Verifica chamada ao supabaseAdmin com user_id preenchido
-      expect(supabaseAdmin.from).toHaveBeenCalledWith("reportes");
+      expect(mockDb.collection).toHaveBeenCalledWith("reportes");
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.objectContaining({ user_id: "beta-user" }),
+      );
     });
   });
 
@@ -310,34 +310,29 @@ describe("persistência e acesso da beta", () => {
       });
       const request = createJsonReporteRequest(payload);
       const read = vi.spyOn(request, "json");
-      mockAdminClient.from.mockClear();
+      mockDb.collection.mockClear();
       expect((await POST(request)).status).toBe(status);
       expect(read).not.toHaveBeenCalled();
-      expect(mockAdminClient.from).not.toHaveBeenCalled();
+      expect(mockDb.collection).not.toHaveBeenCalled();
     },
   );
 
   it("retorna indisponibilidade quando o banco não está configurado", async () => {
-    vi.mocked(getSupabaseAdmin).mockReturnValueOnce(null);
+    vi.mocked(getFirebaseAdminDb).mockReturnValueOnce(null);
     const response = await POST(createJsonReporteRequest(payload));
     expect(response.status).toBe(503);
     expect((await response.json()).reporteId).toBeUndefined();
   });
 
   it("não retorna sucesso nem vaza detalhes quando a gravação falha", async () => {
-    mockAdminClient.from.mockReturnValueOnce({
-      insert: vi
-        .fn()
-        .mockResolvedValue({ error: { message: "private-database-detail" } }),
-    });
+    mockCreate.mockRejectedValueOnce(new Error("private-database-detail"));
     const response = await POST(createJsonReporteRequest(payload));
     expect(response.status).toBe(503);
     expect(await response.text()).not.toContain("private-database-detail");
   });
 
   it("persiste exclusivamente o user_id autorizado no servidor", async () => {
-    const insert = vi.fn().mockResolvedValue({ error: null });
-    mockAdminClient.from.mockReturnValueOnce({ insert });
+    mockCreate.mockResolvedValueOnce(undefined);
     expect(
       (
         await POST(
@@ -345,7 +340,7 @@ describe("persistência e acesso da beta", () => {
         )
       ).status,
     ).toBe(201);
-    expect(insert).toHaveBeenCalledWith(
+    expect(mockCreate).toHaveBeenCalledWith(
       expect.objectContaining({ user_id: "beta-user", planta_nome: null }),
     );
   });

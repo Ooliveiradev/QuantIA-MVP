@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { emulatorIdToken } from "./support/firebase-auth";
 
 test("página e APIs recusam visitante e cookie forjado", async ({
   page,
@@ -95,26 +96,22 @@ test("erro genérico para senha errada e identidade não autorizada", async ({
   await expect(page).toHaveURL(/\/login$/);
 });
 
-test("conta válida fora da allowlist recebe 403 diretamente nas APIs", async ({
+test("conta fora da allowlist não obtém sessão e ID token não vale como cookie", async ({
   request,
   baseURL,
 }) => {
-  const authPort = Number(
-    process.env.E2E_AUTH_PORT ?? Number(new URL(baseURL!).port) + 1,
-  );
-  const issued = await request.post(
-    `http://127.0.0.1:${authPort}/auth/v1/token?grant_type=password`,
-    {
-      data: { email: "other@example.test", password: "synthetic-password" },
-    },
-  );
-  const { access_token: token } = await issued.json();
+  const token = await emulatorIdToken(request, "other@example.test");
+  const login = await request.post("/api/auth/login", {
+    data: { idToken: token },
+    headers: { Origin: baseURL! },
+  });
+  expect(login.status()).toBe(401);
   for (const route of ["/api/extract", "/api/reportes"]) {
     const response = await request.post(route, {
       data: {},
       headers: { Cookie: `quantia-session=${token}`, Origin: baseURL! },
     });
-    expect(response.status()).toBe(403);
+    expect(response.status()).toBe(401);
   }
 });
 
@@ -123,9 +120,10 @@ test("perda de sessão ao retornar à aba remove dados e pede nova entrada", asy
   page,
   baseURL,
 }) => {
+  const idToken = await emulatorIdToken(context.request);
   await context.request.post("/api/auth/login", {
     headers: { Origin: baseURL!, "x-forwarded-for": randomUUID() },
-    data: { email: "beta@example.test", password: "synthetic-password" },
+    data: { idToken },
   });
   await Promise.all([
     page.waitForResponse((response) =>

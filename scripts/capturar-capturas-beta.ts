@@ -56,12 +56,11 @@ async function authenticateCapture(page: import("@playwright/test").Page) {
       "Defina CAPTURAS_EMAIL e CAPTURAS_PASSWORD conforme docs/CAPTURAS-UI-BETA.md.",
     );
   }
-  const response = await page.request.post(`${baseUrl}/api/auth/login`, {
-    headers: { Origin: new URL(baseUrl).origin },
-    data: { email, password },
-  });
-  if (!response.ok())
-    throw new Error("Não foi possível autenticar para gerar as capturas.");
+  await page.goto(`${baseUrl}/login`);
+  await page.getByLabel("E-mail", { exact: true }).fill(email);
+  await page.getByLabel("Senha", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL(/\/app$/);
 }
 
 async function main() {
