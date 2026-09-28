@@ -238,9 +238,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  /* The experimental landing explicitly opts into always-on motion. */
+  *:not([data-motion="on"], [data-motion="on"] *),
+  *:not([data-motion="on"], [data-motion="on"] *)::before,
+  *:not([data-motion="on"], [data-motion="on"] *)::after {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
