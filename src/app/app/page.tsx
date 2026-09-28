@@ -3,7 +3,7 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { UploadCard } from "@/components/upload/upload-card";
 
 export const metadata: Metadata = {
-  title: "Levantamento | QuantIA",
+  title: "QuantIA",
   robots: { index: false, follow: false },
 };
 

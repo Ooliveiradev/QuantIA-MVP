@@ -6,7 +6,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { getBetaAccess } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
-  title: "Entrar na beta | QuantIA",
+  title: "QuantIA",
   description: "Acesso por convite ao espaço de levantamento do QuantIA.",
   robots: { index: false, follow: false },
 };

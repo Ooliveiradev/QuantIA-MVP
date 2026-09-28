@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { DesignReference } from "@/components/brand/design-reference";
 
 export const metadata: Metadata = {
-  title: "Referências de interface | QuantIA",
+  title: "QuantIA",
   robots: { index: false, follow: false },
 };
 

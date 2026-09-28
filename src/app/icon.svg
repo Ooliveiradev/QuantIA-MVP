@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <title>QuantIA</title>
+  <rect width="64" height="64" rx="13" fill="#18304B"/>
+  <path d="M6 22V6h16M42 6h16v16M6 42v16h16" stroke="#F8FAFC" stroke-width="5" stroke-linecap="square"/>
+  <path d="M42 58h16V42" stroke="#6EE7B7" stroke-width="5" stroke-linecap="square"/>
+  <path d="M32 20v24M20 32h24" stroke="#F8FAFC" stroke-width="3"/>
+</svg>
