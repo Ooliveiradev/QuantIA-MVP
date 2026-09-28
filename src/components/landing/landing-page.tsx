@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { Icon } from "@/components/ui/icon";
 import { LandingMotion } from "@/components/landing/landing-motion";
+import { ScrollStory } from "@/components/landing/scroll-story";
 import { ProductFigure } from "@/components/landing/product-figure";
 import styles from "@/components/landing/landing.module.css";
 
@@ -65,63 +66,6 @@ function Hero() {
   );
 }
 
-const WORKFLOW_STEPS = [
-  {
-    number: "01",
-    icon: "upload_file",
-    title: "Envie o que precisa levantar.",
-    text: "Defina o escopo e envie uma prancha em PDF com informações legíveis e explícitas. O levantamento começa no documento.",
-  },
-  {
-    number: "02",
-    icon: "fact_check",
-    title: "Revise antes de seguir.",
-    text: "Confira ambientes, áreas e alertas. Ajuste os dados identificados e as premissas para o contexto da sua obra.",
-  },
-  {
-    number: "03",
-    icon: "table_view",
-    title: "Confira. Depois, exporte.",
-    text: "Consulte a memória de cálculo e leve os quantitativos para Excel, CSV ou JSON. Para PDF, use a impressão do navegador.",
-  },
-];
-
-function Workflow() {
-  return (
-    <section
-      id="como-funciona"
-      className={styles.section}
-      aria-labelledby="workflow-title"
-    >
-      <div className={styles.sectionHeading} data-reveal>
-        <p className={styles.eyebrow}>01 / DO DOCUMENTO À CONFERÊNCIA</p>
-        <h2 id="workflow-title">
-          Menos transcrição.
-          <br />
-          Mais espaço para o seu critério.
-        </h2>
-        <p>
-          O trabalho não termina quando um número aparece. O QuantIA organiza a
-          leitura inicial para você dedicar atenção ao que precisa ser
-          conferido.
-        </p>
-      </div>
-      <ol className={styles.steps}>
-        {WORKFLOW_STEPS.map((step) => (
-          <li key={step.number} data-reveal>
-            <div className={styles.stepHeader}>
-              <span>{step.number}</span>
-              <Icon name={step.icon} size={28} />
-            </div>
-            <h3>{step.title}</h3>
-            <p>{step.text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
 function ProductContext() {
   return (
     <section
@@ -129,7 +73,7 @@ function ProductContext() {
       className={styles.productSection}
       aria-labelledby="product-title"
     >
-      <div className={styles.sectionHeading} data-reveal>
+      <div className={styles.sectionHeading}>
         <p className={styles.eyebrow}>02 / POR DENTRO DO QUANTIA</p>
         <h2 id="product-title">Um levantamento aberto à revisão.</h2>
         <p>
@@ -137,7 +81,7 @@ function ProductContext() {
           resultado antes de levá-lo para a obra.
         </p>
       </div>
-      <div className={styles.productRow} data-reveal>
+      <div className={styles.productRow}>
         <div className={styles.productCopy}>
           <span className={styles.sectionIndex}>A / PREPARAR</span>
           <h3>
@@ -155,7 +99,7 @@ function ProductContext() {
         </div>
         <ProductFigure capture="entry" />
       </div>
-      <div className={styles.reviewRow} data-reveal>
+      <div className={styles.reviewRow}>
         <div className={styles.mobileFigure}>
           <ProductFigure capture="review" />
         </div>
@@ -207,7 +151,7 @@ function TrustAndLimits() {
       className={styles.trustSection}
       aria-labelledby="trust-title"
     >
-      <div className={styles.trustIntro} data-reveal>
+      <div className={styles.trustIntro}>
         <p className={styles.eyebrow}>03 / CLAREZA TAMBÉM É PRECISÃO</p>
         <h2 id="trust-title">
           Uma ferramenta de apoio.
@@ -219,7 +163,7 @@ function TrustAndLimits() {
         </p>
       </div>
       <div className={styles.trustGrid}>
-        <article data-reveal>
+        <article>
           <Icon name="description" size={24} />
           <h3>A qualidade começa no documento.</h3>
           <p>
@@ -227,7 +171,7 @@ function TrustAndLimits() {
             ausentes, pranchas complexas e ambiguidades podem exigir correções.
           </p>
         </article>
-        <article data-reveal>
+        <article>
           <Icon name="rule" size={24} />
           <h3>O escopo tem limites.</h3>
           <p>
@@ -236,7 +180,7 @@ function TrustAndLimits() {
             experimental.
           </p>
         </article>
-        <article data-reveal>
+        <article>
           <Icon name="privacy_tip" size={24} />
           <h3>Saiba como seus dados são usados.</h3>
           <p>
@@ -270,16 +214,12 @@ export function LandingPage() {
         </div>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <Hero />
         <LandingMotion>
-          <Workflow />
+          <Hero />
+          <ScrollStory />
           <ProductContext />
           <TrustAndLimits />
-          <section
-            className={styles.closing}
-            aria-labelledby="beta-title"
-            data-reveal
-          >
+          <section className={styles.closing} aria-labelledby="beta-title">
             <div>
               <p className={styles.eyebrow}>BETA POR CONVITE</p>
               <h2 id="beta-title">

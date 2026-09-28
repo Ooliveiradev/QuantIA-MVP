@@ -303,44 +303,6 @@
   line-height: 1.8;
   color: var(--muted-foreground);
 }
-.steps {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  list-style: none;
-  padding: 0;
-  margin-top: 52px;
-  border-top: 1px solid var(--hairline);
-}
-.steps li {
-  padding: 32px 28px 0 0;
-}
-.steps li + li {
-  padding-left: 28px;
-  border-left: 1px solid var(--hairline);
-}
-.stepHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--muted-foreground);
-}
-.stepHeader > span:first-child {
-  font:
-    13px var(--font-geist-mono),
-    monospace;
-}
-.steps h3 {
-  margin-top: 30px;
-  font-size: 18px;
-  font-weight: 550;
-  letter-spacing: -0.02em;
-}
-.steps li > p {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.85;
-  color: var(--muted-foreground);
-}
 .productSection {
   border-top: 1px solid var(--hairline);
 }
@@ -497,14 +459,14 @@
   gap: 8px;
   min-height: 44px;
 }
-@media (min-width: 801px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .heroCopy {
+@media (min-width: 801px) and (scripting: enabled) {
+  .landing [data-motion="on"] .heroCopy {
     animation: enter 800ms var(--ease) both;
   }
-  .heroVisual {
+  .landing [data-motion="on"] .heroVisual {
     animation: enter 1000ms 100ms var(--ease) both;
   }
-  .heroBottom {
+  .landing [data-motion="on"] .heroBottom {
     animation: enter 800ms 220ms var(--ease) both;
   }
 }
@@ -574,24 +536,6 @@
   .trustSection {
     padding-block: 64px;
   }
-  .steps {
-    grid-template-columns: 1fr;
-    margin-top: 32px;
-  }
-  .steps li,
-  .steps li + li {
-    border-left: 0;
-    padding: 28px 0;
-  }
-  .steps li + li {
-    border-top: 1px solid var(--hairline);
-  }
-  .steps h3 {
-    margin-top: 16px;
-  }
-  .steps li:last-child {
-    padding-bottom: 0;
-  }
   .productRow {
     grid-template-columns: 1fr;
     margin-top: 40px;
@@ -618,19 +562,6 @@
     align-items: flex-start;
     padding-block: 32px;
     gap: 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .landing *,
-  .landing *::before,
-  .landing *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-  .primaryAction:hover,
-  .textLink:hover [data-slot="icon"] {
-    transform: none;
   }
 }
 @media print {
@@ -664,8 +595,22 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :global(html):has(.landing) {
-    scroll-behavior: smooth;
-  }
+.landing [data-motion="off"] *,
+.landing [data-motion="off"] *::before,
+.landing [data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:global(html.lenis),
+:global(html.lenis body) {
+  height: auto;
+}
+:global(.lenis.lenis-smooth) {
+  scroll-behavior: auto !important;
+}
+
+.landing [data-motion="off"] .primaryAction:hover,
+.landing [data-motion="off"] .textLink:hover [data-slot="icon"] {
+  transform: none;
 }

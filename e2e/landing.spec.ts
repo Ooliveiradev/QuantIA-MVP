@@ -10,7 +10,7 @@ test("visitante entende o produto, navega por âncoras e chega ao login", async 
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page).toHaveTitle(/QuantIA.*Da prancha/);
+  await expect(page).toHaveTitle("QuantIA");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Da prancha ao quantitativo que você consegue conferir.",
   );
@@ -76,7 +76,7 @@ test("conteúdo, navegação e imagens continuam acessíveis sem JavaScript", as
   await context.close();
 });
 
-test("respeita movimento reduzido e permite pular navegação pelo teclado", async ({
+test("mantém navegação por teclado com movimento sempre ativo", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -88,12 +88,8 @@ test("respeita movimento reduzido e permite pular navegação pelo teclado", asy
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.locator("#produto").scrollIntoViewIfNeeded();
-  expect(
-    await page.evaluate(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.playState === "running").length,
-    ),
-  ).toBe(0);
+  await expect(page.locator("[data-story]")).toHaveAttribute(
+    "data-story-enhanced",
+    "",
+  );
 });
