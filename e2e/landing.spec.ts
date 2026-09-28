@@ -10,7 +10,7 @@ test("visitante entende o produto, navega por âncoras e chega ao login", async 
   });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-  await expect(page).toHaveTitle(/QuantIA.*Da prancha/);
+  await expect(page).toHaveTitle("QuantIA");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Da prancha ao quantitativo que você consegue conferir.",
   );
@@ -28,12 +28,15 @@ test("visitante entende o produto, navega por âncoras e chega ao login", async 
   await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
 });
 
-for (const width of [320, 390, 768, 1440]) {
+for (const width of [320, 390, 540, 768, 1024, 1440, 2560]) {
   test(`landing sem cortes em ${width}px e com capturas carregadas`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
+    // Reserve a classic scrollbar gutter: 100vw can overflow the usable width
+    // even when scrollWidth remains smaller than window.innerWidth.
+    await page.addStyleTag({ content: "html { scrollbar-gutter: stable; }" });
     await page
       .getByRole("heading", { name: /Uma ferramenta de apoio/ })
       .scrollIntoViewIfNeeded();
@@ -45,7 +48,10 @@ for (const width of [320, 390, 768, 1440]) {
       ).toBeGreaterThan(0);
     }
     const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
+      () =>
+        document.documentElement.scrollWidth >
+          document.documentElement.clientWidth ||
+        document.body.scrollWidth > document.body.clientWidth,
     );
     expect(overflow).toBe(false);
     await expect(page.locator("figcaption")).toHaveCount(3);
@@ -76,7 +82,7 @@ test("conteúdo, navegação e imagens continuam acessíveis sem JavaScript", as
   await context.close();
 });
 
-test("respeita movimento reduzido e permite pular navegação pelo teclado", async ({
+test("mantém navegação por teclado com movimento sempre ativo", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -88,12 +94,8 @@ test("respeita movimento reduzido e permite pular navegação pelo teclado", asy
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.locator("#produto").scrollIntoViewIfNeeded();
-  expect(
-    await page.evaluate(
-      () =>
-        document
-          .getAnimations()
-          .filter((animation) => animation.playState === "running").length,
-    ),
-  ).toBe(0);
+  await expect(page.locator("[data-story]")).toHaveAttribute(
+    "data-story-enhanced",
+    "",
+  );
 });
