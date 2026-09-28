@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import {
   guardAuthOrigin,
   guardLoginRate,
@@ -32,9 +31,8 @@ function failure(status: number, message: string) {
 export async function POST(request: Request) {
   const rejection = guardAuthOrigin(request) ?? guardLoginRate(request);
   if (rejection) return rejection;
-  const auth = getFirebaseAdminAuth();
   const allowedUid = getAllowedFirebaseUid();
-  if (!auth || !allowedUid)
+  if (!allowedUid)
     return failure(503, "O acesso à beta está temporariamente indisponível.");
 
   const parsed = tokenInput.safeParse(await readLoginBody(request));
@@ -43,6 +41,10 @@ export async function POST(request: Request) {
   if (!parsed.success) return failure(400, invalidMessage);
 
   try {
+    const { getFirebaseAdminAuth } = await import("@/lib/firebase/admin");
+    const auth = getFirebaseAdminAuth();
+    if (!auth)
+      return failure(503, "O acesso à beta está temporariamente indisponível.");
     const claims = await auth.verifyIdToken(parsed.data.idToken, true);
     const authTime = claims.auth_time;
     const recentlyAuthenticated =

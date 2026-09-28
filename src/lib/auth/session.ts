@@ -1,7 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 
 export const SESSION_COOKIE =
   process.env.NODE_ENV === "production"
@@ -23,9 +22,8 @@ export function getAllowedFirebaseUid(): string | null {
 }
 
 export async function verifyBetaToken(token?: string): Promise<BetaAccess> {
-  const auth = getFirebaseAdminAuth();
   const allowedUid = getAllowedFirebaseUid();
-  if (!auth || !allowedUid)
+  if (!allowedUid)
     return {
       authorized: false,
       status: 503,
@@ -39,6 +37,14 @@ export async function verifyBetaToken(token?: string): Promise<BetaAccess> {
     };
 
   try {
+    const { getFirebaseAdminAuth } = await import("@/lib/firebase/admin");
+    const auth = getFirebaseAdminAuth();
+    if (!auth)
+      return {
+        authorized: false,
+        status: 503,
+        message: "O acesso à beta está temporariamente indisponível.",
+      };
     const claims = await auth.verifySessionCookie(token, true);
     if (claims.uid !== allowedUid || claims.email_verified !== true) {
       return {
