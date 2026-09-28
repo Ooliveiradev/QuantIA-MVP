@@ -1,12 +1,13 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { createAuthClient } from "@/lib/auth/client";
+import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 
 export const SESSION_COOKIE =
   process.env.NODE_ENV === "production"
     ? "__Host-quantia-session"
     : "quantia-session";
+export const SESSION_DURATION_MS = 8 * 60 * 60 * 1000;
 export const PRIVATE_HEADERS = {
   "Cache-Control": "private, no-store",
   Vary: "Cookie",
@@ -16,9 +17,15 @@ export type BetaAccess =
   | { authorized: true; userId: string }
   | { authorized: false; status: 401 | 403 | 503; message: string };
 
+export function getAllowedFirebaseUid(): string | null {
+  const uid = process.env.FIREBASE_BETA_ALLOWED_UID?.trim();
+  return uid && uid.length <= 128 && !/\s/.test(uid) ? uid : null;
+}
+
 export async function verifyBetaToken(token?: string): Promise<BetaAccess> {
-  const auth = createAuthClient();
-  if (!auth)
+  const auth = getFirebaseAdminAuth();
+  const allowedUid = getAllowedFirebaseUid();
+  if (!auth || !allowedUid)
     return {
       authorized: false,
       status: 503,
@@ -32,28 +39,25 @@ export async function verifyBetaToken(token?: string): Promise<BetaAccess> {
     };
 
   try {
-    const { data, error } = await auth.client.auth.getUser(token);
-    if (error || !data.user) {
-      return {
-        authorized: false,
-        status: error && (!error.status || error.status >= 500) ? 503 : 401,
-        message:
-          "Não foi possível validar a sessão. Entre novamente para continuar.",
-      };
-    }
-    if (data.user.id !== auth.allowedUserId) {
+    const claims = await auth.verifySessionCookie(token, true);
+    if (claims.uid !== allowedUid || claims.email_verified !== true) {
       return {
         authorized: false,
         status: 403,
         message: "Esta conta não possui acesso à beta.",
       };
     }
-    return { authorized: true, userId: data.user.id };
-  } catch {
+    return { authorized: true, userId: claims.uid };
+  } catch (error) {
+    const code = (error as { code?: string }).code;
+    const invalid =
+      code?.startsWith("auth/") &&
+      !["auth/internal-error", "auth/invalid-credential"].includes(code);
     return {
       authorized: false,
-      status: 503,
-      message: "O acesso à beta está temporariamente indisponível.",
+      status: invalid ? 401 : 503,
+      message:
+        "Não foi possível validar a sessão. Entre novamente para continuar.",
     };
   }
 }
@@ -72,20 +76,22 @@ export function accessDenied(
   );
 }
 
-export function setSessionCookie(
-  response: NextResponse,
-  token: string,
-  expiresAt: number,
-) {
+export function setSessionCookie(response: NextResponse, token: string) {
   response.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: Math.max(0, Math.floor(expiresAt - Date.now() / 1000)),
+    maxAge: Math.floor(SESSION_DURATION_MS / 1000),
   });
 }
 
 export function clearSessionCookie(response: NextResponse) {
-  setSessionCookie(response, "", 0);
+  response.cookies.set(SESSION_COOKIE, "", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
 }

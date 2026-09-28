@@ -1,5 +1,9 @@
 # Modelagem Arquitetural UML — QuantIA
 
+> **Backend histórico:** os diagramas de Supabase/PostgreSQL representam o
+> desenho anterior do produto. O fluxo implementado usa Firebase Auth e grava
+> reportes via Firebase Admin no Firestore. Veja [Acesso à beta](BETA-ACESSO.md).
+
 | Metadado | Detalhe |
 | :--- | :--- |
 | **Documento** | Especificação Técnica e Modelagem Visual do Sistema |

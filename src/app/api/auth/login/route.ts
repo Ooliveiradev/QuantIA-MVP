@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createAuthClient } from "@/lib/auth/client";
+import { getFirebaseAdminAuth } from "@/lib/firebase/admin";
 import {
   guardAuthOrigin,
   guardLoginRate,
@@ -8,13 +8,16 @@ import {
 } from "@/lib/auth/guards";
 import {
   PRIVATE_HEADERS,
+  SESSION_DURATION_MS,
+  getAllowedFirebaseUid,
   setSessionCookie,
   clearSessionCookie,
 } from "@/lib/auth/session";
 
-const credentials = z.object({
-  email: z.string().trim().email().max(254),
-  password: z.string().min(1).max(1024),
+export const runtime = "nodejs";
+
+const tokenInput = z.object({
+  idToken: z.string().min(100).max(8192),
 });
 
 function failure(status: number, message: string) {
@@ -29,47 +32,46 @@ function failure(status: number, message: string) {
 export async function POST(request: Request) {
   const rejection = guardAuthOrigin(request) ?? guardLoginRate(request);
   if (rejection) return rejection;
-  const auth = createAuthClient();
-  if (!auth)
+  const auth = getFirebaseAdminAuth();
+  const allowedUid = getAllowedFirebaseUid();
+  if (!auth || !allowedUid)
     return failure(503, "O acesso à beta está temporariamente indisponível.");
-  const parsed = credentials.safeParse(await readLoginBody(request));
+
+  const parsed = tokenInput.safeParse(await readLoginBody(request));
   const invalidMessage =
     "Não foi possível entrar. Confira os dados e seu acesso à beta.";
   if (!parsed.success) return failure(400, invalidMessage);
 
   try {
-    const { data, error } = await auth.client.auth.signInWithPassword(
-      parsed.data,
-    );
-    if (error || !data.session)
-      return failure(
-        error && (!error.status || error.status >= 500) ? 503 : 401,
-        invalidMessage,
-      );
-
-    // Authorize only an identity returned by Auth, never client email/metadata.
-    const { data: verified, error: verificationError } =
-      await auth.client.auth.getUser(data.session.access_token);
-    if (verificationError || verified.user?.id !== auth.allowedUserId) {
-      await auth.client.auth.admin
-        .signOut(data.session.access_token, "local")
-        .catch(() => undefined);
-      return failure(401, invalidMessage);
-    }
-    const expiresAt = data.session.expires_at;
-    if (!expiresAt || expiresAt <= Date.now() / 1000)
+    const claims = await auth.verifyIdToken(parsed.data.idToken, true);
+    const authTime = claims.auth_time;
+    const recentlyAuthenticated =
+      typeof authTime === "number" &&
+      authTime <= Date.now() / 1000 &&
+      Date.now() / 1000 - authTime < 5 * 60;
+    if (
+      claims.uid !== allowedUid ||
+      claims.email_verified !== true ||
+      !recentlyAuthenticated
+    )
       return failure(401, invalidMessage);
 
+    const session = await auth.createSessionCookie(parsed.data.idToken, {
+      expiresIn: SESSION_DURATION_MS,
+    });
     const response = NextResponse.json(
       { status: "ok" },
       { headers: PRIVATE_HEADERS },
     );
-    setSessionCookie(response, data.session.access_token, expiresAt);
+    setSessionCookie(response, session);
     return response;
-  } catch {
+  } catch (error) {
+    const code = (error as { code?: string }).code;
     return failure(
-      503,
-      "Não foi possível entrar agora. Tente novamente em alguns instantes.",
+      code?.startsWith("auth/") && code !== "auth/internal-error" ? 401 : 503,
+      code?.startsWith("auth/") && code !== "auth/internal-error"
+        ? invalidMessage
+        : "Não foi possível entrar agora. Tente novamente em alguns instantes.",
     );
   }
 }

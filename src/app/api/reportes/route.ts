@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { FieldValue } from "firebase-admin/firestore";
 
 import {
   reporteSchema,
   sanitizeContextoTecnico,
 } from "@/lib/reporte/validation";
 import { guardReporteRequest } from "@/lib/security/reporte-guard";
-import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { getFirebaseAdminDb } from "@/lib/firebase/admin";
 import { getBetaAccess, accessDenied } from "@/lib/auth/session";
 import { guardIdentityRate } from "@/lib/auth/guards";
 
@@ -123,10 +124,10 @@ export async function POST(
   const sanitizedContexto = sanitizeContextoTecnico(data.contextoTecnico);
   const reporteId = randomUUID();
 
-  // 5. Persistência no Supabase
+  // Only the server can write reportes; Firestore client rules deny all access.
   try {
-    const admin = getSupabaseAdmin();
-    if (!admin) {
+    const db = getFirebaseAdminDb();
+    if (!db) {
       return NextResponse.json(
         {
           status: "error",
@@ -135,8 +136,7 @@ export async function POST(
         { status: 503 },
       );
     }
-    const { error: insertError } = await admin.from("reportes").insert({
-      id: reporteId,
+    await db.collection("reportes").doc(reporteId).create({
       user_id: access.userId,
       tipo_problema: data.tipoProblema,
       descricao: data.descricao,
@@ -145,17 +145,9 @@ export async function POST(
       planta_nome: null,
       contexto_tecnico: sanitizedContexto,
       status: "aberto",
+      created_at: FieldValue.serverTimestamp(),
+      updated_at: FieldValue.serverTimestamp(),
     });
-
-    if (insertError) {
-      return NextResponse.json(
-        {
-          status: "error",
-          message: "Não foi possível registrar o relato. Tente novamente.",
-        },
-        { status: 503 },
-      );
-    }
   } catch {
     return NextResponse.json(
       {
@@ -165,7 +157,6 @@ export async function POST(
       { status: 503 },
     );
   }
-
   return NextResponse.json(
     {
       status: "ok",

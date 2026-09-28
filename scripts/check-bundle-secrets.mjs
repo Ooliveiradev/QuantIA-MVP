@@ -2,7 +2,7 @@
 /**
  * Verifica que nenhuma chave de servidor alcançou o bundle do browser (#63).
  *
- * `GEMINI_API_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são lidas apenas em módulos
+ * `GEMINI_API_KEY` e `FIREBASE_SERVICE_ACCOUNT_JSON` são lidas apenas em módulos
  * marcados com `server-only`. Essa marcação quebra o build quando violada, mas
  * só cobre o caminho do import: uma leitura direta de `process.env` dentro de um
  * Client Component passaria batido. Este script fecha a lacuna olhando o
@@ -13,6 +13,9 @@
 
 import { readdir, readFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import nextEnv from "@next/env";
+
+nextEnv.loadEnvConfig(process.cwd());
 
 const BUNDLE_DIR = ".next/static";
 const SCANNED_EXTENSIONS = [".js", ".mjs", ".css", ".json", ".map"];
@@ -20,8 +23,8 @@ const SCANNED_EXTENSIONS = [".js", ".mjs", ".css", ".json", ".map"];
 /** Vazam por valor, não por nome: o Next substitui a leitura por `undefined`. */
 const SERVER_ONLY_ENV_VARS = [
   "GEMINI_API_KEY",
-  "SUPABASE_SERVICE_ROLE_KEY",
-  "BETA_ALLOWED_USER_ID",
+  "FIREBASE_SERVICE_ACCOUNT_JSON",
+  "FIREBASE_BETA_ALLOWED_UID",
 ];
 
 /**
@@ -31,17 +34,12 @@ const SERVER_ONLY_ENV_VARS = [
 const SECRET_PATTERNS = [
   {
     label: "chave de API do Google (AIza…)",
-    regex: /AIza[0-9A-Za-z_-]{35}/,
+    regex: /AIza[0-9A-Za-z_-]{35}/g,
+    except: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
   },
   {
-    label: "chave secreta do Supabase (sb_secret_…)",
-    regex: /sb_secret_[A-Za-z0-9_-]{20,}/,
-  },
-  {
-    // `c2VydmljZV9yb2xl` é "service_role" em base64url — o payload de um JWT de
-    // service role do Supabase. A chave anônima não casa, e é pública por design.
-    label: "JWT de service role do Supabase",
-    regex: /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*c2VydmljZV9yb2xl[A-Za-z0-9_-]*\./,
+    label: "chave privada de conta de serviço",
+    regex: /-----BEGIN PRIVATE KEY-----/g,
   },
 ];
 
@@ -63,9 +61,12 @@ async function collectBundleFiles(dir) {
 }
 
 function buildMatchers() {
-  const matchers = SECRET_PATTERNS.map(({ label, regex }) => ({
+  const matchers = SECRET_PATTERNS.map(({ label, regex, except }) => ({
     label,
-    test: (content) => regex.test(content),
+    test: (content) => {
+      regex.lastIndex = 0;
+      return (content.match(regex) ?? []).some((value) => value !== except);
+    },
   }));
 
   for (const name of SERVER_ONLY_ENV_VARS) {

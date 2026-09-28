@@ -33,13 +33,28 @@ const HSTS_MAX_AGE_SECONDS = 63_072_000;
  * basta e nenhum domínio do Google precisa ser liberado.
  */
 export function buildContentSecurityPolicy(isDevelopment: boolean): string {
-  const scriptSrc = ["'self'", "'unsafe-inline'"];
-  const connectSrc = ["'self'"];
+  const scriptSrc = [
+    "'self'",
+    "'unsafe-inline'",
+    "https://www.googletagmanager.com",
+  ];
+  const connectSrc = [
+    "'self'",
+    "https://identitytoolkit.googleapis.com",
+    "https://securetoken.googleapis.com",
+    "https://firebaseinstallations.googleapis.com",
+    "https://firebase.googleapis.com",
+    "https://www.googletagmanager.com",
+    "https://*.google-analytics.com",
+  ];
 
   if (isDevelopment) {
     // O runtime de desenvolvimento do Next avalia código do HMR dinamicamente.
     scriptSrc.push("'unsafe-eval'");
     connectSrc.push("ws:");
+    // Only the local test emulator is allowed in development.
+    if (process.env.FIREBASE_AUTH_EMULATOR_HOST === "127.0.0.1:9099")
+      connectSrc.push("http://127.0.0.1:9099");
   }
 
   const directives: Record<string, string[] | null> = {
@@ -49,7 +64,13 @@ export function buildContentSecurityPolicy(isDevelopment: boolean): string {
     // Equivalente moderno de X-Frame-Options: DENY — bloqueia clickjacking.
     "frame-ancestors": ["'none'"],
     "object-src": ["'none'"],
-    "img-src": ["'self'", "data:", "blob:"],
+    "img-src": [
+      "'self'",
+      "data:",
+      "blob:",
+      "https://www.googletagmanager.com",
+      "https://*.google-analytics.com",
+    ],
     "font-src": ["'self'"],
     // O Next injeta estilos críticos inline; sem `unsafe-inline` a página perde
     // o CSS do primeiro paint.

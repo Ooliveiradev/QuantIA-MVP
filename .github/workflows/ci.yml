@@ -37,6 +37,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # O emulador do Firestore depende de um JDK no runner.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
       - uses: actions/setup-node@v7
         with:
           node-version: "22"

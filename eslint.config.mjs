@@ -9,8 +9,10 @@ import prettierConfig from "eslint-config-prettier";
  * por esta lista antes de existir (issue #63).
  */
 const PUBLIC_ENV_ALLOWLIST = [
-  "NEXT_PUBLIC_SUPABASE_URL",
-  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+  "NEXT_PUBLIC_FIREBASE_API_KEY",
+  "NEXT_PUBLIC_FIREBASE_APP_ID",
+  "NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID",
+  "NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST",
 ];
 
 // Só `process.env.NOME` é substituído em build pelo Next — acesso por colchetes

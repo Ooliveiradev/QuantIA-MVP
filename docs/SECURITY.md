@@ -70,7 +70,7 @@ Nenhuma credencial no código. O procedimento para adicionar variáveis e o pass
 | Camada                             | O que faz                                                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `.github/workflows/security.yml`   | gitleaks (versão fixa) sobre o histórico completo e sobre a árvore de trabalho, a cada push e pull request.           |
-| `.gitleaks.toml`                   | Regras padrão do gitleaks mais o formato `sb_secret_` do Supabase; allowlist para arquivos que só descrevem formatos. |
+| `.gitleaks.toml`                   | Regras padrão do gitleaks e formato legado `sb_secret_`; allowlist para arquivos que só descrevem formatos. |
 | `eslint.config.mjs`                | Barra `process.env.NEXT_PUBLIC_*` fora da allowlist explícita — publicar no bundle passa a ser decisão revisada.      |
 | `scripts/check-bundle-secrets.mjs` | Roda após o build no CI e varre `.next/static` procurando chaves de servidor, por valor e por formato conhecido.      |
 | `server-only`                      | Quebra o build se um módulo de servidor for importado por código de cliente.                                          |
@@ -156,16 +156,14 @@ Extensão de arquivo (`.pdf`) e cabeçalho `Content-Type` (`application/pdf`) s�
 - **Ameaça**: Armazenamento indevido de projetos confidenciais ou violação de privacidade (LGPD).
 - **Defesa implementada**:
   - Plantas enviadas para `/api/extract` são convertidas diretamente em memória (`Buffer.from(await file.arrayBuffer())`) e transmitidas como `inlineData` no payload TLS para o Gemini.
-  - Nenhuma planta ou cópia em PDF é salva no disco local ou em bucket S3/Supabase Storage nesta rota.
+  - Nenhuma planta ou cópia em PDF é salva no disco local ou no Firestore nesta rota.
   - Nenhum PDF arquitetônico do dataset de teste é versionado no repositório Git (protegido por `.gitignore`).
 
 ---
 
 ## Fora do escopo destas issues
 
-Continuam abertas na epic #57 e não são cobertas por nada acima:
-
-- **Cota de uso por usuário** e rate limiting por identidade — dependem de autenticação (#60).
-- **Autorização e papéis** (#61) e **RLS no Supabase** (#62).
-
-Enquanto #60 não existe, `/api/extract` é anônima por projeto: o rate limit por IP, a validação de magic number e o WAF são o que separa a chave do Gemini do público.
+O acesso à beta hoje usa Firebase Auth, allowlist de um UID e rate limit por
+identidade em `/api/extract` e `/api/reportes`. A expansão para múltiplos
+usuários e papéis ainda requer uma política própria. Consulte
+`docs/BETA-ACESSO.md` para o modelo ativo e as limitações dos contadores locais.

@@ -1,7 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
-const authPort = Number(process.env.E2E_AUTH_PORT ?? PORT + 1);
 const baseURL = `http://localhost:${PORT}`;
 
 /**
@@ -13,6 +12,7 @@ const baseURL = `http://localhost:${PORT}`;
  */
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/support/seed-firebase.mjs",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -29,10 +29,11 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node e2e/support/auth-server.mjs",
-      url: `http://127.0.0.1:${authPort}/health`,
+      command:
+        "npx -y firebase-tools@15.32.0 emulators:start --only auth,firestore --project quantia-d533b",
+      url: "http://127.0.0.1:9099/",
       reuseExistingServer: false,
-      env: { E2E_AUTH_PORT: String(authPort) },
+      timeout: 120_000,
     },
     {
       command: `npx next dev --port ${PORT}`,
@@ -41,10 +42,16 @@ export default defineConfig({
       timeout: 120_000,
       env: {
         GEMINI_API_KEY: "e2e-placeholder-key",
-        NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${authPort}`,
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: "e2e-public-placeholder",
-        BETA_ALLOWED_USER_ID: "11111111-1111-4111-8111-111111111111",
+        NEXT_PUBLIC_FIREBASE_API_KEY: "e2e-public-placeholder",
+        NEXT_PUBLIC_FIREBASE_APP_ID: "1:949042029362:web:e2e-placeholder",
+        NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
+        FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
+        FIRESTORE_EMULATOR_HOST: "127.0.0.1:8080",
+        FIREBASE_SERVICE_ACCOUNT_JSON: "",
+        GOOGLE_APPLICATION_CREDENTIALS: "",
+        FIREBASE_BETA_ALLOWED_UID: "beta-e2e-user",
         APP_ORIGIN: baseURL,
+        CSP_ENFORCE: "true",
       },
     },
   ],

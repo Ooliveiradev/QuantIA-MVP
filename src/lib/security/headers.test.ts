@@ -92,4 +92,14 @@ describe("buildContentSecurityPolicy", () => {
     expect(buildContentSecurityPolicy(false)).not.toContain("'unsafe-eval'");
     expect(buildContentSecurityPolicy(false)).not.toContain("ws:");
   });
+
+  it("permite só os endpoints necessários ao Firebase Auth e Analytics", () => {
+    const csp = buildContentSecurityPolicy(false);
+    expect(csp).toContain("https://identitytoolkit.googleapis.com");
+    expect(csp).toContain("https://securetoken.googleapis.com");
+    expect(csp).toContain("https://firebaseinstallations.googleapis.com");
+    expect(csp).toContain("https://www.googletagmanager.com");
+    expect(csp).toContain("https://*.google-analytics.com");
+    expect(csp).not.toContain("http://127.0.0.1:9099");
+  });
 });

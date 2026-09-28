@@ -18,7 +18,7 @@
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React 19" />
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4" />
     <img src="https://img.shields.io/badge/Google_Gemini-2.5_Flash-8E75B2?style=flat-square&logo=googlegemini&logoColor=white" alt="Google Gemini 2.5 Flash" />
-    <img src="https://img.shields.io/badge/Supabase-Database-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
+    <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase Auth e Firestore" />
     <img src="https://img.shields.io/badge/Tests-Vitest%20%7C%20Playwright-252732?style=flat-square&logo=vitest&logoColor=white" alt="Tests" />
     <a href="https://github.com/Ooliveiradev/QuantIA-MVP/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/Ooliveiradev/QuantIA-MVP/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" />
@@ -180,9 +180,9 @@ QuantIA-MVP/
 │   │   │   └── composicoes.ts            # Tabela de consumo oficial (SINAPI / TCPO)
 │   │   ├── auditor/                      # Agente de Consistência e Regras
 │   │   │   └── auditor.ts                # Detecção de áreas omissas e cálculo de confiança
-│   │   ├── supabase/                     # Camada de Persistência (Fase 2 / 3)
-│   │   │   ├── client.ts                 # Supabase Client com Anon Key (Browser)
-│   │   │   └── server.ts                 # Supabase Server com Service Role (Server-only)
+│   │   ├── firebase/                     # Firebase Auth e Firestore
+│   │   │   ├── client.ts                 # SDK Web com configuração pública
+│   │   │   └── admin.ts                  # SDK Admin (somente servidor)
 │   │   └── validation/                   # Motor de benchmarking contra o dataset
 │   │       └── dataset-comparator.ts     # Comparação determinística contra gabaritos
 │   │
@@ -259,7 +259,7 @@ QuantIA-MVP/
 | **Node.js**               | 22+ (LTS)     | Runtime JavaScript e ambiente de compilação Next.js                                        |
 | **npm**                   | 10+           | Gerenciador de dependências                                                                |
 | **Google Gemini API Key** | Gratuita      | Chave de inferência multimodal ([aistudio.google.com](https://aistudio.google.com/apikey)) |
-| **Supabase**              | Provisionado  | Banco relacional para histórico (Fases 2 e 3)                                              |
+| **Firebase**              | Provisionado  | Autenticação da beta, reportes no Firestore e Analytics opcional                          |
 
 ---
 
@@ -315,9 +315,11 @@ npm run validar:dataset -- --sem-ia
 | ------------------------------- | --------------- | ------------------------ | ------------------------------------------------------------------------------------------------ |
 | `GEMINI_API_KEY`                | ✅ Obrigatória  | Servidor (`server-only`) | Chave da API do Google Gemini, obtida em [Google AI Studio](https://aistudio.google.com/apikey). |
 | `GEMINI_MODEL`                  | ⚠️ Opcional     | Servidor                 | Sobrescreve o modelo padrão de extração (padrão: `gemini-2.5-flash`).                            |
-| `NEXT_PUBLIC_SUPABASE_URL`      | ⚠️ Opcional     | Cliente / Servidor       | URL pública do projeto Supabase (Fase 2/3).                                                      |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ⚠️ Opcional     | Cliente (Público)        | Chave anônima segura para o navegador com Row Level Security.                                    |
-| `SUPABASE_SERVICE_ROLE_KEY`     | ⚠️ Opcional     | Servidor (`server-only`) | Chave administrativa do Supabase para rotinas de backend.                                        |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | ✅ Beta | Cliente | Chave pública do SDK Web Firebase. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | ✅ Beta | Cliente | ID público do aplicativo Firebase. |
+| `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | ⚠️ Opcional | Cliente | ID público do Analytics. |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | ✅ Beta* | Servidor (`server-only`) | Credencial Admin; pode ser substituída por `GOOGLE_APPLICATION_CREDENTIALS`. |
+| `FIREBASE_BETA_ALLOWED_UID` | ✅ Beta | Servidor | UID exato da conta convidada. |
 | `CSP_ENFORCE`                   | ⚠️ Opcional     | Servidor                 | Ativa o bloqueio rígido de Content Security Policy (padrão: `false` / Report-Only).              |
 
 > 🔒 **Regra de Segurança Inegociável**: Variáveis secretas **nunca** devem receber o prefixo `NEXT_PUBLIC_`. O build de produção executa o script `npm run security:bundle` para assegurar que nenhum segredo seja vazado nos pacotes públicos JavaScript.
@@ -423,7 +425,7 @@ npm run security:bundle
   - [ ] Quantificação de blocos cerâmicos/concreto, cimento, areia e reboco
   - [ ] Introdução formal da classe _Valor Derivado_ na memória de cálculo
 - [ ] **Fase 3 (SaaS Enterprise & Multi-tenant)**
-  - [ ] Autenticação de usuários via Supabase Auth
+  - [ ] Autenticação multiusuário via Firebase Auth
   - [ ] Histórico persistente de projetos com isolamento via RLS
   - [ ] Customização de composições e tabelas próprias de construtoras
   - [ ] Exportação avançada de orçamentos para Excel (.xlsx), PDF e integração com OrçaFascil / SIENGE

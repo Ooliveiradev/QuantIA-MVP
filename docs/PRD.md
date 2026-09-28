@@ -1,5 +1,10 @@
 # Product Requirements Document (PRD) — QuantIA
 
+> **Backend histórico:** este PRD registra premissas anteriores à migração
+> para Firebase. As menções a Supabase, PostgreSQL, RLS e Storage descrevem
+> planejamento anterior. O fluxo ativo está em [Acesso à beta](BETA-ACESSO.md)
+> e [Arquitetura](ARCHITECTURE.md); a modelagem futura precisa ser revista.
+
 | Metadado | Detalhe |
 | :--- | :--- |
 | **Documento** | Especificação Formal de Requisitos de Produto (PRD) |

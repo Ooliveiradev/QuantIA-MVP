@@ -34,19 +34,23 @@ sem chave de IA e sem upload de PDF.
 
 ## Captura após a proteção da beta (#153)
 
-O script agora autentica pela rota real antes de abrir o workspace. Para reproduzir
-sem dados ou credenciais reais, use o provedor sintético de `e2e/support/auth-server.mjs`
-em uma instância local isolada:
+O script agora entra pela interface real antes de abrir o workspace. Para uma
+reprodução sem dados ou credenciais reais, use o emulador Auth do Firebase:
 
-1. Inicie `node e2e/support/auth-server.mjs` (porta 3101).
-2. Inicie o Next na porta 3100 com `NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:3101`,
-   chave pública `e2e-public-placeholder`, `BETA_ALLOWED_USER_ID=11111111-1111-4111-8111-111111111111`
-   e `APP_ORIGIN=http://localhost:3100`. Esses valores servem apenas à simulação local.
-3. Execute o script com `CAPTURAS_BASE_URL=http://localhost:3100`,
+1. Inicie `npx -y firebase-tools@15.32.0 emulators:start --only auth --project quantia-d533b`.
+2. Inicie o Next na porta 3100 com `NEXT_PUBLIC_FIREBASE_API_KEY=e2e-public-placeholder`,
+   `NEXT_PUBLIC_FIREBASE_APP_ID=1:949042029362:web:e2e-placeholder`,
+   `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`,
+   `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`,
+   `FIREBASE_BETA_ALLOWED_UID=beta-e2e-user` e `APP_ORIGIN=http://localhost:3100`.
+   Não use esses valores em produção.
+3. Crie a conta sintética verificada executando o `globalSetup` dos testes E2E
+   ou usando o painel local do emulador. Execute o script com
+   `CAPTURAS_BASE_URL=http://localhost:3100`,
    `CAPTURAS_EMAIL=beta@example.test` e `CAPTURAS_PASSWORD=synthetic-password`.
 4. Confira novamente os enquadramentos antes de substituir os assets.
 
-Não existe exceção de autenticação na aplicação. O provedor sintético é exclusivo
-dos testes; nunca configure esse provedor ou essas identidades em produção.
+Não existe exceção de autenticação na aplicação. O emulador é exclusivo dos
+testes; nunca configure seu endereço ou suas identidades em produção.
 Os assets desta entrega mantêm as capturas aprovadas na #154; o aviso de saída
 e limpeza de dados acrescentado pela #153 fica fora das telas capturadas antigas.

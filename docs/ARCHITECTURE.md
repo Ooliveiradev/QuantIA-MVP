@@ -16,7 +16,7 @@ Todo o resto deste documento é consequência dessa premissa: ela existe para ga
 | Back-end      | Next.js API Routes (Node.js runtime)              | `src/app/api/extract/route.ts` |
 | Extração (IA) | Google Gen AI SDK — Gemini 2.5 Flash              | `src/lib/ia`                   |
 | Cálculo       | TypeScript puro (sem I/O)                         | `src/lib/calculator`           |
-| Persistência  | Supabase (Postgres) — reservado p/ próximas fases | `src/lib/supabase`             |
+| Persistência  | Firebase Auth e Cloud Firestore (reportes da beta) | `src/lib/firebase`             |
 
 ## Arquitetura de 5 Agentes Especializados (Issue #90, #91, #88 e Agente Exportador)
 
@@ -105,11 +105,11 @@ O _Structured Output_ do Gemini (`responseSchema`) reduz a chance de saída fora
 
 ### Fronteira servidor/cliente reforçada em tempo de build
 
-Módulos que tocam segredos ou fazem I/O sensível — `src/lib/ia/client.ts`, `src/lib/ia/extract.ts`, `src/lib/supabase/server.ts` — importam `server-only`. Isso transforma um import acidental desses módulos em um componente de cliente em erro de build, em vez de um vazamento silencioso de `GEMINI_API_KEY` ou `SUPABASE_SERVICE_ROLE_KEY` para o browser.
+Módulos que tocam segredos ou fazem I/O sensível — `src/lib/ia/client.ts`, `src/lib/ia/extract.ts`, `src/lib/firebase/admin.ts` — importam `server-only`. Isso transforma um import acidental desses módulos em um componente de cliente em erro de build, em vez de um vazamento silencioso de `GEMINI_API_KEY` ou credenciais Firebase Admin para o browser.
 
-### Dois clients Supabase, dois níveis de privilégio
+### Firebase Auth, Firestore e níveis de privilégio
 
-`src/lib/supabase/client.ts` usa a _anon key_ (`NEXT_PUBLIC_*`, segura para o browser, respeita Row Level Security). `src/lib/supabase/server.ts` usa a _service role key_ (bypassa RLS, uso exclusivo em código de servidor). A separação em arquivos distintos torna o nível de privilégio explícito no import, em vez de depender de disciplina manual. Hoje o Supabase está provisionado, mas ainda não é consumido pelo fluxo de extração/cálculo — a integração é prevista para as Fases 2/3 (histórico de projetos).
+`src/lib/firebase/client.ts` contém apenas a configuração pública do SDK Web, usado para autenticar a conta convidada e, mediante consentimento, Analytics. `src/lib/firebase/admin.ts` usa credenciais de serviço exclusivamente no servidor para verificar tokens e gravar reportes no Firestore. As regras do Firestore negam acesso direto pelo SDK Web. O histórico de projetos ainda reside no navegador; uma futura persistência remota precisará de modelo e autorização específicos.
 
 ### `/api/extract` roda em Node.js, não em Edge
 
@@ -117,7 +117,7 @@ A rota precisa de `Buffer` para converter o PDF recebido em base64 antes de envi
 
 ### Composições de materiais centralizadas e hardcoded (MVP)
 
-Os índices de consumo (`PERCENTUAL_PERDA_AREA`, `CONSUMO_ARGAMASSA_KG_M2`, `CONSUMO_REJUNTE_KG_M2`) vivem isolados em `src/lib/calculator/composicoes.ts`. Na Fase 1 são constantes; a extração para uma base de composições em banco (Supabase) na Fase 3 deve alterar apenas esse arquivo, sem tocar na lógica de `calculator.ts`.
+Os índices de consumo (`PERCENTUAL_PERDA_AREA`, `CONSUMO_ARGAMASSA_KG_M2`, `CONSUMO_REJUNTE_KG_M2`) vivem isolados em `src/lib/calculator/composicoes.ts`. Na Fase 1 são constantes; a futura extração para uma base de composições persistente deve alterar apenas esse arquivo, sem tocar na lógica de `calculator.ts`.
 
 ### Motor Geométrico in-process em TypeScript (ADR 0001)
 

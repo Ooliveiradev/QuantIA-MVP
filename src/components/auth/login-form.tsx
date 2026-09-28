@@ -1,8 +1,17 @@
 "use client";
 
 import { useState, type SubmitEvent } from "react";
+import {
+  connectAuthEmulator,
+  getAuth,
+  inMemoryPersistence,
+  setPersistence,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
 import { Icon } from "@/components/ui/icon";
 import { clearLocalProjectData } from "@/lib/auth/local-data";
+import { getFirebaseApp } from "@/lib/firebase/client";
 
 export function LoginForm({ unavailable = false }: { unavailable?: boolean }) {
   const [pending, setPending] = useState(false);
@@ -20,35 +29,60 @@ export function LoginForm({ unavailable = false }: { unavailable?: boolean }) {
       setPending(false);
       return;
     }
+    const app = getFirebaseApp();
+    if (!app) {
+      setError("O acesso à beta está temporariamente indisponível.");
+      setPending(false);
+      return;
+    }
+
+    const auth = getAuth(app);
+    const emulatorHost = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST;
+    if (
+      process.env.NODE_ENV !== "production" &&
+      emulatorHost &&
+      !auth.emulatorConfig
+    ) {
+      connectAuthEmulator(auth, `http://${emulatorHost}`, {
+        disableWarnings: true,
+      });
+    }
+    let authenticated = false;
     try {
+      await setPersistence(auth, inMemoryPersistence);
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        String(form.get("email") ?? ""),
+        String(form.get("password") ?? ""),
+      );
+      const idToken = await credential.user.getIdToken();
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
+        body: JSON.stringify({ idToken }),
       });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
         setError(
-          body?.message ?? "Não foi possível entrar agora. Tente novamente.",
+          body?.message ??
+            "Não foi possível entrar. Confira os dados e seu acesso à beta.",
         );
-        setPending(false);
-        return;
+      } else {
+        authenticated = true;
       }
-      // Fixed destination: never trust a returnTo/next supplied in a URL.
-      window.location.replace("/app");
     } catch {
-      setError("Verifique sua conexão e tente novamente.");
+      setError("Não foi possível entrar. Confira os dados e sua conexão.");
+    } finally {
+      // The server owns the session; never persist an SDK identity in the browser.
+      await signOut(auth).catch(() => undefined);
       setPending(false);
     }
+    if (authenticated) window.location.replace("/app");
   };
 
   return (
     <form
       method="post"
-      action="/api/auth/login"
       onSubmit={login}
       className="mt-8 space-y-5"
       aria-busy={pending}
