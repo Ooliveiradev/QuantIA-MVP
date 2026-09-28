@@ -34,9 +34,9 @@ O orçamento estrutural é uma timeline, uma instância de rolagem e animações
 
 ## Verificação
 
-Os testes de componente cobrem o estado inicial, movimento ativo com preferência reduzida, ausência de controles de movimento e desmontagem. Os testes Playwright cobrem ida e volta entre capítulos, wheel, movimento ativo mesmo com preferência reduzida, âncoras, resize, saída para login, ausência de JavaScript e larguras de 320/390/768/1440 pixels.
+Os testes de componente cobrem o estado inicial, movimento ativo com preferência reduzida, ausência de controles de movimento e desmontagem. Os testes Playwright cobrem ida e volta entre capítulos, wheel, movimento ativo mesmo com preferência reduzida, âncoras, resize, saída para login, ausência de JavaScript e larguras de 320/390/540/768/1024/1440/2560 pixels com espaço reservado para a barra de rolagem.
 
-Para a revisão visual, abra a landing, percorra “Como funciona” nos dois sentidos e confirme que não há botão de movimento. Compare com a versão estática em uma tela pequena. O desenho ilustrativo não deve ser interpretado como uma captura do aplicativo.
+Para a revisão visual, abra a landing, percorra “Como funciona” nos dois sentidos e confirme que não há botão de movimento. Compare com a versão estática em uma tela pequena. O desenho ilustrativo não deve ser interpretado como uma captura do aplicativo. O fundo do topo usa a largura disponível do contêiner e padding interno; evita `100vw`, que inclui a barra de rolagem e causava overflow horizontal em navegadores com barra clássica.
 
 ## Referências
 
