@@ -16,6 +16,7 @@ import { getFirebaseApp } from "@/lib/firebase/client";
 export function LoginForm({ unavailable = false }: { unavailable?: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const login = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -106,16 +107,31 @@ export function LoginForm({ unavailable = false }: { unavailable?: boolean }) {
         <label htmlFor="password" className="mb-2 block text-sm font-medium">
           Senha
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          maxLength={1024}
-          disabled={unavailable || pending}
-          className="min-h-12 w-full rounded-md border bg-background px-3"
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            maxLength={1024}
+            disabled={unavailable || pending}
+            className="min-h-12 w-full rounded-md border bg-background py-2 pl-3 pr-12"
+          />
+          <button
+            type="button"
+            aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            aria-pressed={showPassword}
+            disabled={unavailable || pending}
+            onClick={() => setShowPassword((visible) => !visible)}
+            className="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+          >
+            <Icon
+              name={showPassword ? "visibility_off" : "visibility"}
+              size={20}
+            />
+          </button>
+        </div>
       </div>
       {error && (
         <p
