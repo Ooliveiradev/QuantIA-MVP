@@ -64,6 +64,27 @@ async function submitLogin() {
 }
 
 describe("formulário de acesso", () => {
+  it("permite mostrar e ocultar a senha sem perder o valor ou enviar o formulário", () => {
+    render(<LoginForm />);
+    const password = screen.getByLabelText("Senha") as HTMLInputElement;
+    fireEvent.change(password, { target: { value: "synthetic-password" } });
+
+    expect(password.type).toBe("password");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(password.type).toBe("text");
+    expect(password.value).toBe("synthetic-password");
+    expect(
+      screen
+        .getByRole("button", { name: "Ocultar senha" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar senha" }));
+    expect(password.type).toBe("password");
+    expect(password.value).toBe("synthetic-password");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("troca apenas o ID token no POST após autenticar no Firebase", async () => {
     render(<LoginForm />);
     await submitLogin();
