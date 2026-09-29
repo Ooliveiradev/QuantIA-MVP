@@ -1,5 +1,11 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ExportModal } from "./export-modal";
 import * as excelExporter from "@/lib/export/excel-exporter";
@@ -47,9 +53,7 @@ describe("ExportModal", () => {
     render(
       <ExportModal open={false} onOpenChange={() => {}} dados={DADOS_MOCK} />,
     );
-    expect(
-      screen.queryByText(/Personalizar Planilha Executiva/i),
-    ).toBeNull();
+    expect(screen.queryByText(/Personalizar Planilha Executiva/i)).toBeNull();
   });
 
   it("renderiza campos de identificação e padrão inteligente quando open é true", () => {
@@ -74,22 +78,28 @@ describe("ExportModal", () => {
 
     // Perfis
     expect(
-      screen.getByRole("button", { name: /Proposta Comercial Executiva/i }),
+      screen.getByRole("button", { name: /Levantamento Executivo/i }),
     ).toBeDefined();
     expect(
-      screen.getByRole("button", { name: /Orçamento Técnico de Obra/i }),
+      screen.getByRole("button", { name: /Levantamento Técnico de Obra/i }),
     ).toBeDefined();
     expect(
       screen.getByRole("button", { name: /Auditoria & Conformidade/i }),
     ).toBeDefined();
 
     // Temas
-    expect(screen.getByRole("button", { name: /Executive Navy/i })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /Executive Navy/i }),
+    ).toBeDefined();
     expect(screen.getByRole("button", { name: /Emerald Obra/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: /Graphite Índigo/i })).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /Graphite Índigo/i }),
+    ).toBeDefined();
 
     // Parecer do Agente
-    expect(screen.getByText(/Parecer Executivo Gerado pelo Agente/i)).toBeDefined();
+    expect(
+      screen.getByText(/Parecer Executivo Gerado pelo Agente/i),
+    ).toBeDefined();
   });
 
   it("permite alterar cliente, perfil e tema, e dispara exportação personalizada", async () => {
@@ -114,7 +124,7 @@ describe("ExportModal", () => {
 
     // Seleciona perfil técnico
     const btnTecnico = screen.getByRole("button", {
-      name: /Orçamento Técnico de Obra/i,
+      name: /Levantamento Técnico de Obra/i,
     });
     fireEvent.click(btnTecnico);
 

@@ -151,7 +151,7 @@ describe("Revisão técnica da beta", () => {
       ),
     ).toBeDefined();
     fireEvent.click(
-      screen.getByRole("button", { name: /Opções de exportação/ }),
+      screen.getByRole("button", { name: /Exportar quantitativos/ }),
     );
     fireEvent.click(
       screen.getByRole("menuitem", { name: /Relatório Estruturado/ }),

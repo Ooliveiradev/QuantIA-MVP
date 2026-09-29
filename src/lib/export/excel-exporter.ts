@@ -152,9 +152,9 @@ export function montarEstruturaPlanilhas(
         align: "right",
       },
     ],
-    // Linha 11: Regime Orçamentário
+    // Linha 11: Premissas do levantamento
     [
-      { value: "Regime Orçamentário", fontWeight: "bold" },
+      { value: "Premissas do levantamento", fontWeight: "bold" },
       {
         value:
           (dados.premissas.modoCalculo === "sinapi_oficial"
@@ -344,7 +344,7 @@ export function montarEstruturaPlanilhas(
   const totalItens = dados.resultado.itens.length;
   const materiaisSummaryRow = criarLinhaTotal(
     [
-      { value: "Total de Itens Orçados", align: "left" },
+      { value: "Total de Itens Quantificados", align: "left" },
       { value: "" },
       { value: "" },
       { value: "" },

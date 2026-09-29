@@ -47,7 +47,7 @@ flowchart LR
         UC04(["UC-04: Editar Ambientes e Áreas"])
         UC05(["UC-05: Reportar Inconsistência na Prancha"])
         UC06(["UC-06: Persistir Histórico de Projetos"])
-        UC07(["UC-07: Exportar Orçamento (Planilha/PDF)"])
+        UC07(["UC-07: Exportar quantitativos (Planilha/PDF)"])
         UC08(["UC-08: Excluir Planta / Direito ao Esquecimento"])
         UC09(["UC-09: Gerenciar Catálogo Global (SINAPI/TCPO)"])
         UC10(["UC-10: Auditar Logs e Consumo de IA"])

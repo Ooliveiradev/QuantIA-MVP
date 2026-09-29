@@ -98,7 +98,7 @@ describe("Agente Exportador (agent.ts)", () => {
   it("sintetiza parecer executivo para perfil Técnico", () => {
     const parecer = gerarParecerExecutivo(DADOS_TESTE, { perfil: "tecnico" });
 
-    expect(parecer).toContain("Orçamento analítico de engenharia");
+    expect(parecer).toContain("Levantamento analítico de quantitativos");
     expect(parecer).toContain("2.80 m");
     expect(parecer).toContain("2 insumo(s)");
     expect(parecer).toContain("SINAPI e TCPO PINI");

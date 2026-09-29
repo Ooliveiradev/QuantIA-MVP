@@ -136,7 +136,7 @@ export function gerarParecerExecutivo(
   if (perfil === "comercial") {
     sintesePerfil = `Levantamento executivo elaborado para apresentação comercial, contemplando ${totalAmbientes} ambiente(s) com área total de ${areaBruta} m² (${areaComPerda} m² com margem de segurança de ${margem}%). Principais insumos: ${principaisMateriais || "acabamentos padronizados"}.`;
   } else if (perfil === "tecnico") {
-    sintesePerfil = `Orçamento analítico de engenharia com pé-direito de referência de ${peDireito} m e ${totalItens} insumo(s) orçado(s). Índices de perda e consumos compatibilizados com composições SINAPI e TCPO PINI, com fórmulas paramétricas ativas.`;
+    sintesePerfil = `Levantamento analítico de quantitativos com pé-direito de referência de ${peDireito} m e ${totalItens} insumo(s) quantificado(s). Índices de perda e consumos compatibilizados com composições SINAPI e TCPO PINI, com fórmulas paramétricas ativas.`;
   } else {
     const totalInconsistencias = dados.inconsistencias.length;
     const situacaoAuditoria =

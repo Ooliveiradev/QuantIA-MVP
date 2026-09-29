@@ -57,18 +57,57 @@ describe("landing pública e movimento progressivo", () => {
     unmount();
     expect(runtime.dispose).toHaveBeenCalledOnce();
   });
-  it("mantém movimento ativo mesmo quando o sistema solicita movimento reduzido", async () => {
+  it("mantém conteúdo estático sem runtime com preferência inicial reduzida", async () => {
     Object.assign(preference, { matches: true });
     render(
       <LandingMotion>
         <p>Visível</p>
       </LandingMotion>,
     );
-    await waitFor(() => expect(runtime.mount).toHaveBeenCalledOnce());
+    await Promise.resolve();
+    expect(runtime.mount).not.toHaveBeenCalled();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("Visível").parentElement?.dataset.motion).toBe(
-      "on",
+      "off",
     );
+  });
+  it("desmonta e reinicia ao alternar preferência, removendo o listener ao sair", async () => {
+    const { unmount } = render(
+      <LandingMotion>
+        <p>Visível</p>
+      </LandingMotion>,
+    );
+    await waitFor(() => expect(runtime.mount).toHaveBeenCalledOnce());
+    Object.assign(preference, { matches: true });
+    preference.dispatchEvent(new Event("change"));
+    expect(runtime.dispose).toHaveBeenCalledOnce();
+    expect(screen.getByText("Visível").parentElement?.dataset.motion).toBe(
+      "off",
+    );
+    Object.assign(preference, { matches: false });
+    preference.dispatchEvent(new Event("change"));
+    await waitFor(() => expect(runtime.mount).toHaveBeenCalledTimes(2));
+    unmount();
+    expect(runtime.dispose).toHaveBeenCalledTimes(2);
+    preference.dispatchEvent(new Event("change"));
+    await Promise.resolve();
+    expect(runtime.mount).toHaveBeenCalledTimes(2);
+  });
+  it("não monta um import pendente após redução de movimento ou desmontagem", async () => {
+    const { unmount } = render(
+      <LandingMotion>
+        <p>Visível</p>
+      </LandingMotion>,
+    );
+    Object.assign(preference, { matches: true });
+    preference.dispatchEvent(new Event("change"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(runtime.mount).not.toHaveBeenCalled();
+    Object.assign(preference, { matches: false });
+    preference.dispatchEvent(new Event("change"));
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(runtime.mount).not.toHaveBeenCalled();
   });
   it("preserva o conteúdo estático se o runtime falhar", async () => {
     runtime.mount.mockImplementationOnce(() => {

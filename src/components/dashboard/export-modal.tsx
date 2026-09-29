@@ -38,20 +38,23 @@ const PERFIS: Array<{
 }> = [
   {
     id: "comercial",
-    titulo: "Proposta Comercial Executiva",
-    subtitulo: "Apresentação limpa para clientes, foco em áreas e acabamentos nobres.",
+    titulo: "Levantamento Executivo",
+    subtitulo:
+      "Apresentação limpa para clientes, foco em áreas e acabamentos nobres.",
     icone: "badge",
   },
   {
     id: "tecnico",
-    titulo: "Orçamento Técnico de Obra",
-    subtitulo: "Composições SINAPI/TCPO, consumos unitários e fórmulas dinâmicas.",
+    titulo: "Levantamento Técnico de Obra",
+    subtitulo:
+      "Composições SINAPI/TCPO, consumos unitários e fórmulas dinâmicas.",
     icone: "engineering",
   },
   {
     id: "auditoria",
     titulo: "Auditoria & Conformidade",
-    subtitulo: "Rastreabilidade elo a elo, pranchas e apontamentos de verificação.",
+    subtitulo:
+      "Rastreabilidade elo a elo, pranchas e apontamentos de verificação.",
     icone: "verified_user",
   },
 ];
@@ -182,7 +185,9 @@ function SecaoPerfis({
                 <Icon
                   name={p.icone}
                   size={16}
-                  className={isSelected ? "text-primary" : "text-muted-foreground"}
+                  className={
+                    isSelected ? "text-primary" : "text-muted-foreground"
+                  }
                 />
                 <span>{p.titulo}</span>
               </div>
@@ -275,7 +280,9 @@ function SecaoAbas({
           <input
             type="checkbox"
             checked={config.incluirAbaAmbientes}
-            onChange={(e) => onChange({ incluirAbaAmbientes: e.target.checked })}
+            onChange={(e) =>
+              onChange({ incluirAbaAmbientes: e.target.checked })
+            }
             className="rounded border-input text-primary focus:ring-primary"
           />
           <span className="text-foreground text-[11px] font-medium">
@@ -400,7 +407,7 @@ function ExportModalContent({ onOpenChange, dados }: ExportModalContentProps) {
           Personalizar Planilha Executiva (Excel)
         </DialogTitle>
         <DialogDescription>
-          Defina a identidade do cliente, o objetivo do orçamento e a paleta
+          Defina a identidade do cliente, o objetivo do levantamento e a paleta
           visual da planilha gerada.
         </DialogDescription>
       </DialogHeader>
