@@ -1,5 +1,12 @@
 # Comunicação da beta — verdade do produto, alegações e roteiro de avaliação
 
+> Atualização de 29/09/2026: este documento preserva a auditoria editorial de
+> 25/09. Autenticação, reportes e limpeza no logout foram implementados depois;
+> consulte [BETA-ACESSO.md](BETA-ACESSO.md) para a política vigente e
+> [RELATORIO-BETA.md](RELATORIO-BETA.md) para os testes integrados, o canal
+> WhatsApp já utilizado e as pendências de publicação. As decisões pendentes
+> abaixo retratam a data original, não a situação atual dessas funcionalidades.
+
 | Metadado              | Valor                                                                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | **Finalidade**        | Fonte de verdade editorial para a landing, capturas, convite e avaliação técnica da beta                                |

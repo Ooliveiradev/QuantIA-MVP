@@ -15,9 +15,10 @@ captura. O aviso visível de demonstração permanece nos estados de resultado.
 
 As imagens estão em WebP (qualidade 92), no tamanho do viewport de captura e
 sem ampliação de pixels. O script oculta apenas o indicador de desenvolvimento
-do Next.js; nenhum conteúdo da aplicação é removido ou alterado. A issue #155 ainda criará a landing; os textos
-alternativos e legendas acima devem acompanhar cada imagem quando ela for
-incorporada à página pública.
+do Next.js; nenhum conteúdo da aplicação é removido ou alterado. A landing da
+issue #155 já incorpora esses assets com textos alternativos e legendas.
+As capturas adicionais da revisão integrada de 29/09/2026 estão vinculadas no
+[relatório da beta](RELATORIO-BETA.md), sem substituir estes assets públicos.
 
 ## Reprodução
 
