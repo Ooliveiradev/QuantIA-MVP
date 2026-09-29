@@ -10,33 +10,33 @@ A mudança fica isolada neste PR experimental. Não altera extração, fórmulas
 
 - `scroll-story.tsx`: conteúdo renderizado no servidor, capítulos semânticos e diagrama decorativo fora da árvore de acessibilidade.
 - `story.module.css`: desenho, composição responsiva e estágio sticky, habilitado somente após a inicialização do runtime.
-- `landing-motion.tsx`: inicialização automática e importação dinâmica com proteção contra desmontagem durante o carregamento.
+- `landing-motion.tsx`: preferência de movimento observada durante a sessão e importação dinâmica protegida contra respostas obsoletas após alternância ou desmontagem.
 - `scroll-runtime.ts`: uma timeline GSAP/ScrollTrigger, um Lenis e um callback no ticker. A animação acompanha o avanço e o retorno da rolagem.
 
 GSAP controla transformações e opacidade; CSS faz a composição e o sticky. Lenis suaviza apenas o wheel em telas a partir de 1000 × 700 com ponteiro preciso. Touch e telas menores mantêm rolagem nativa e texto compacto. Three.js e Framer Motion não foram adicionados: a história não exige cena 3D nem outro motor de animação.
 
 ## Movimento e acessibilidade
 
-Por decisão de produto neste experimento, o movimento fica sempre habilitado, sem botão e independente de `prefers-reduced-motion`. Essa exceção é limitada à landing; as demais telas continuam respeitando a preferência do sistema. Os limites responsivos abaixo preservam o uso em telas pequenas.
+A decisão anterior de manter movimento independentemente do sistema foi substituída na issue #170. Com `prefers-reduced-motion: reduce`, a landing mantém a narrativa estática e rolagem nativa, sem instanciar Lenis ou timeline. A preferência inicial e suas mudanças durante a sessão são respeitadas; voltar a `no-preference` restaura o efeito somente em desktop compatível. Não há controle adicional de movimento.
 
 O conteúdo essencial nunca depende da animação. A página permanece legível sem JavaScript ou se o módulo dinâmico falhar. O link “Ir direto ao produto”, âncoras nativas, ordem de foco e navegação por teclado permanecem disponíveis. O desenho é complementar e não contém controles focáveis. A versão impressa apresenta os capítulos sem o diagrama.
 
 ## Desempenho e ciclo de vida
 
 - GSAP, ScrollTrigger e Lenis ficam em um módulo dinâmico exclusivo da landing; não são necessários para renderizar seu HTML.
-- Em telas pequenas, o módulo pode ser baixado, mas a timeline e o Lenis não são instanciados.
+- Com preferência inicial reduzida, o módulo dinâmico não é solicitado. Em telas pequenas, ele pode ser baixado, mas a timeline e o Lenis não são instanciados.
 - Sem canvas/WebGL, vídeos, novas imagens grandes ou atualizações de estado React por frame.
 - O callback de Lenis é retirado do ticker quando a aba fica oculta. Não há segundo loop de requestAnimationFrame.
-- MatchMedia reverte estilos e timeline ao sair do breakpoint. Ao sair da rota, listeners, ticker e instância de rolagem são descartados.
+- MatchMedia reverte estilos e timeline ao sair do breakpoint ou ativar movimento reduzido. Ao sair da rota, listeners, ticker e instância de rolagem são descartados.
 - Lenis é parado antes de ser destruído para impedir que seu timeout de rolagem nativa restaure a classe HTML após a navegação.
 
-O orçamento estrutural é uma timeline, uma instância de rolagem e animações de transform/opacity. No build local de produção, o módulo separado de animação mede 133.575 bytes, ou 49.435 bytes gzip (48,3 KiB). O smoke test de produção confirmou movimento ativo com a preferência reduzida do sistema e nenhum erro de runtime. Não se presume 60 fps em todos os dispositivos: a avaliação visual em hardware real continua parte da revisão deste experimento.
+O orçamento estrutural é uma timeline, uma instância de rolagem e animações de transform/opacity, apenas quando o movimento é permitido.
 
 ## Verificação
 
-Os testes de componente cobrem o estado inicial, movimento ativo com preferência reduzida, ausência de controles de movimento e desmontagem. Os testes Playwright cobrem ida e volta entre capítulos, wheel, movimento ativo mesmo com preferência reduzida, âncoras, resize, saída para login, ausência de JavaScript e larguras de 320/390/540/768/1024/1440/2560 pixels com espaço reservado para a barra de rolagem.
+Os testes de componente cobrem preferência inicial reduzida, alternância, desmontagem, falha do runtime e importação pendente cancelada. Os testes Playwright cobrem avanço e retorno entre capítulos, remoção dos estilos da timeline e da classe Lenis ao reduzir movimento, reativação, âncoras, teclado, resize e saída de rota. A versão estática é verificada em desktop (1440 px) e celular (390 px), além da cobertura responsiva da landing e da leitura sem JavaScript.
 
-Para a revisão visual, abra a landing, percorra “Como funciona” nos dois sentidos e confirme que não há botão de movimento. Compare com a versão estática em uma tela pequena. O desenho ilustrativo não deve ser interpretado como uma captura do aplicativo. O fundo do topo usa a largura disponível do contêiner e padding interno; evita `100vw`, que inclui a barra de rolagem e causava overflow horizontal em navegadores com barra clássica.
+Na revisão visual, percorra “Como funciona” nos dois sentidos com movimento permitido e compare com a preferência reduzida em desktop e celular. A narrativa deve permanecer legível, sem estágio sticky ou suavização de rolagem no modo reduzido. O desenho é ilustrativo, não uma captura do aplicativo.
 
 ## Referências
 

@@ -65,7 +65,7 @@ Conferidos `docs/COMUNICACAO-BETA.md`, `landing-page.tsx`, `product-figure.tsx` 
 - As três figuras trazem **“Demonstração com dados fictícios”**, descrição alternativa e ampliação. Os estados de resultado também explicam que nenhum PDF foi analisado para gerar a amostra.
 - Disciplinas complementares e valores derivados aparecem como experimentais. Não há promessa numérica de acurácia na landing.
 - A landing informa envio do PDF a serviço externo e histórico local sem sincronização. Logout/expiração removem projetos e escopos; arquivos exportados permanecem sob controle da pessoa.
-- **Pendência editorial:** o botão do dashboard ainda se chama “Exportar Orçamento”, embora entregue quantitativos sem preços. O roteiro abaixo esclarece o significado; o rótulo deve ser alinhado antes de ampliar a divulgação.
+- **Atualização #171:** o botão passou a “Exportar quantitativos”, com aviso de quantidades e premissas sem preços. Os formatos disponíveis permanecem os mesmos.
 - A seção histórica da comunicação de 25/09 não deve ser usada como estado atual de autenticação. A política implementada está em [BETA-ACESSO.md](BETA-ACESSO.md).
 
 ## Revisão visual e acessibilidade
@@ -84,7 +84,7 @@ O salto “Ir para o conteúdo” recebe Tab e transfere foco ao `main`. A memó
 
 Contraste calculado deterministicamente pela luminância relativa sRGB dos tokens opacos do CSS: texto `#172638` sobre `#f4f7fa` **14,25:1**; secundário `#526477` sobre `#f4f7fa` **5,66:1**; alerta `#855400` sobre `#fff3d8` **5,84:1**; texto escuro da landing `#b8c5d4` sobre `#0b1120` **10,74:1**. Estes pares superam 4,5:1; isso não certifica todos os estados, transparências, imagens, modos ou leitores de tela.
 
-**Ressalva de movimento:** os testes confirmam que a landing continua animada com `prefers-reduced-motion: reduce`. É uma decisão explícita em [SCROLLYTELLING.md](SCROLLYTELLING.md), implementada com `respectReducedMotion: false`. Não foi revertida silenciosamente nesta auditoria. A revisão deve decidir uma alternativa estática para essa preferência antes de declarar a experiência plenamente acessível.
+**Atualização #170:** a exceção de movimento foi removida. A landing respeita a preferência reduzida inicial e alterações durante a sessão, com narrativa estática e rolagem nativa. A decisão atual está em [SCROLLYTELLING.md](SCROLLYTELLING.md).
 
 ## Preview, produção e configuração
 
@@ -126,7 +126,7 @@ Reserve cerca de 15 minutos. Não precisa enviar PDF para testar a amostra. Para
 4. Em **Visão Completa**, altere a área de um ambiente, anote antes/depois e observe o recálculo. Restaure o valor depois.
 5. Abra **Ajustar premissas**, altere a margem de perda, compare o resultado e use **Restaurar padrões**.
 6. Abra a memória de um material. Localize origem, quantidade de projeto, perda e quantidade de compra. Explique com suas palavras o que é lido, derivado ou parametrizado.
-7. Abra **Exportar Orçamento** → **Planilha Excel**. O nome do botão ainda é esse, mas o arquivo é um levantamento de quantidades, sem preços. Abra a planilha, confira um ambiente e um material contra a tela. O JSON, CSV e a impressão do navegador são alternativas.
+7. Abra **Exportar quantitativos** → **Planilha Excel**. O arquivo é um levantamento de quantidades, sem preços. Abra a planilha, confira um ambiente e um material contra a tela. O JSON, CSV e a impressão do navegador são alternativas.
 8. Opcional: em **Enviar outro arquivo**, envie um PDF que você tenha autorização para processar por serviço externo. Compare três ambientes e áreas com a prancha e registre dados corretos, incorretos ou ausentes. Não compartilhe a prancha ou capturas com identificação pelo formulário de feedback.
 9. Abra **Reportar problema** para uma divergência; registre a confirmação ou eventual erro. O formulário não aceita anexos PDF nesta beta. Você também pode responder pelo WhatsApp já usado com o responsável.
 10. Exporte o que deseja guardar e clique **Sair e limpar dados locais**. Confirme o retorno ao login e que `/app` pede nova entrada. O histórico e escopos locais são apagados; os arquivos baixados não são apagados.

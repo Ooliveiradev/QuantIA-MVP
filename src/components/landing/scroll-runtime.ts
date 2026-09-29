@@ -8,7 +8,7 @@ export function mountScrollStory(root: HTMLElement): () => void {
   const media = gsap.matchMedia();
   try {
     media.add(
-      "(min-width: 1000px) and (min-height: 700px) and (pointer: fine)",
+      "(min-width: 1000px) and (min-height: 700px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
       () => {
         const story = root.querySelector<HTMLElement>("[data-story]");
         const chapters = root.querySelector<HTMLElement>(
@@ -39,8 +39,7 @@ export function mountScrollStory(root: HTMLElement): () => void {
             autoRaf: false,
             smoothWheel: true,
             syncTouch: false,
-            // This landing intentionally keeps motion on, independent of OS settings.
-            respectReducedMotion: false,
+            respectReducedMotion: true,
             lerp: 0.12,
             anchors: false,
           });

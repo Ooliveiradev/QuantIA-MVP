@@ -24,8 +24,31 @@ describe("ExportMenu", () => {
   it("renderiza o botão principal de exportação", () => {
     render(<ExportMenu dados={DADOS_MOCK} />);
     expect(
-      screen.getByRole("button", { name: /opções de exportação/i }),
+      screen.getByRole("button", { name: /Exportar quantitativos/i }),
     ).toBeDefined();
+  });
+
+  it("navega pelas opções com setas, Home, End e devolve foco com Escape", () => {
+    render(<ExportMenu dados={DADOS_MOCK} />);
+    const trigger = screen.getByRole("button", {
+      name: /Exportar quantitativos/i,
+    });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const items = screen.getAllByRole("menuitem");
+    expect(items).toHaveLength(5);
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: "ArrowUp" });
+    expect(document.activeElement).toBe(items[4]);
+    fireEvent.keyDown(items[4], { key: "ArrowDown" });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: "End" });
+    expect(document.activeElement).toBe(items[4]);
+    fireEvent.keyDown(items[4], { key: "Home" });
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("abre as opções ao clicar e dispara a exportação para CSV", () => {
@@ -93,7 +116,9 @@ describe("ExportMenu", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /opções de exportação/i }),
     );
-    const btnRapido = screen.getByRole("menuitem", { name: /download rápido/i });
+    const btnRapido = screen.getByRole("menuitem", {
+      name: /download rápido/i,
+    });
     fireEvent.click(btnRapido);
 
     expect(spyExcel).toHaveBeenCalledWith(DADOS_MOCK);

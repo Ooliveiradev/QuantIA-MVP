@@ -75,7 +75,7 @@ sequenceDiagram
     Dash-->>U: OverviewCard + MaterialsTable + Memória + AuditorWarning
 
     %% Agente 5
-    U->>Dash: clica em Exportar Orçamento / Excel
+    U->>Dash: clica em Exportar quantitativos / Excel
     Dash->>A5: ExportModal (personalização, tema, parecer)
     A5-->>U: Planilha Executiva estilizada (.xlsx) com fórmulas
 ```

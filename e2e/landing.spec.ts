@@ -82,7 +82,7 @@ test("conteúdo, navegação e imagens continuam acessíveis sem JavaScript", as
   await context.close();
 });
 
-test("mantém navegação por teclado com movimento sempre ativo", async ({
+test("mantém navegação por teclado com movimento reduzido", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -94,8 +94,7 @@ test("mantém navegação por teclado com movimento sempre ativo", async ({
   await page.keyboard.press("Enter");
   await expect(page.locator("main")).toBeFocused();
   await page.locator("#produto").scrollIntoViewIfNeeded();
-  await expect(page.locator("[data-story]")).toHaveAttribute(
+  await expect(page.locator("[data-story]")).not.toHaveAttribute(
     "data-story-enhanced",
-    "",
   );
 });

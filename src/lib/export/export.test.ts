@@ -268,7 +268,7 @@ describe("montador de estrutura Excel (Issue #89)", () => {
     expect(textoMateriais).toContain("Qtd. Projeto (Líq.)");
     expect(textoMateriais).toContain("Qtd. Compra (Comercial)");
     expect(textoMateriais).toContain("=D2*(1+E2)");
-    expect(textoMateriais).toContain("Total de Itens Orçados");
+    expect(textoMateriais).toContain("Total de Itens Quantificados");
     expect(textoMateriais).toContain("=COUNTA(A2:A2)");
 
     // Verifica dados na aba Ambientes

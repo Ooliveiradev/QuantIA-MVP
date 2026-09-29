@@ -53,5 +53,6 @@ reprodução sem dados ou credenciais reais, use o emulador Auth do Firebase:
 
 Não existe exceção de autenticação na aplicação. O emulador é exclusivo dos
 testes; nunca configure seu endereço ou suas identidades em produção.
-Os assets desta entrega mantêm as capturas aprovadas na #154; o aviso de saída
-e limpeza de dados acrescentado pela #153 fica fora das telas capturadas antigas.
+Na issue #171, a captura móvel foi regenerada no emulador com a mesma amostra
+sintética para mostrar “Exportar quantitativos”. As duas capturas desktop foram
+revisadas e não contêm o botão antigo, permanecendo como aprovadas na #154.
