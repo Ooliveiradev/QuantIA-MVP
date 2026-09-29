@@ -40,11 +40,14 @@ export async function POST(request: Request) {
     "Não foi possível entrar. Confira os dados e seu acesso à beta.";
   if (!parsed.success) return failure(400, invalidMessage);
 
+  let stage = "load-admin";
   try {
     const { getFirebaseAdminAuth } = await import("@/lib/firebase/admin");
+    stage = "initialize-admin";
     const auth = getFirebaseAdminAuth();
     if (!auth)
       return failure(503, "O acesso à beta está temporariamente indisponível.");
+    stage = "verify-token";
     const claims = await auth.verifyIdToken(parsed.data.idToken, true);
     const authTime = claims.auth_time;
     const recentlyAuthenticated =
@@ -58,6 +61,7 @@ export async function POST(request: Request) {
     )
       return failure(401, invalidMessage);
 
+    stage = "create-session";
     const session = await auth.createSessionCookie(parsed.data.idToken, {
       expiresIn: SESSION_DURATION_MS,
     });
@@ -69,6 +73,11 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     const code = (error as { code?: string }).code;
+    console.error("Firebase login failed", {
+      stage,
+      code: typeof code === "string" ? code : "unknown",
+      name: error instanceof Error ? error.name : "unknown",
+    });
     return failure(
       code?.startsWith("auth/") && code !== "auth/internal-error" ? 401 : 503,
       code?.startsWith("auth/") && code !== "auth/internal-error"
