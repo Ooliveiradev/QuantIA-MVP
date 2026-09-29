@@ -77,6 +77,9 @@ export async function POST(request: Request) {
       stage,
       code: typeof code === "string" ? code : "unknown",
       name: error instanceof Error ? error.name : "unknown",
+      ...(stage === "load-admin" && error instanceof Error
+        ? { message: error.message.slice(0, 300) }
+        : {}),
     });
     return failure(
       code?.startsWith("auth/") && code !== "auth/internal-error" ? 401 : 503,
