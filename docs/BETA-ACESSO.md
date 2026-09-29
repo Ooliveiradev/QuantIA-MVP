@@ -51,6 +51,10 @@ não envia PDF, resultado, nome ou e-mail em eventos próprios.
 
 ## Provisionamento
 
+O servidor de produção precisa de Node.js 22 ou superior para carregar o
+Firebase Admin SDK. O requisito em `package.json` também seleciona uma versão
+compatível nos novos deployments da Vercel.
+
 1. No projeto Firebase `quantia-d533b`, mantenha Authentication por e-mail e
    senha habilitado e o Firestore `(default)` Standard em `southamerica-east1`.
 2. Crie a conta convidada em Authentication, marque o e-mail como verificado

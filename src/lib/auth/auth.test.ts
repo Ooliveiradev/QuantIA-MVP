@@ -108,9 +108,23 @@ describe("sessão beta Firebase validada no servidor", () => {
     vi.mocked(getFirebaseAdminAuth).mockReturnValueOnce(null);
     expect(await verifyBetaToken("cookie")).toMatchObject({ status: 503 });
   });
+  it("mantém o login acessível se a inicialização do Admin falhar", async () => {
+    vi.mocked(getFirebaseAdminAuth).mockImplementationOnce(() => {
+      throw new Error("private admin initialization error");
+    });
+    expect(await getBetaAccess()).toMatchObject({ status: 401 });
+    expect(getFirebaseAdminAuth).not.toHaveBeenCalled();
+    expect(await verifyBetaToken("cookie")).toMatchObject({ status: 503 });
+  });
 });
 
 describe("entrada e saída", () => {
+  it("responde 503 se o Admin falhar ao iniciar no POST", async () => {
+    vi.mocked(getFirebaseAdminAuth).mockImplementationOnce(() => {
+      throw new Error("private admin initialization error");
+    });
+    expect((await login(request())).status).toBe(503);
+  });
   it("troca ID token por cookie HttpOnly sem devolver identidade", async () => {
     const response = await login(
       request({ idToken: "x".repeat(200), next: "https://evil.test" }),
