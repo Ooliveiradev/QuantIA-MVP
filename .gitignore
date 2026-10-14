@@ -58,3 +58,6 @@ next-env.d.ts
 # dataset de validacao: PDFs de projetos reais ficam apenas na maquina local
 # (carimbo traz nome de cliente, endereco e responsavel tecnico)
 dataset/**/*.pdf
+
+# Arquivos temporarios do Supabase CLI (projeto vinculado, URL do pooler)
+supabase/.temp/
